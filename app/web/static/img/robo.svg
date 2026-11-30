@@ -36,7 +36,7 @@
   <radialGradient id="gDisc" cx=".5" cy=".42" r=".62"><stop offset="0" stop-color="#1A2A47"/><stop offset=".7" stop-color="#111A2B"/><stop offset="1" stop-color="#0D1524"/></radialGradient>
   </defs>
   <circle cx="800" cy="570" r="310" fill="url(#gDisc)"/>
-  <circle cx="800" cy="570" r="296" fill="none" stroke="#3B82F6" stroke-width="10"/>
+  <circle cx="800" cy="570" r="291" fill="none" stroke="#3B82F6" stroke-width="22"/>
   <g id="robo" transform="translate(800 568) scale(0.85) translate(-800 -556)">
     <rect x="787" y="396" width="26" height="48" rx="6" fill="url(#gStalk)"/>
     <circle cx="800" cy="371" r="26" fill="url(#gBall)"/>
