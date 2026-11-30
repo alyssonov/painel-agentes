@@ -103,9 +103,11 @@ Situações: 🔴 bloqueia algo · 🟡 em andamento · ⚪ ainda não necessár
   (`open.shopee.com.br/auth`) dava "código inválido"; com o link global
   (`open.shopee.com/auth`, app criado em open.shopee.com) funcionou —
   `SHOPEE_AUTH_REGION=global` (padrão).
-- **Chat da Shopee (dúvidas dos compradores):** a SellerChat API não aparece
-  para o app. Para trazer ao painel: pedir a liberação em open.shopee.com →
-  Support Center → Raise Ticket (app "Atacadao", Seller In House, Brasil).
+- **Chat da Shopee (dúvidas dos compradores):** 30/11 — o suporte da Shopee
+  respondeu que, no Brasil, pedidos novos de SellerChat API por desenvolvedores
+  estão fechados desde nov/2024; só a **loja** pode pedir, pelo **gerente de contas
+  (RM)** da Shopee (grupo de permissões `v2.sellerchat`, app "Atacadao"). Sem RM,
+  o chat continua no app/Seller Centre da Shopee.
 - ✅ **30/11:** saúde da loja (reputação) e avaliações dos compradores lidas.
 - ⏰ **A Live API Partner Key vence em 27/05/2027** — renovar no Console da
   Shopee antes disso e trocar no `.env`, senão a Shopee desconecta.
