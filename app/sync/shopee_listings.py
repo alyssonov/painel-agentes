@@ -77,6 +77,8 @@ def sync_shopee_listings(db: Session, client: ShopeeClient, account, started) ->
                 compat = ListingCompat(channel=Channel.SHOPEE, item_id=item_id, brands=[], vehicles=[])
                 db.add(compat)
             compat.total = len(vehicles)
+            compat.vehicle_ids = [{k: v for k, v in veh.items() if k in ("brand_id", "model_id", "year_id",
+                                                                         "version_id") and v} for veh in vehicles]
             compat.checked_at = started
     # Anúncio que sumiu da lista (excluído/banido): deixa de contar como ativo.
     for row in db.scalars(select(Listing).where(Listing.channel == Channel.SHOPEE, Listing.status != "closed")):

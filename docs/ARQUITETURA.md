@@ -979,3 +979,18 @@ ML só vêm assim) e os veículos informados pela loja. Esses veículos viram
 "marca modelo ano-ano" no cadastro complementar do produto **só quando ele está vazio**.
 Aceitar sugestões ou mudar a compatibilidade no ML é escrita: fica nas ações em massa
 com aprovação (ActionGateway).
+
+## Ações em massa nos anúncios (30/11/2026)
+
+Tela `/anuncios/massa` (permissão `aprovar_precos_anuncios`; atalho em Operação →
+Anúncios). Escolhe anúncios do ML e da Shopee e cria uma **Ação proposta** por anúncio
+(`app/services/bulk_listings.py`); aprovar em lote passa pelo ActionGateway, uma a uma.
+Tipos novos: `situacao_anuncio` (ML `PUT /items/{id} {"status"}`; Shopee `unlist_item`) e
+`compatibilidade_anuncio` (ML: aceitar sugestões `POST .../compatibilities/suggestions/accept`
+ou copiar de um anúncio modelo com `item_to_copy`; Shopee: `update_item` com a lista atual +
+a do modelo, ids em `listing_compat.vehicle_ids`, migração 0032). `mudar_preco` ganhou o
+canal Shopee (`update_price`, só anúncio sem variações; reajuste % ou preço para uma margem
+com o % real da Shopee). "Título e descrição com IA" (só ML) põe os anúncios na fila
+`fila_anuncios_ia`, que o agente de Anúncios atende primeiro (5 por rodada, fora do limite
+da semana). Escrita da Shopee só em `app/integrations/shopee/writes.py` (teste garante que
+só o gateway importa). Anúncios da Shopee lidos por `app/sync/shopee_listings.py` (6 h).

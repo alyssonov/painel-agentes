@@ -66,7 +66,94 @@ def _execute_send_message(db: Session, action: Action) -> str:
     return "Mensagem enviada ao comprador."
 
 
+def _shopee_writer():
+    from app.integrations.shopee.auth import ShopeeTokenProvider, get_shopee_account
+    from app.integrations.shopee.writes import ShopeeWriter
+
+    sm = get_sessionmaker()
+    with sm() as db:
+        account = get_shopee_account(db)
+        shop = account.external_id if account else None
+    if not shop:
+        raise IntegrationError("A Shopee não está conectada.")
+    return ShopeeWriter(ShopeeTokenProvider(sm), shop)
+
+
+def _ml_writer():
+    from app.integrations.mercadolivre.auth import MLTokenProvider
+    from app.integrations.mercadolivre.writes import MLWriter
+
+    return MLWriter(MLTokenProvider(get_sessionmaker()))
+
+
+def _listing(db: Session, action: Action) -> Listing:
+    listing = db.get(Listing, int(action.target_id))
+    if listing is None:
+        raise IntegrationError("O anúncio não foi encontrado.")
+    return listing
+
+
+def _execute_listing_status(db: Session, action: Action) -> str:
+    listing = _listing(db, action)
+    status = action.payload["status"]
+    if listing.channel == Channel.ML:
+        with _ml_writer() as writer:
+            writer.update_status(listing.item_id, status)
+    elif listing.channel == Channel.SHOPEE:
+        with _shopee_writer() as writer:
+            writer.set_unlisted(listing.item_id, status == "paused")
+    else:
+        raise IntegrationError("Canal sem suporte.")
+    return "Anúncio " + ("pausado." if status == "paused" else "reativado.")
+
+
+def _execute_listing_compat(db: Session, action: Action) -> str:
+    from app.models import ListingCompat
+
+    listing = _listing(db, action)
+    mode = action.payload["mode"]
+    compat = db.scalar(select(ListingCompat).where(ListingCompat.channel == listing.channel,
+                                                   ListingCompat.item_id == listing.item_id))
+    if listing.channel == Channel.ML and mode == "aceitar":
+        with _ml_writer() as writer:
+            result = writer.accept_compat_suggestions(listing.item_id)
+        count = int(result.get("created_compatibilities_count") or 0)
+        failed = len(result.get("failed_compatibilities") or [])
+        if not count:
+            return "Não havia sugestões para aceitar."
+        return f"{count} veículo(s) sugerido(s) aceito(s)" + (f"; {failed} não puderam entrar." if failed else ".")
+    source_id = str(action.payload.get("from_item_id") or "")
+    if mode != "copiar" or not source_id:
+        raise IntegrationError("Pedido de compatibilidade inválido.")
+    if listing.channel == Channel.ML:
+        with _ml_writer() as writer:
+            writer.copy_compatibilities(listing.item_id, source_id, has_existing=bool(compat and compat.total))
+        return "Veículos copiados do anúncio " + source_id + "."
+    if listing.channel == Channel.SHOPEE:
+        source = db.scalar(select(ListingCompat).where(ListingCompat.channel == Channel.SHOPEE,
+                                                       ListingCompat.item_id == source_id))
+        new = list((source.vehicle_ids if source else None) or [])
+        if not new:
+            raise IntegrationError("O anúncio modelo não tem veículos na Shopee.")
+        current = list((compat.vehicle_ids if compat else None) or [])
+        merged, seen = [], set()
+        for vehicle in current + new:  # a Shopee substitui a lista: manda a atual + a nova
+            key = tuple(sorted(vehicle.items()))
+            if key not in seen:
+                seen.add(key)
+                merged.append(vehicle)
+        with _shopee_writer() as writer:
+            writer.set_compatibility(listing.item_id, merged)
+        return f"{len(merged) - len(current)} veículo(s) novo(s) copiado(s) do anúncio {source_id}."
+    raise IntegrationError("Canal sem suporte.")
+
+
 def _execute_update_price(db: Session, action: Action) -> str:
+    if action.channel == Channel.SHOPEE:
+        listing = _listing(db, action)
+        with _shopee_writer() as writer:
+            writer.update_price(listing.item_id, int(action.payload["price_cents"]))
+        return "Preço alterado na Shopee."
     ref = db.get(PriceReference, int(action.target_id))
     if ref is None or ref.channel != Channel.ML:
         raise IntegrationError("O anúncio não foi encontrado.")
@@ -112,6 +199,8 @@ EXECUTORS: dict[str, Callable[[Session, Action], str]] = {
     ActionType.ANSWER_QUESTION: _execute_answer_question,
     ActionType.SEND_MESSAGE: _execute_send_message,
     ActionType.UPDATE_PRICE: _execute_update_price,
+    ActionType.LISTING_STATUS: _execute_listing_status,
+    ActionType.LISTING_COMPAT: _execute_listing_compat,
 }
 
 
@@ -137,6 +226,11 @@ def _after_message(db: Session, action: Action) -> None:
 
 
 def _after_price(db: Session, action: Action) -> None:
+    if action.channel == Channel.SHOPEE:
+        listing = db.get(Listing, int(action.target_id))
+        if listing is not None and action.status != ActionStatus.SIMULATED:
+            listing.price_cents = int(action.payload["price_cents"])
+        return
     ref = db.get(PriceReference, int(action.target_id))
     if ref is None:
         return
@@ -149,7 +243,14 @@ def _after_price(db: Session, action: Action) -> None:
         listing.price_cents = new
 
 
+def _after_status(db: Session, action: Action) -> None:
+    listing = db.get(Listing, int(action.target_id))
+    if listing is not None and action.status != ActionStatus.SIMULATED:
+        listing.status = action.payload["status"]
+
+
 AFTER_SUCCESS: dict[str, Callable[[Session, Action], None]] = {
+    ActionType.LISTING_STATUS: _after_status,
     ActionType.ANSWER_QUESTION: _after_answer,
     ActionType.SEND_MESSAGE: _after_message,
     ActionType.UPDATE_PRICE: _after_price,

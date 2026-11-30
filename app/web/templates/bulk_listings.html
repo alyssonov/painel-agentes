@@ -1,0 +1,93 @@
+{% extends "app_layout.html" %}
+{% block title %}Ações em massa{% endblock %}
+{% block page_title %}Ações em massa nos anúncios{% endblock %}
+{% block page_subtitle %}<p class="muted">Escolha os anúncios do Mercado Livre e da Shopee, escolha a ação e o painel cria uma mudança para cada um. <strong>Nada muda nos marketplaces até você aprovar</strong>{% if dry_run %} — e no modo simulação nada é enviado{% endif %}. Preço do Mercado Livre: <a class="link" href="/precificacao/massa">Precificação em massa</a>.</p>{% endblock %}
+{% block content %}
+
+<form class="card hist-filters" method="get" action="/anuncios/massa">
+  <input type="hidden" name="ver" value="1">
+  <label class="field"><span>Buscar anúncios</span><input type="search" name="busca" value="{{ busca }}" placeholder="palavras do título, número ou SKU"></label>
+  <label class="field"><span>Marketplace</span>
+    <select name="canal">{% for v, l in channels %}<option value="{{ v }}" {% if canal == v %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></label>
+  <label class="field"><span>Situação</span>
+    <select name="situacao">{% for v, l in statuses %}<option value="{{ v }}" {% if situacao == v %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></label>
+  <div class="actions"><button class="btn btn-primary" type="submit">Mostrar anúncios</button></div>
+</form>
+
+{% if shown %}
+<section class="card" aria-labelledby="sel-title">
+  <div class="card-head"><h2 id="sel-title" class="card-title">Anúncios <span class="count">{{ rows|length }}</span></h2>
+    <span class="muted small">até {{ max_select }} por vez</span></div>
+  {% if rows %}
+  <form method="post" action="/anuncios/massa/propor">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <div class="bulk-action">
+      <label class="field"><span>Ação</span>
+        <select name="acao">{% for k, label in actions_list.items() %}<option value="{{ k }}">{{ label }}</option>{% endfor %}</select></label>
+      <label class="field"><span>Valor (%) <span class="muted small">só para preço</span></span>
+        <input type="text" inputmode="decimal" name="valor" placeholder="ex.: 10 ou -5"></label>
+      <label class="field"><span>Anúncio modelo <span class="muted small">só para copiar veículos</span></span>
+        <input type="text" name="modelo" placeholder="ex.: MLB123456789 ou 777"></label>
+      <label class="check"><input type="checkbox" name="final90" value="1" checked> Preço terminado em ,90</label>
+    </div>
+    <div class="actions"><button type="button" class="link-btn" data-select-all="anuncio">Marcar todos</button>
+      <button type="button" class="link-btn" data-select-none="anuncio">Desmarcar todos</button></div>
+    <div class="table-wrap">
+      <table class="table">
+        <thead><tr><th></th><th>Anúncio</th><th>Marketplace</th><th>Situação</th><th class="num">Preço</th><th class="num">Estoque</th><th>Compatibilidade</th></tr></thead>
+        <tbody>
+        {% for r in rows %}{% set l = r.listing %}
+          <tr>
+            <td><input type="checkbox" name="anuncio" value="{{ l.id }}" aria-label="Selecionar {{ l.title }}"></td>
+            <td><span class="t-strong">{{ l.title }}</span><br><span class="muted small">{{ l.item_id }}{% if l.sku %} · {{ l.sku }}{% endif %}</span></td>
+            <td><span class="chip chip-{{ l.channel }}">{{ r.channel_label }}</span></td>
+            <td>{% if l.status == 'paused' %}<span class="badge badge-pausado">Pausado</span>{% else %}<span class="badge badge-ok">Ativo</span>{% endif %}</td>
+            <td class="num">{{ l.price_cents|brl if l.price_cents else '—' }}</td>
+            <td class="num">{{ l.available_quantity }}</td>
+            <td class="small">{% if r.compat %}{{ r.compat.total }} veículo(s){% if r.compat.incomplete %} <span class="badge badge-atencao">ML exige</span>{% endif %}{% if r.compat.pending %} <span class="badge badge-info">sugestões do ML</span>{% endif %}{% else %}—{% endif %}</td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <div class="actions"><button class="btn btn-primary" type="submit">Criar mudanças para aprovação</button>
+      <span class="muted small">Copiar veículos: só entre anúncios do mesmo marketplace. Na Shopee, os veículos do modelo são somados aos que o anúncio já tem.</span></div>
+  </form>
+  {% else %}<p class="muted">Nenhum anúncio encontrado.</p>{% endif %}
+</section>
+{% endif %}
+
+<section class="card" id="pendentes" aria-labelledby="pend-title">
+  <h2 id="pend-title" class="card-title">Mudanças aguardando aprovação ({{ pending|length }})</h2>
+  {% if pending %}
+  <form method="post" action="/anuncios/massa/decidir">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <div class="actions"><button type="button" class="link-btn" data-select-all="acao">Marcar todas</button>
+      <button type="button" class="link-btn" data-select-none="acao">Desmarcar todas</button></div>
+    <div class="table-wrap">
+      <table class="table">
+        <thead><tr><th></th><th>Anúncio</th><th>Mudança</th><th>Situação</th></tr></thead>
+        <tbody>
+        {% for a, l in pending %}
+          <tr>
+            <td><input type="checkbox" name="acao" value="{{ a.id }}" aria-label="Selecionar"></td>
+            <td><span class="chip chip-{{ a.channel }}">{{ 'Shopee' if a.channel == 'shopee' else 'Mercado Livre' }}</span>
+              <span class="t-strong">{{ a.payload.title or (l.title if l else '') }}</span><br><span class="muted small">{{ a.payload.item_id }}</span></td>
+            <td>{% if a.type == 'situacao_anuncio' %}{{ 'Pausar' if a.payload.status == 'paused' else 'Reativar' }}
+              {% elif a.type == 'mudar_preco' %}Preço {{ a.payload.old_price_cents|brl }} → <strong>{{ a.payload.price_cents|brl }}</strong>
+              {% elif a.payload.mode == 'aceitar' %}Aceitar os veículos sugeridos pelo Mercado Livre
+              {% else %}Copiar os veículos do anúncio {{ a.payload.from_item_id }}{% endif %}</td>
+            <td class="small">{% if a.status == 'falhou' %}<span class="badge badge-erro">Não deu certo</span> {{ a.result }}{% else %}<span class="badge badge-atencao">Aguardando</span>{% endif %}</td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <div class="actions">
+      <button class="btn btn-primary" type="submit" name="decisao" value="aprovar">Aprovar marcadas</button>
+      <button class="btn btn-secondary" type="submit" name="decisao" value="descartar">Descartar marcadas</button>
+    </div>
+  </form>
+  {% else %}<p class="muted">Nenhuma mudança esperando.</p>{% endif %}
+</section>
+{% endblock %}

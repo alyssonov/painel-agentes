@@ -29,6 +29,7 @@ from app.web.routes import (
     automations,
     agents,
     assistant,
+    bulk_listings,
     bulk_pricing,
     auth,
     dashboard,
@@ -93,6 +94,7 @@ def create_app() -> FastAPI:
     app.include_router(sections.router)
     app.include_router(integrations.router)
     app.include_router(labels.router)
+    app.include_router(bulk_listings.router)
     app.include_router(questions.router)
     app.include_router(postsale.router)
     app.include_router(orders.router)

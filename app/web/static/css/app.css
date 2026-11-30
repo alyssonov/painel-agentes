@@ -822,3 +822,6 @@ form > .card { margin-bottom: 16px; }
 /* Página do produto: compatibilidade lida dos anúncios */
 .compat-item { padding: 8px 0; border-bottom: 1px solid var(--line); }
 .compat-item:last-of-type { border-bottom: 0; }
+
+/* Ações em massa nos anúncios */
+.bulk-action { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; align-items: end; margin-bottom: 8px; }

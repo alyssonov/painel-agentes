@@ -22,6 +22,8 @@ class ListingCompat(CompanyScoped, TimestampMixin, Base):
     brands: Mapped[list[dict[str, Any]]] = mapped_column(JSON, default=list)
     # Veículos informados pela loja, com nome completo (até 300).
     vehicles: Mapped[list[str]] = mapped_column(JSON, default=list)
+    # Shopee: ids dos veículos ({brand_id, model_id, year_id, version_id}) — para copiar entre anúncios.
+    vehicle_ids: Mapped[list[dict[str, Any]] | None] = mapped_column(JSON, nullable=True)
     incomplete: Mapped[bool] = mapped_column(default=False)  # ML exige e falta (risco de pausa)
     pending: Mapped[bool] = mapped_column(default=False)  # ML tem sugestões para aceitar
     checked_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)

@@ -71,7 +71,7 @@ def ml_client():
 # --- Regras do projeto ------------------------------------------------------------
 
 def test_escrita_no_ml_so_pelo_gateway():
-    """Só app/core/actions.py pode importar o módulo de escrita do Mercado Livre."""
+    """Só app/core/actions.py pode importar os módulos de escrita (Mercado Livre e Shopee)."""
     importers = []
     for path in Path("app").rglob("*.py"):
         tree = ast.parse(path.read_text(encoding="utf-8"))
@@ -81,7 +81,7 @@ def test_escrita_no_ml_so_pelo_gateway():
                 names = [node.module]
             elif isinstance(node, ast.Import):
                 names = [a.name for a in node.names]
-            if any("mercadolivre.writes" in n for n in names):
+            if any("mercadolivre.writes" in n or "shopee.writes" in n for n in names):
                 importers.append(str(path))
     assert set(importers) == {"app/core/actions.py"}
 

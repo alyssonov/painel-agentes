@@ -27,6 +27,17 @@ https://developers.mercadolivre.com.br/pt_br/descricao-de-produtos
   PUT /items/{id}/description?api_version=2 {"plain_text": ...} — só texto simples, quebras com \n.
 https://developers.mercadolivre.com.br/pt_br/produto-sincronizacao-de-publicacoes
   PUT /items/{id} {"title": ...} — só se o anúncio NÃO tem vendas (sold_quantity = 0).
+
+Situação do anúncio (mesma página, consultada de novo em 30/11/2026, texto colado pelo usuário):
+  PUT /items/{id} {"status": "paused"} pausa; {"status": "active"} reativa (minúsculas).
+
+Compatibilidade de autopeças (consultada em 30/11/2026, texto colado pelo usuário):
+https://developers.mercadolivre.com.br/pt_br/compatibilidades-itens-e-produtos-de-autopecas
+  POST /items/{id}/compatibilities/suggestions/accept — aceita TODAS as sugestões do ML (sem
+  corpo); devolve created_compatibilities_count e, às vezes, failed_compatibilities.
+  POST /items/{id}/compatibilities {"item_to_copy": {"item_id", "extended_information": true}}
+  copia os veículos de outro anúncio (destino sem compatibilidade); com compatibilidade, PUT
+  {"create": {"item_to_copy": {...}}} — copia só os que faltam. Até 200 na hora, o resto depois.
 """
 
 import httpx
@@ -168,6 +179,48 @@ class MLWriter:
         data = response.json() if response.content else {}
         if isinstance(data, dict) and data.get("warnings"):
             raise IntegrationError(f"O Mercado Livre não aplicou o título: {str(data['warnings'])[:200]}")
+
+    def update_status(self, item_id: str, status: str) -> None:
+        """Pausa ("paused") ou reativa ("active") o anúncio."""
+        if status not in ("paused", "active"):
+            raise IntegrationError("Situação inválida.")
+        response = self._put_checked(ITEM_URL.format(item=item_id), {"status": status}, "a situação do anúncio")
+        if response.status_code != 200:
+            raise IntegrationError(f"O Mercado Livre recusou a mudança: {_error_text(response)}")
+
+    def accept_compat_suggestions(self, item_id: str) -> dict:
+        """Aceita todas as sugestões de veículos do Mercado Livre para o anúncio."""
+        response = self._compat_call("POST", f"{ITEM_URL.format(item=item_id)}/compatibilities/suggestions/accept", None)
+        if response.status_code != 200:
+            raise IntegrationError(f"O Mercado Livre recusou as sugestões: {_error_text(response)}")
+        return response.json() if response.content else {}
+
+    def copy_compatibilities(self, item_id: str, from_item_id: str, *, has_existing: bool) -> None:
+        """Copia os veículos (com notas e posições) de outro anúncio para este."""
+        copy = {"item_to_copy": {"item_id": from_item_id, "extended_information": True}}
+        url = f"{ITEM_URL.format(item=item_id)}/compatibilities"
+        response = self._compat_call("PUT", url, {"create": copy}) if has_existing else \
+            self._compat_call("POST", url, copy)
+        if response.status_code not in (200, 201):
+            raise IntegrationError(f"O Mercado Livre recusou a cópia da compatibilidade: {_error_text(response)}")
+
+    def _compat_call(self, method: str, url: str, body: dict | None) -> httpx.Response:
+        def call(token: str) -> httpx.Response:
+            headers = {"Authorization": f"Bearer {token}", "Accept": "application/json"}
+            if body is None:
+                return self._http.request(method, url, headers=headers)
+            return self._http.request(method, url, json=body, headers={**headers, "Content-Type": "application/json"})
+        try:
+            response = call(self._tokens.get_token())
+            if response.status_code == 401:
+                response = call(self._tokens.get_token(force_refresh=True))
+        except httpx.HTTPError as exc:
+            raise TemporaryError("Sem conexão com o Mercado Livre. Nada foi alterado.") from exc
+        if response.status_code == 401:
+            raise AuthExpired("O Mercado Livre recusou o acesso. Conecte de novo e tente outra vez.")
+        if response.status_code >= 500:
+            raise TemporaryError(f"O Mercado Livre está instável (erro {response.status_code}). Tente de novo.")
+        return response
 
     def _put_checked(self, url: str, body: dict, what: str) -> httpx.Response:
         try:

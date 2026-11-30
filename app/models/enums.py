@@ -94,6 +94,8 @@ class ActionType(StrEnum):
     SEND_MESSAGE = "enviar_mensagem"  # mensagem pós-venda para o comprador
     UPDATE_PRICE = "mudar_preco"  # novo preço de um anúncio
     UPDATE_LISTING = "melhorar_anuncio"  # nova descrição (e título, se o anúncio não tem vendas)
+    LISTING_STATUS = "situacao_anuncio"  # pausar / reativar anúncio (ações em massa)
+    LISTING_COMPAT = "compatibilidade_anuncio"  # aceitar sugestões ou copiar veículos de outro anúncio
 
 
 class ConversationStatus(StrEnum):

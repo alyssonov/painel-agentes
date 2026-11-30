@@ -40,6 +40,7 @@ logger = logging.getLogger("agentes.anuncios")
 
 SLUG = "anuncios"
 MAX_PER_RUN = 3
+QUEUE_PER_RUN = 5  # anúncios pedidos em massa, por rodada
 COOLDOWN = timedelta(days=30)  # depois de aprovar/descartar, só volta a sugerir para o anúncio em 30 dias
 MAX_TITLE = 60
 MAX_DESCRIPTION = 3000
@@ -97,7 +98,8 @@ def listing_context(item: dict, description: str, quality: ListingQuality, produ
     lines.append(f"DESCRIÇÃO ATUAL: {(description or '(vazia)')[:2000]}")
     if quality.pending:
         lines.append("O QUE O MERCADO LIVRE DIZ QUE FALTA: " + "; ".join(p["label"] for p in quality.pending))
-    lines.append(f"NOTA DE QUALIDADE: {quality.score:.0f}/100 ({quality.level_wording or quality.level})")
+    if quality.score is not None:
+        lines.append(f"NOTA DE QUALIDADE: {quality.score:.0f}/100 ({quality.level_wording or quality.level})")
     return "\n".join(lines)
 
 
@@ -156,6 +158,13 @@ def run_listings_agent(session_factory: sessionmaker[Session], *, transport: Tra
                 return 0, "Aguardando o Mercado Livre ser conectado"
             room = int(rules["sugestoes_por_semana"]) - weekly_used(db)
             weak = candidates(db, rules["nota_minima_qualidade"])
+            # Pedidos em massa (Anúncios → Ações em massa) vêm primeiro e não contam no limite da semana.
+            from app.services.bulk_listings import take_ai_queue
+            asked = take_ai_queue(db, QUEUE_PER_RUN)
+            db.commit()
+            if asked:
+                weak = asked + [q for q in weak if q.id not in {a.id for a in asked}]
+                room = max(room, 0) + len(asked)
             if room <= 0 or not weak:
                 return 0, f"{len(weak)} anúncio(s) fraco(s) · limite da semana {'atingido' if room <= 0 else 'livre'}"
             ai = AIClient(db, transport)
@@ -163,7 +172,7 @@ def run_listings_agent(session_factory: sessionmaker[Session], *, transport: Tra
             factory = ml_client_factory or (lambda: MLClient(MLTokenProvider(session_factory)))
             done = 0
             with factory() as ml:
-                for quality in weak[:min(MAX_PER_RUN, room)]:
+                for quality in weak[:min(MAX_PER_RUN + len(asked), room)]:
                     try:
                         if process_listing(db, quality, ml, ai, store_name):
                             done += 1
