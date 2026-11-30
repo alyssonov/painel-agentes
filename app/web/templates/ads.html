@@ -1,7 +1,7 @@
 {% extends "app_layout.html" %}
 {% block title %}Publicidade{% endblock %}
-{% block page_title %}Publicidade (Mercado Ads){% endblock %}
-{% block page_subtitle %}<p class="muted">Quanto a loja investe em anúncios patrocinados no Mercado Livre e quanto volta. Só leitura: o painel não cria, pausa nem muda campanhas.{% if last_read %} Atualizado em {{ last_read }} (o Mercado Livre fecha os números do dia às 10h).{% endif %}</p>{% endblock %}
+{% block page_title %}Publicidade{% endblock %}
+{% block page_subtitle %}<p class="muted">Quanto a loja investe em anúncios patrocinados no Mercado Livre e na Shopee e quanto volta. O gasto de cada dia já entra no lucro das vendas do mesmo dia. Só leitura: o painel não cria, pausa nem muda campanhas.{% if last_read %} Atualizado em {{ last_read }} (o Mercado Livre fecha os números do dia às 10h).{% endif %}</p>{% endblock %}
 {% block content %}
 
 {% if not ml_connected %}
@@ -20,6 +20,7 @@
   </form>
 </div>
 
+<h2 class="section-title">Mercado Livre (Mercado Ads)</h2>
 <section class="stats" aria-label="Resumo da publicidade">
   <article class="card stat"><p class="stat-label">Investimento</p>
     <p class="stat-value">{{ s.cost|brl }}</p><p class="stat-foot">{{ s.clicks }} cliques nos anúncios</p></article>
@@ -32,6 +33,23 @@
     <p class="stat-value">{{ s.tacos|pct }}</p>
     <p class="stat-foot">do faturamento total no Mercado Livre ({{ s.ml_revenue|brl }}) foi para anúncios · ACOS {{ s.acos|pct }}</p></article>
 </section>
+
+{% if sp.status or sp.cost %}
+<h2 class="section-title">Shopee (Shopee Ads)</h2>
+{% if sp.status in sp_status_text %}<p class="notice">{{ sp_status_text[sp.status] }}</p>{% endif %}
+<section class="stats" aria-label="Resumo do Shopee Ads">
+  <article class="card stat"><p class="stat-label">Investimento</p>
+    <p class="stat-value">{{ sp.cost|brl }}</p><p class="stat-foot">{{ sp.clicks }} cliques nos anúncios</p></article>
+  <article class="card stat"><p class="stat-label">Vendas pelos anúncios</p>
+    <p class="stat-value">{{ sp.revenue|brl }}</p><p class="stat-foot">{{ sp.sales }} pedido(s) em até 7 dias do clique</p></article>
+  <article class="card stat {{ 'tone-bad' if sp.roas is not none and sp.roas < 1 else '' }}"><p class="stat-label">Retorno (ROAS)</p>
+    <p class="stat-value">{% if sp.roas is not none %}{{ '%.1f'|format(sp.roas)|replace('.', ',') }}x{% else %}—{% endif %}</p>
+    <p class="stat-foot">{% if sp.roas is not none %}cada R$ 1 investido voltou R$ {{ '%.2f'|format(sp.roas)|replace('.', ',') }}{% else %}sem investimento no período{% endif %}</p></article>
+  <article class="card stat"><p class="stat-label">Peso no faturamento (TACOS)</p>
+    <p class="stat-value">{{ sp.tacos|pct }}</p>
+    <p class="stat-foot">do faturamento na Shopee ({{ sp.shopee_revenue|brl }})</p></article>
+</section>
+{% endif %}
 
 {% if chart %}
 <section class="card" aria-labelledby="ads-dia">

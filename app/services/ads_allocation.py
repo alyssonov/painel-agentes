@@ -9,6 +9,9 @@ desconta a publicidade):
    anunciados.
 2. O que sobrar (campanha sem venda do produto anunciado naquele dia) é dividido entre
    todas as vendas do Mercado Livre do dia, na proporção do valor de cada uma.
+Shopee Ads: a Shopee informa o gasto da loja toda por dia; ele vai para as vendas da
+Shopee do mesmo dia, na proporção do valor de cada uma.
+
 3. Dia sem nenhuma venda no Mercado Livre: o gasto não cabe em venda nenhuma e aparece
    no DRE como despesa do mês ("publicidade sem venda no dia").
 
@@ -69,7 +72,23 @@ def allocate_ads(db: Session, start: date, end: date) -> None:
     db.flush()
 
 
+def _allocate_shopee_day(db: Session, day: date) -> None:
+    """Shopee Ads vem da loja toda por dia: vai para as vendas da Shopee do dia, pelo valor de cada uma."""
+    start, end = local_day_bounds_utc(day)
+    orders = list(db.scalars(select(Order).where(
+        Order.channel == Channel.SHOPEE, Order.is_demo.is_(False), Order.ordered_at >= start, Order.ordered_at < end)))
+    for order in orders:
+        order.ads_cost_cents = 0
+    valid = [o for o in orders if o.kanban_status != KanbanStatus.CANCELLED and o.items_total_cents > 0]
+    spend = sum(c or 0 for c in db.scalars(select(AdDaily.cost_cents).where(AdDaily.channel == Channel.SHOPEE,
+                                                                             AdDaily.day == day)))
+    by_id = {o.id: o for o in valid}
+    for order_id, cents in _split(spend, {o.id: o.items_total_cents for o in valid}).items():
+        by_id[order_id].ads_cost_cents = cents
+
+
 def _allocate_day(db: Session, day: date, campaigns: dict[str, tuple[set[int], set[str]]]) -> None:
+    _allocate_shopee_day(db, day)
     start, end = local_day_bounds_utc(day)
     orders = list(db.scalars(select(Order).where(
         Order.channel == Channel.ML, Order.is_demo.is_(False), Order.ordered_at >= start, Order.ordered_at < end)
@@ -77,7 +96,8 @@ def _allocate_day(db: Session, day: date, campaigns: dict[str, tuple[set[int], s
     for order in orders:
         order.ads_cost_cents = 0
     valid = [o for o in orders if o.kanban_status != KanbanStatus.CANCELLED and o.items_total_cents > 0]
-    spend = db.execute(select(AdDaily.campaign_id, AdDaily.cost_cents).where(AdDaily.day == day)).all()
+    spend = db.execute(select(AdDaily.campaign_id, AdDaily.cost_cents).where(AdDaily.channel == Channel.ML,
+                                                                           AdDaily.day == day)).all()
     if not valid or not spend:
         return
     result: dict[int, int] = defaultdict(int)

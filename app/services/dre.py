@@ -32,7 +32,7 @@ from app.services.costs import unit_cost
 
 # Linha automática do DRE: investimento no Mercado Ads (Product Ads), lido do Mercado Livre.
 ADS_CATEGORY = "mercado_ads"
-ADS_LABEL = "Mercado Ads sem venda no dia (automático)"
+ADS_LABEL = "Publicidade sem venda no dia (Mercado Ads e Shopee Ads, automático)"
 
 MONTHS = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro",
           "novembro", "dezembro"]

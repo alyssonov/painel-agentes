@@ -603,7 +603,11 @@ o que não casar vai para todas as vendas do ML do dia. Fica em
 `orders.ads_cost_cents` (migração 0027), refeito a cada leitura da publicidade
 (15 dias; 90 na primeira) e para hoje/ontem a cada sincronização do ML. O DRE
 desconta essa parte no lucro das vendas e deixa nas despesas só o gasto de dias
-sem venda ("Mercado Ads sem venda no dia"). Shopee Ads ainda não é lido.
+sem venda ("Mercado Ads sem venda no dia").
+**Shopee Ads (30/11/2026):** `app/sync/shopee_ads.py` lê
+`v2.ads.get_all_cpc_ads_daily_performance` (loja toda, por dia) a cada 3 h e grava
+em `ad_daily` com `channel="shopee"` (migração 0030); o gasto do dia vai para as
+vendas da Shopee do mesmo dia, pelo valor. Publicidade mostra os dois canais.
 
 **Venda ainda não conferida (27/11/2026):** em vez de taxa zero, `order_margin`
 estima o que o marketplace fica com o % real das vendas conferidas do mesmo canal

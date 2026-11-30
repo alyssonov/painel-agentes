@@ -50,6 +50,8 @@ class AdDaily(AdsMetricsMixin, CompanyScoped, TimestampMixin, Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     campaign_id: Mapped[str] = mapped_column(String(32), index=True)
     day: Mapped[date] = mapped_column(Date, index=True)
+    # ml = Mercado Ads (por campanha); shopee = Shopee Ads (loja toda, campaign_id "shopee").
+    channel: Mapped[str] = mapped_column(String(20), default="ml", server_default="ml", index=True)
 
 
 class AdGroup(AdsMetricsMixin, CompanyScoped, TimestampMixin, Base):

@@ -31,7 +31,7 @@ STATUS_TEXT = {
 
 
 def ads_cost_between(db: Session, start: date, end: date) -> int:
-    """Investimento em Mercado Ads entre duas datas (inclusive), em centavos."""
+    """Investimento em publicidade (Mercado Ads + Shopee Ads) entre duas datas (inclusive), em centavos."""
     return int(db.scalar(select(func.coalesce(func.sum(AdDaily.cost_cents), 0))
                          .where(AdDaily.day >= start, AdDaily.day <= end)) or 0)
 
@@ -82,7 +82,7 @@ def ads_summary(db: Session, days: int = 30) -> AdsSummary:
     today = local_today()
     start = today - timedelta(days=days - 1)
     by_day = {start + timedelta(days=i): DayRow(start + timedelta(days=i)) for i in range(days)}
-    for row in db.scalars(select(AdDaily).where(AdDaily.day >= start, AdDaily.day <= today)):
+    for row in db.scalars(select(AdDaily).where(AdDaily.channel == "ml", AdDaily.day >= start, AdDaily.day <= today)):
         d = by_day.get(row.day)
         if d:
             d.cost += row.cost_cents
@@ -99,6 +99,51 @@ def ads_summary(db: Session, days: int = 30) -> AdsSummary:
     result.campaigns = list(db.scalars(select(AdCampaign).order_by(AdCampaign.cost_cents.desc())))
     result.groups = list(db.scalars(select(AdGroup).order_by(AdGroup.cost_cents.desc()).limit(60)))
     result.wasting = sum(1 for g in result.groups if g.cost_cents >= NO_SALES_MIN_COST_CENTS and g.sales == 0)
+    return result
+
+
+@dataclass
+class ShopeeAdsSummary:
+    status: str | None
+    cost: int = 0
+    revenue: int = 0
+    clicks: int = 0
+    sales: int = 0
+    shopee_revenue: int = 0
+
+    @property
+    def roas(self) -> float | None:
+        return self.revenue / self.cost if self.cost else None
+
+    @property
+    def tacos(self) -> float | None:
+        return self.cost / self.shopee_revenue * 100 if self.shopee_revenue else None
+
+
+SHOPEE_STATUS_TEXT = {
+    "sem_permissao": "O app da Shopee não tem acesso à API de anúncios (Shopee Ads).",
+    "erro": "A última leitura do Shopee Ads deu erro; o painel tenta de novo sozinho.",
+}
+
+
+def shopee_ads_summary(db: Session, days: int = 30) -> ShopeeAdsSummary:
+    """Shopee Ads (loja toda) no período: investimento, retorno e peso no faturamento da Shopee."""
+    from app.integrations.shopee.auth import get_shopee_account
+
+    account = get_shopee_account(db)
+    result = ShopeeAdsSummary(status=(account.extra or {}).get("ads_status") if account else None)
+    today = local_today()
+    start = today - timedelta(days=days - 1)
+    for row in db.scalars(select(AdDaily).where(AdDaily.channel == "shopee", AdDaily.day >= start,
+                                                AdDaily.day <= today)):
+        result.cost += row.cost_cents
+        result.revenue += row.revenue_cents
+        result.clicks += row.clicks
+        result.sales += row.sales
+    utc_start, utc_end = local_day_bounds_utc(start)[0], local_day_bounds_utc(today)[1]
+    result.shopee_revenue = int(db.scalar(select(func.coalesce(func.sum(Order.items_total_cents), 0)).where(
+        Order.channel == Channel.SHOPEE, Order.ordered_at >= utc_start, Order.ordered_at < utc_end,
+        Order.kanban_status != KanbanStatus.CANCELLED, Order.is_demo.is_(False))) or 0)
     return result
 
 

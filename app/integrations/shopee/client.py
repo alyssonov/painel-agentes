@@ -37,11 +37,17 @@ Consultadas em 26/11/2026 (mesmo jeito):
   (consultado em 30/11/2026, texto colado pelo usuário): avaliações da loja, página de
   1 a 100 (page_size) com cursor/next_cursor; a API entrega no máximo 500. Campos:
   comment_id, comment, item_id, order_sn, rating_star, create_time, comment_reply.
+- GET /api/v2/ads/get_all_cpc_ads_daily_performance
+  https://open.shopee.com/documents/v2/v2.ads.get_all_cpc_ads_daily_performance?module=127&type=1
+  (consultado em 30/11/2026, texto colado pelo usuário): Shopee Ads da loja toda, dia a
+  dia; start_date/end_date em DD-MM-AAAA, no máximo 1 mês, datas diferentes, até 6 meses
+  atrás. "response" é uma LISTA: date, expense, broad_gmv, direct_gmv, clicks,
+  impression, broad_order, broad_item_sold...
 """
 
 import time
 from collections.abc import Iterator
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 from typing import Any
 from zoneinfo import ZoneInfo
 
@@ -58,6 +64,7 @@ ESCROW_PATH = "/api/v2/payment/get_escrow_detail"
 SHOP_INFO_PATH = "/api/v2/shop/get_shop_info"
 SHOP_PERFORMANCE_PATH = "/api/v2/account_health/get_shop_performance"
 COMMENT_PATH = "/api/v2/product/get_comment"
+ADS_DAILY_PATH = "/api/v2/ads/get_all_cpc_ads_daily_performance"
 COMMENT_PAGE = 100
 COMMENT_MAX = 500  # limite da API
 DETAIL_BATCH = 50
@@ -117,8 +124,11 @@ class ShopeeClient(ReadOnlyApiClient):
                                    f"{str(data.get('message') or '')[:200]}")
         if status != 200:
             raise IntegrationError(f"A Shopee recusou a consulta {path} (erro {status}).")
-        # Quase todas as respostas vêm dentro de "response"; a get_shop_info vem na raiz.
-        return data["response"] if isinstance(data.get("response"), dict) else data
+        # Quase todas as respostas vêm dentro de "response"; a get_shop_info vem na raiz;
+        # a do Shopee Ads é uma lista.
+        if isinstance(data.get("response"), (dict, list)):
+            return data["response"]
+        return data
 
     def _call(self, path: str, params: dict[str, Any], token: str) -> tuple[dict, int]:
         timestamp = int(time.time())
@@ -199,6 +209,12 @@ class ShopeeClient(ReadOnlyApiClient):
             cursor = str(page.get("next_cursor") or "")
             if not page.get("more") or not cursor or not items or seen >= COMMENT_MAX:
                 return
+
+    def get_ads_daily(self, start: date, end: date) -> list[dict]:
+        """Shopee Ads da loja, dia a dia (até 1 mês por consulta; início ≠ fim)."""
+        data = self._get(ADS_DAILY_PATH, {"start_date": start.strftime("%d-%m-%Y"),
+                                          "end_date": end.strftime("%d-%m-%Y")})
+        return data if isinstance(data, list) else []
 
     def get_shop_performance(self) -> dict:
         """Saúde da loja (Account Health): nota geral e indicadores com as metas."""

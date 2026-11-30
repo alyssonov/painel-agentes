@@ -32,7 +32,7 @@ def _detail(sn, status, **extra):
             "package_list": [{"package_number": f"PK{sn}"}], **extra}
 
 
-def _shopee_api(router, details, escrow=ESCROW, comments=None):
+def _shopee_api(router, details, escrow=ESCROW, comments=None, ads=None):
     def ok(body):
         return httpx.Response(200, json={"error": "", "message": "", **body})
     router.get(f"{HOST}/shop/get_shop_info").mock(return_value=ok(
@@ -44,6 +44,7 @@ def _shopee_api(router, details, escrow=ESCROW, comments=None):
     escrow_route = router.get(f"{HOST}/payment/get_escrow_detail").mock(
         side_effect=lambda r: ok({"response": {**escrow, "order_sn": r.url.params["order_sn"]}}))
     router.get(f"{HOST}/account_health/get_shop_performance").mock(return_value=ok({"response": PERFORMANCE}))
+    router.get(f"{HOST}/ads/get_all_cpc_ads_daily_performance").mock(return_value=ok({"response": ads or []}))
     router.get(f"{HOST}/product/get_comment").mock(return_value=ok({"response": {
         "item_comment_list": comments or [], "more": False, "next_cursor": ""}}))
     return detail_route, escrow_route
@@ -97,7 +98,7 @@ def test_sincronizacao_le_envios_e_taxas_e_liga_ao_pedido_do_olist(db, shopee_ac
     detail_route, escrow_route = _shopee_api(respx, details)
     run = run_shopee_sync(get_sessionmaker(), client_factory=_factory)
     assert run.status == SyncStatus.OK, run.error
-    assert run.counts == {"pedidos": 3, "envios": 3, "taxas": 1, "avaliacoes": 0}
+    assert run.counts == {"pedidos": 3, "envios": 3, "taxas": 1, "avaliacoes": 0, "publicidade": 0}
     # só os campos necessários: nada de endereço/telefone do comprador
     fields = detail_route.calls[0].request.url.params["response_optional_fields"]
     assert "recipient_address" not in fields and "buyer_username" not in fields
@@ -201,3 +202,39 @@ def test_avaliacoes_da_shopee_entram_na_qualidade(db, shopee_account):
     assert "fulano" not in str(review.__dict__)  # o nome do comprador não é guardado
     q = {x.product.sku: x for x in product_quality(db)}["CAPA-1"]
     assert q.low_reviews and q.rating_average == 3.5
+
+
+@respx.mock
+def test_shopee_ads_entra_na_publicidade_e_no_lucro_da_venda(db, shopee_account, logged_client):
+    from app.core.timeutil import local_day_bounds_utc, local_today
+    from app.models import AdDaily, Order
+    from app.services.ads import shopee_ads_summary
+    from app.services.dashboard import order_margin
+    from app.services.dre import month_dre
+    today = local_today()
+    noon = local_day_bounds_utc(today)[0] + timedelta(hours=15)
+    a = Order(channel="shopee", external_id="SA", customer_short_name="A", items_total_cents=10000, ordered_at=noon,
+              kanban_status="enviado", net_received_cents=8000)
+    b = Order(channel="shopee", external_id="SB", customer_short_name="B", items_total_cents=30000, ordered_at=noon,
+              kanban_status="enviado", net_received_cents=24000)
+    db.add_all([a, b])
+    db.commit()
+    ads = [{"date": today.strftime("%d-%m-%Y"), "expense": 20.0, "broad_gmv": 120.0, "direct_gmv": 100.0,
+            "clicks": 50, "impression": 900, "broad_order": 2, "broad_item_sold": 3}]
+    route = _shopee_api(respx, [], ads=ads)
+    run = run_shopee_sync(get_sessionmaker(), client_factory=_factory)
+    assert run.status == SyncStatus.OK and run.counts["publicidade"] == 1, run.error
+    call = [c for c in respx.calls if "get_all_cpc_ads_daily_performance" in str(c.request.url)][0]
+    assert call.request.url.params["end_date"] == today.strftime("%d-%m-%Y")
+    row = db.scalar(select(AdDaily).where(AdDaily.channel == "shopee"))
+    assert (row.cost_cents, row.revenue_cents, row.clicks, row.sales) == (2000, 12000, 50, 2)
+    db.expire_all()
+    a, b = db.get(Order, a.id), db.get(Order, b.id)
+    assert (a.ads_cost_cents, b.ads_cost_cents) == (500, 1500)  # 20 reais divididos pelo valor
+    assert order_margin(a, 0).ads_cents == 500
+    s = shopee_ads_summary(db, 7)
+    assert s.cost == 2000 and round(s.roas, 1) == 6.0 and s.shopee_revenue == 40000
+    assert month_dre(db, today).ads >= 2000
+    html = logged_client.get("/publicidade").text
+    assert "Shopee (Shopee Ads)" in html and "R$ 20,00" in html
+    del route

@@ -20,6 +20,7 @@ from app.integrations.shopee.client import ShopeeClient, from_timestamp
 from app.integrations.shopee.mapping import DETAIL_FIELDS, NO_ESCROW, income_from, shipment_from
 from app.models import MarketplaceFee, Order, Shipment, SyncRun
 from app.models.enums import Channel, IntegrationStatus, Provider, SyncStatus
+from app.sync.shopee_ads import sync_shopee_ads
 from app.sync.shopee_reviews import sync_shopee_reviews
 from app.sync.common import (
     SyncAlreadyRunning,
@@ -101,6 +102,7 @@ def run_shopee_sync(session_factory: sessionmaker[Session],
             counts["envios"] = _save_shipments(db, details, started)
             db.commit()
             counts["taxas"] = _sync_fees(db, client, details)
+            counts["publicidade"] = sync_shopee_ads(db, client, account, started)
             set_cursor(account, "cursor_pedidos", started)
             mark_ok(db, account)
             db.commit()

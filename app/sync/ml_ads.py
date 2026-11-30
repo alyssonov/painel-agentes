@@ -153,7 +153,8 @@ def _sync_ads(db: Session, client: MLClient, account, started) -> int:
                 day = date.fromisoformat(str(d["date"])[:10])
             except ValueError:
                 continue
-            row = db.scalar(select(AdDaily).where(AdDaily.campaign_id == cid, AdDaily.day == day))
+            row = db.scalar(select(AdDaily).where(AdDaily.channel == "ml", AdDaily.campaign_id == cid,
+                                                 AdDaily.day == day))
             if row is None:
                 row = AdDaily(campaign_id=cid, day=day)
                 db.add(row)
