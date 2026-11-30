@@ -131,14 +131,20 @@ def _post(path: str, body: dict, http: httpx.Client | None, *, refreshing: bool)
     if refreshing:
         # Refresh token vencido (30 dias), já usado ou autorização cancelada/expirada.
         raise AuthExpired("A autorização da Shopee expirou ou foi cancelada. Clique em “Conectar de novo”.")
-    if error in ("invalid_code", "error_auth"):
+    message = str(data.get("message") or "")[:200]
+    if error == "invalid_code" or "code" in message.lower() and ("expire" in message.lower()
+                                                                   or "used" in message.lower()):
         raise IntegrationError("O código da Shopee expirou ou já foi usado (vale 10 minutos). "
                                "Clique em “Conectar” de novo.")
+    if error == "error_auth" and "partner" in message.lower():
+        raise IntegrationError("A Shopee não reconheceu o app (Partner ID). Confira no .env: "
+                               "SHOPEE_PARTNER_ID e SHOPEE_PARTNER_KEY de PRODUÇÃO (Live) e SHOPEE_SANDBOX=false; "
+                               f"depois feche e abra o painel. (Shopee: {message})")
     if error == "error_sign" or "sign" in str(data.get("message", "")).lower():
         raise IntegrationError("A Shopee recusou as chaves do app. Confira SHOPEE_PARTNER_ID e "
                                "SHOPEE_PARTNER_KEY no .env (e se são de produção ou de teste).")
-    raise IntegrationError(f"A Shopee recusou a autorização ({error or response.status_code}; "
-                           f"código de atendimento {request_id}).")
+    raise IntegrationError(f"A Shopee recusou a autorização ({error or response.status_code}"
+                           f"{': ' + message if message else ''}; código de atendimento {request_id}).")
 
 
 def _token_set(data: dict) -> TokenSet:
