@@ -43,7 +43,22 @@ def _shopee_api(router, details, escrow=ESCROW):
         return_value=ok({"response": {"order_list": details}}))
     escrow_route = router.get(f"{HOST}/payment/get_escrow_detail").mock(
         side_effect=lambda r: ok({"response": {**escrow, "order_sn": r.url.params["order_sn"]}}))
+    router.get(f"{HOST}/account_health/get_shop_performance").mock(return_value=ok({"response": PERFORMANCE}))
     return detail_route, escrow_route
+
+
+# Trecho do exemplo da documentação oficial (v2.account_health.get_shop_performance).
+PERFORMANCE = {
+    "overall_performance": {"custom_service_failed": 1, "fulfillment_failed": 0, "listing_failed": 0, "rating": 3},
+    "metric_list": [
+        {"current_period": 4.8, "last_period": 4.7, "metric_id": 22, "metric_name": "shop_rating", "metric_type": 3,
+         "parent_metric_id": 0, "target": {"comparator": ">=", "value": 4.5}, "unit": 1},
+        {"current_period": 57, "last_period": 57, "metric_id": 11, "metric_name": "response_rate", "metric_type": 3,
+         "parent_metric_id": 0, "target": {"comparator": ">=", "value": 70}, "unit": 2},
+        {"current_period": None, "last_period": None, "metric_id": 1, "metric_name": "late_shipment_rate",
+         "metric_type": 1, "parent_metric_id": 0, "target": {"comparator": "<", "value": 10}, "unit": 2},
+    ],
+}
 
 
 @pytest.fixture
@@ -136,3 +151,20 @@ def test_erro_de_acesso_vira_alerta_sem_derrubar(db, shopee_account):
 def test_sem_conta_nao_faz_nada(db):
     assert run_shopee_sync(get_sessionmaker()) is None
     assert db.scalar(select(SyncRun)) is None
+
+
+@respx.mock
+def test_saude_da_loja_aparece_na_reputacao(db, shopee_account, logged_client):
+    _shopee_api(respx, [])
+    run = run_shopee_sync(get_sessionmaker(), client_factory=_factory)
+    assert run.status == SyncStatus.OK, run.error
+    db.expire_all()
+    extra = db.get(IntegrationAccount, shopee_account.id).extra
+    assert (extra["rating"], extra["performance_level"], extra["performance_label"]) == (4.8, 3, "Boa")
+    assert extra["performance_failed"] == 1 and extra["performance_metrics"]["11"]["atual"] == 57
+    html = logged_client.get("/").text
+    assert "Shopee" in html and "4,8 ★ · Boa" in html
+    # de hora em hora: a segunda leitura logo depois não consulta de novo
+    calls = len([c for c in respx.calls if "get_shop_performance" in str(c.request.url)])
+    run_shopee_sync(get_sessionmaker(), client_factory=_factory)
+    assert len([c for c in respx.calls if "get_shop_performance" in str(c.request.url)]) == calls

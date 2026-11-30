@@ -88,6 +88,7 @@ class Overview:
     questions_waiting: int
     reputation_ml: str | None
     reputation_shopee: str | None
+    reputation_shopee_level: int | None  # 1 Ruim … 4 Excelente (saúde da loja na Shopee)
     alerts: list[Alert]
     agents: list[AgentView]
     ai_cost_today_cents: int
@@ -408,8 +409,10 @@ def overview(db: Session) -> Overview:
         select(IntegrationAccount).order_by(IntegrationAccount.is_demo.desc()))}
     ml, shopee = accounts.get(Provider.ML), accounts.get(Provider.SHOPEE)
     rep_ml = (ml.extra or {}).get("reputation_label") if ml else None
-    rating = (shopee.extra or {}).get("rating") if shopee else None
-    rep_shopee = f"{rating:.1f}".replace(".", ",") + " ★" if rating else None
+    shopee_extra = (shopee.extra or {}) if shopee else {}
+    rating = shopee_extra.get("rating")
+    parts = [f"{rating:.1f}".replace(".", ",") + " ★" if rating else None, shopee_extra.get("performance_label")]
+    rep_shopee = " · ".join(p for p in parts if p) or None
 
     alerts = sorted(
         db.scalars(select(Alert).where(Alert.status == AlertStatus.OPEN)),
@@ -430,6 +433,7 @@ def overview(db: Session) -> Overview:
         questions_waiting=q_waiting or 0,
         reputation_ml=rep_ml,
         reputation_shopee=rep_shopee,
+        reputation_shopee_level=shopee_extra.get("performance_level"),
         alerts=alerts,
         agents=_agents(db),
         ai_cost_today_cents=round((ai_millicents or 0) / 1000),

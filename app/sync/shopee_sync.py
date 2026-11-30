@@ -90,6 +90,7 @@ def run_shopee_sync(session_factory: sessionmaker[Session],
         with factory(shop_id) as client, session_factory() as db:
             account = get_shopee_account(db)
             _sync_shop_info(client, account)
+            _sync_performance(client, account, started)
             cursor = get_cursor(account, "cursor_pedidos")
             since = cursor - CURSOR_OVERLAP if cursor else started - timedelta(days=FIRST_DAYS)
             order_sns = list(dict.fromkeys(client.iter_order_sns(since, started)))
@@ -119,6 +120,60 @@ def _sync_shop_info(client: ShopeeClient, account) -> None:
     expires = from_timestamp(info.get("expire_time"))
     account.extra = {**(account.extra or {}), "shop_status": info.get("status"),
                      "auth_expires_at": expires.isoformat() if expires else None}
+
+
+PERFORMANCE_EVERY = timedelta(hours=1)
+PERFORMANCE_LABELS = {1: "Ruim", 2: "Precisa melhorar", 3: "Boa", 4: "Excelente"}
+# Indicadores mostrados (metric_id da documentação → nome no painel).
+PERFORMANCE_METRICS = {1: "Atraso no envio", 3: "Pedidos não cumpridos", 11: "Resposta do chat",
+                       42: "Cancelamentos", 43: "Devoluções"}
+
+
+def _number(value):
+    try:
+        return float(value) if value is not None else None
+    except (TypeError, ValueError):
+        return None
+
+
+def _sync_performance(client: ShopeeClient, account, started) -> None:
+    """Saúde da loja (nota da loja e situação geral), no máximo de hora em hora.
+
+    Complementar: se a Shopee recusar (ex.: permissão), anota e segue com os pedidos.
+    """
+    last = get_cursor(account, "cursor_saude")
+    if last and started - last < PERFORMANCE_EVERY:
+        return
+    try:
+        data = client.get_shop_performance()
+    except AuthExpired:
+        raise
+    except TemporaryError:
+        return  # tenta de novo na próxima leitura
+    except IntegrationError as exc:
+        logger.warning("Saúde da loja Shopee indisponível: %s", exc)
+        account.extra = {**(account.extra or {}), "performance_error": str(exc)[:200]}
+        set_cursor(account, "cursor_saude", started)
+        return
+    overall = data.get("overall_performance") or {}
+    metrics = {}
+    rating = None
+    for m in data.get("metric_list") or []:
+        mid = m.get("metric_id")
+        if mid == 22:
+            rating = _number(m.get("current_period"))
+        if mid in PERFORMANCE_METRICS:
+            target = m.get("target") or {}
+            metrics[str(mid)] = {"nome": PERFORMANCE_METRICS[mid], "atual": _number(m.get("current_period")),
+                                 "meta": _number(target.get("value")), "comparador": target.get("comparator"),
+                                 "unidade": m.get("unit")}
+    level = overall.get("rating")
+    failed = sum(int(overall.get(k) or 0) for k in ("fulfillment_failed", "listing_failed", "custom_service_failed"))
+    account.extra = {**(account.extra or {}), "rating": rating,
+                     "performance_level": level if level in PERFORMANCE_LABELS else None,
+                     "performance_label": PERFORMANCE_LABELS.get(level), "performance_failed": failed,
+                     "performance_metrics": metrics, "performance_error": None}
+    set_cursor(account, "cursor_saude", started)
 
 
 def _save_shipments(db: Session, orders: list[dict], started) -> int:

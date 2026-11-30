@@ -38,7 +38,17 @@ def reputation_tone(label: str | None) -> str:
     return "ok"
 
 
+def overall_reputation_tone(ml_label: str | None, shopee_level: int | None) -> str:
+    """Cor do card com as duas lojas: vale a pior situação (Shopee: 1 Ruim … 4 Excelente)."""
+    order = ["bad", "warn", "ok", "info"]
+    tones = [reputation_tone(ml_label)] if ml_label else []
+    if shopee_level:
+        tones.append({1: "bad", 2: "warn"}.get(shopee_level, "ok"))
+    return min(tones, key=order.index) if tones else "info"
+
+
 templates.env.filters["rep_tone"] = reputation_tone
+templates.env.globals["overall_reputation_tone"] = overall_reputation_tone
 
 # Menu lateral agrupado por área: (título do grupo ou None, [(endereço, nome, ícone), ...]).
 # Só entram páginas que existem de verdade (nada de telas vazias "em breve").

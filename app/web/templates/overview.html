@@ -38,11 +38,13 @@
     {% else %}<p class="stat-foot up">Nenhuma pendente</p>{% endif %}
   </article>
 
-  <article class="card stat tone-{{ ov.reputation_ml|rep_tone }}">
+  <article class="card stat tone-{{ overall_reputation_tone(ov.reputation_ml, ov.reputation_shopee_level) }}">
     <div class="stat-top"><span class="stat-icon" aria-hidden="true"><svg class="icon"><use href="#i-star"/></svg></span></div>
     <p class="stat-label">Reputação</p>
-    <p class="stat-value stat-value-sm">{{ ov.reputation_ml or '—' }}</p>
-    <p class="stat-foot">Mercado Livre{% if ov.reputation_shopee %} · Shopee {{ ov.reputation_shopee }}{% endif %}</p>
+    <dl class="rep-rows">
+      <div class="rep-row"><dt>Mercado Livre</dt><dd>{{ ov.reputation_ml or '—' }}</dd></div>
+      <div class="rep-row"><dt>Shopee</dt><dd>{{ ov.reputation_shopee or '—' }}</dd></div>
+    </dl>
   </article>
 </section>
 

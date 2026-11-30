@@ -26,6 +26,12 @@ Consultadas em 26/11/2026 (mesmo jeito):
   https://open.shopee.com/documents/v2/v2.shop.get_shop_info?module=92&type=1
   shop_name, status (NORMAL | BANNED | FROZEN) e expire_time da autorização —
   vêm na raiz da resposta, não dentro de "response".
+- GET /api/v2/account_health/get_shop_performance
+  https://open.shopee.com/documents/v2/v2.account_health.get_shop_performance
+  (consultado em 30/11/2026, texto colado pelo usuário): overall_performance.rating
+  (1 Ruim, 2 Precisa melhorar, 3 Bom, 4 Excelente), quantos indicadores estão fora da
+  meta por grupo, e metric_list (ex.: metric_id 22 = Shop Rating, 1 = atraso no
+  envio, 3 = não cumprimento, 11 = taxa de resposta do chat). Só leitura.
 """
 
 import time
@@ -45,6 +51,7 @@ ORDER_LIST_PATH = "/api/v2/order/get_order_list"
 ORDER_DETAIL_PATH = "/api/v2/order/get_order_detail"
 ESCROW_PATH = "/api/v2/payment/get_escrow_detail"
 SHOP_INFO_PATH = "/api/v2/shop/get_shop_info"
+SHOP_PERFORMANCE_PATH = "/api/v2/account_health/get_shop_performance"
 DETAIL_BATCH = 50
 ORDER_PAGE = 100
 MAX_WINDOW = timedelta(days=15)
@@ -171,3 +178,7 @@ class ShopeeClient(ReadOnlyApiClient):
     def get_shop_info(self) -> dict:
         """Nome, situação da loja e validade da autorização."""
         return self._get(SHOP_INFO_PATH, {})
+
+    def get_shop_performance(self) -> dict:
+        """Saúde da loja (Account Health): nota geral e indicadores com as metas."""
+        return self._get(SHOP_PERFORMANCE_PATH, {})

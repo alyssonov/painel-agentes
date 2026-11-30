@@ -196,7 +196,7 @@ def seed_demo(db: Session, *, now: datetime | None = None, rng_seed: int | None 
                            extra={"reputation_label": "MercadoLíder Gold", "reputation_color": "verde"}),
         IntegrationAccount(provider=Provider.SHOPEE, account_name="Loja Exemplo (Shopee)", external_id="demo-shopee",
                            status=IntegrationStatus.OK, last_ok_at=now, is_demo=True,
-                           extra={"rating": 4.8}),
+                           extra={"rating": 4.8, "performance_level": 4, "performance_label": "Excelente"}),
         IntegrationAccount(provider=Provider.OLIST, account_name="Olist ERP (exemplo)", external_id="demo-olist",
                            status=IntegrationStatus.OK, last_ok_at=now, is_demo=True),
     ])
