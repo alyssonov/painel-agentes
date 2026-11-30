@@ -24,6 +24,7 @@ dependencies = [
     "tzdata>=2024.1",
     "anthropic>=2.6",
     "psycopg[binary]>=3.2",  # PostgreSQL (banco do servidor)
+    "pypdf>=5",  # juntar etiquetas de envio num PDF só
 ]
 
 [project.optional-dependencies]

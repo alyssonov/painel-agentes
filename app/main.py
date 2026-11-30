@@ -35,6 +35,7 @@ from app.web.routes import (
     finance,
     history,
     integrations,
+    labels,
     listings,
     orders,
     postsale,
@@ -91,6 +92,7 @@ def create_app() -> FastAPI:
     app.include_router(dashboard.router)
     app.include_router(sections.router)
     app.include_router(integrations.router)
+    app.include_router(labels.router)
     app.include_router(questions.router)
     app.include_router(postsale.router)
     app.include_router(orders.router)

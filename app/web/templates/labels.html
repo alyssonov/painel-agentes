@@ -1,0 +1,23 @@
+{% extends "app_layout.html" %}
+{% block title %}Etiquetas de envio{% endblock %}
+{% block page_title %}Etiquetas de envio{% endblock %}
+{% block content %}
+<section class="card">
+  {% if error %}
+  <p class="form-error">{{ error }}</p>
+  {% else %}
+    {% if result.pdf %}
+    <p><strong>{{ result.printed|length }} etiqueta(s) pronta(s).</strong></p>
+    <p><a class="btn btn-primary" href="/envios/etiquetas?{% for i in ids %}envio={{ i }}&amp;{% endfor %}pdf=1">Abrir o PDF para imprimir</a></p>
+    {% endif %}
+    {% if result.failed %}
+    <h2 class="card-title">{{ 'Estas não saíram' if result.pdf else 'Nenhuma etiqueta pôde sair' }}</h2>
+    <div class="table-wrap"><table class="table">
+      <thead><tr><th>Pedido</th><th>Motivo</th></tr></thead>
+      <tbody>{% for ref, why in result.failed.items() %}<tr><td>{{ ref }}</td><td class="small">{{ why }}</td></tr>{% endfor %}</tbody>
+    </table></div>
+    {% endif %}
+  {% endif %}
+  <p class="muted small">Mercado Livre: a etiqueta sai quando o envio está “pronto para imprimir” (Full não tem etiqueta da loja). Shopee: depois que o envio foi organizado na Shopee. <a class="link" href="/">← Voltar para a Visão geral</a></p>
+</section>
+{% endblock %}

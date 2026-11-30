@@ -159,6 +159,11 @@ automáticas, nada manual).
 - Clientes de API herdam de `ReadOnlyApiClient` (`app/integrations/http.py`),
   que só faz GET. Métodos públicos só `get_*`/`iter_*`. Escrita em marketplace
   fica em módulo separado, importado só pelo `ActionGateway`.
+- **Etiquetas de envio** (`app/services/labels.py`): imprimir não muda pedido,
+  preço, estoque nem fala com cliente, então não passa pelo `ActionGateway` e
+  funciona no modo simulação (fica no `audit_log`). A Shopee exige POST até para
+  gerar a etiqueta: isso fica só em `app/integrations/shopee/labels.py`. Organizar
+  o envio (ship_order) continua fora do painel.
 - Mercado Livre e Shopee exigem redirect HTTPS público: usamos a página de
   repasse do repositório `alyssonov/painel-retorno` (GitHub Pages).
 - Toda rota POST usa a dependência `verify_csrf`; toda página usa

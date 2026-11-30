@@ -31,6 +31,7 @@ from app.services.margin import MarginResult, calculate_margin
 from app.services.store_settings import get_setting
 from app.services.store_settings import other_costs_cents
 from app.services.costs import unit_cost
+from app.services.labels import can_print
 
 _SEVERITY_ORDER = {AlertSeverity.CRITICAL: 0, AlertSeverity.WARNING: 1, AlertSeverity.INFO: 2}
 
@@ -56,6 +57,8 @@ class OrderCard:
     time_label: str
     problem: str | None
     is_loss: bool
+    shipment_pk: int = 0  # id do envio no painel (para imprimir a etiqueta)
+    label_ready: bool = False  # a etiqueta já pode ser impressa pelo painel
 
 
 @dataclass
@@ -300,7 +303,8 @@ def _shipment_cards(db: Session, channel: str | None) -> tuple[list[KanbanColumn
             id=order.id if order else 0, channel=row.channel, channel_label=CHANNEL_LABELS[row.channel],
             external_id=row.order_ref, customer=order.customer_short_name if order else "—", summary=summary,
             total_cents=order.items_total_cents if order else 0, time_label=label, problem=problem,
-            is_loss=order_margin(order, tax_rate, other).is_loss if order else False))
+            is_loss=order_margin(order, tax_rate, other).is_loss if order else False,
+            shipment_pk=row.id, label_ready=status != KanbanStatus.SHIPPED and can_print(row)))
     return list(columns.values()), day
 
 

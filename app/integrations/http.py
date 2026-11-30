@@ -111,6 +111,38 @@ class ReadOnlyApiClient:
         raise IntegrationError(f"O {self.label} recusou a consulta {path} (erro {status}): {_error_text(response)}")
 
 
+def get_file(client: "ReadOnlyApiClient", path: str, params: dict[str, Any]) -> bytes:
+    """GET de um arquivo (ex.: PDF da etiqueta) com o token do cliente. Só leitura.
+
+    Fora da classe de propósito: os clientes continuam só com métodos get_*/iter_*.
+    """
+    token = client._tokens.get_token()
+    client._limiter.wait()
+    try:
+        response = client._http.get(path, params=params, headers={"Authorization": f"Bearer {token}"})
+        if response.status_code == 401:
+            token = client._tokens.get_token(force_refresh=True)
+            response = client._http.get(path, params=params, headers={"Authorization": f"Bearer {token}"})
+    except httpx.HTTPError as exc:
+        raise TemporaryError(f"Sem conexão com o {client.label} no momento.") from exc
+    client._limiter.update(response.headers)
+    if response.status_code == 200:
+        return response.content
+    if response.status_code == 429:
+        raise RateLimited(client.label, client._limiter.reset_delay(response.headers))
+    if response.status_code >= 500:
+        raise TemporaryError(f"O {client.label} está instável (erro {response.status_code}). Tente de novo.")
+    if response.status_code == 401:
+        raise AuthExpired(f"O {client.label} recusou o acesso. Clique em “Conectar de novo”.")
+    if response.status_code in (400, 404):
+        raise LabelNotReady(f"O {client.label} não liberou o arquivo: {_error_text(response)}")
+    raise IntegrationError(f"O {client.label} recusou o arquivo (erro {response.status_code}): {_error_text(response)}")
+
+
+class LabelNotReady(IntegrationError):
+    """O marketplace ainda não libera a etiqueta deste envio (ex.: fora de "pronto para imprimir")."""
+
+
 def _auth(token: str) -> dict[str, str]:
     return {"Authorization": f"Bearer {token}", "Accept": "application/json"}
 
