@@ -193,3 +193,18 @@ def test_consultas_novas_publicidade_contas_e_automacoes(db, user):
     # mapa de telas: as novas aparecem só para quem pode abrir
     assert "/publicidade" in build_system(user)[0]["text"] and "/automacoes" in build_system(user)[0]["text"]
     assert "/publicidade" not in build_system(at)[0]["text"]
+
+
+def test_consulta_reputacao_das_duas_lojas(db, user):
+    from app.models import IntegrationAccount
+    db.add(IntegrationAccount(provider="shopee", account_name="Loja", is_demo=False, access_token_enc="x",
+                              status="ok", extra={"rating": 4.8, "performance_label": "Boa", "performance_metrics": {
+                                  "1": {"nome": "Atraso no envio", "atual": 12, "meta": 10, "comparador": "<",
+                                        "unidade": 2}}}))
+    db.commit()
+    out, err = run_tool(db, user, "reputacao", {})
+    data = json.loads(out)
+    assert not err and data["shopee"]["saude_da_conta"] == "Boa"
+    assert data["shopee"]["indicadores"][0] == {"indicador": "Atraso no envio", "agora": "12%",
+                                                "limite_ou_meta": "< 10%", "situacao": "fora"}
+    assert "shopee_ads" in json.loads(run_tool(db, user, "publicidade", {})[0])

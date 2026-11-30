@@ -231,6 +231,30 @@ def purchases_view(db: Session, user: User, inp: dict) -> dict:
         for o in orders]}
 
 
+def _shopee_ads(db: Session, days: int) -> dict:
+    from app.services.ads import shopee_ads_summary
+    s = shopee_ads_summary(db, days)
+    return {"investimento": _brl(s.cost), "vendas_pelos_anuncios": _brl(s.revenue),
+            "retorno_roas": f"{s.roas:.1f}x".replace(".", ",") if s.roas is not None else None,
+            "tacos": _pct(s.tacos), "faturamento_total_shopee": _brl(s.shopee_revenue), "cliques": s.clicks}
+
+
+def reputation_tool(db: Session, user: User, inp: dict) -> dict:
+    """Reputação das duas lojas: cor/nota e os indicadores com limite ou meta."""
+    from app.services.reputation import reputation_view
+    v = reputation_view(db)
+    states = {"ok": "dentro", "atencao": "perto do limite", "ruim": "fora", "sem_dado": "sem dado"}
+
+    def rows(items):
+        return [{"indicador": i.name, "agora": i.value, "limite_ou_meta": i.target, "situacao": states[i.state]}
+                for i in items]
+
+    return {"mercado_livre": {"reputacao": v["ml_label"], "indicadores": rows(v["ml"])} if v["ml_connected"] else None,
+            "shopee": {"nota_da_loja": v["shopee_rating"], "saude_da_conta": v["shopee_label"],
+                       "indicadores": rows(v["shopee"])} if v["shopee_connected"] else None,
+            "tela": "/reputacao"}
+
+
 def ads_view(db: Session, user: User, inp: dict) -> dict:
     """Mercado Ads: investimento, retorno, campanhas e anúncios gastando sem vender."""
     if not user.can(FINANCE):
@@ -258,8 +282,9 @@ def ads_view(db: Session, user: User, inp: dict) -> dict:
         "anuncios_que_mais_gastaram": [{"anuncio": g.title, "investimento": _brl(g.cost_cents),
                                         "vendas_pelos_anuncios": _brl(g.revenue_cents), "retorno": ratio(group_roas(g)),
                                         "vendas": g.sales} for g in s.groups[:10]],
+        "shopee_ads": _shopee_ads(db, days),
         "observacao": "ROAS = vendas pelos anúncios ÷ investimento; TACOS = investimento ÷ faturamento total no ML. "
-                      "O investimento já entra no DRE. Tela: /publicidade.",
+                      "O investimento já entra no lucro de cada venda (e no DRE). Tela: /publicidade.",
     }
 
 
@@ -352,13 +377,18 @@ TOOLS: list[dict[str, Any]] = [
      "input_schema": {"type": "object", "properties": {
          "situacao": {"type": "string", "enum": list(PO_STATUS)}}}},
     {"name": "publicidade",
-     "description": "Mercado Ads (anúncios patrocinados do Mercado Livre): investimento, vendas geradas, retorno "
-                    "(ROAS), ACOS, TACOS, campanhas e anúncios que gastam sem vender. Só para quem vê o financeiro.",
+     "description": "Publicidade: Mercado Ads (Mercado Livre) com investimento, vendas geradas, retorno (ROAS), "
+                    "ACOS, TACOS, campanhas e anúncios que gastam sem vender, e o resumo do Shopee Ads. "
+                    "Só para quem vê o financeiro.",
      "input_schema": {"type": "object", "properties": {
          "dias": {"type": "integer", "enum": [7, 30, 90], "description": "Período (padrão 30)."}}}},
     {"name": "contas_conectadas",
      "description": "Situação das contas (Olist, Mercado Livre, Shopee, Onix): conectada ou não, última "
                     "atualização e erros. Use quando perguntarem se algo está conectado ou por que um dado não chegou.",
+     "input_schema": {"type": "object", "properties": {}}},
+    {"name": "reputacao",
+     "description": "Reputação das duas lojas: cor do Mercado Livre e nota/saúde da conta na Shopee, com cada "
+                    "indicador (reclamações, atrasos, cancelamentos, resposta do chat...) e o limite ou meta.",
      "input_schema": {"type": "object", "properties": {}}},
     {"name": "automacoes",
      "description": "Avisos por e-mail (Automações): quais estão ligados, último aviso, horário silencioso.",
@@ -367,7 +397,7 @@ TOOLS: list[dict[str, Any]] = [
 RUNNERS = {"resumo_vendas": sales_summary, "buscar_produtos": find_products, "buscar_pedidos": find_orders,
            "estoque": stock_view, "dre_do_mes": dre_view, "pendencias": pending_view,
            "buscar_anuncios": find_listings, "compras": purchases_view, "publicidade": ads_view,
-           "contas_conectadas": accounts_view, "automacoes": automations_view}
+           "contas_conectadas": accounts_view, "automacoes": automations_view, "reputacao": reputation_tool}
 
 
 def run_tool(db: Session, user: User, name: str, inp: dict) -> tuple[str, bool]:

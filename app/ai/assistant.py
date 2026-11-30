@@ -49,6 +49,9 @@ PAGE_GUIDE = {
                  "Onix; filtro por marca; planilha para atualizar vários de uma vez.",
     "/anuncios": "Anúncios: busca em todos os anúncios (ML e Shopee), nota de qualidade e sugestões de texto do "
                  "agente para aprovar.",
+    "/anuncios/massa": "Ações em massa nos anúncios (ML e Shopee): pausar/reativar, preço na Shopee (por variação), "
+                       "compatibilidade (aceitar sugestões do ML, copiar de um anúncio modelo, adicionar uma moto) "
+                       "e título/descrição com IA — tudo com aprovação.",
     "/estoque-precos": "Estoque: esgotados, acabando, divergências Olist × anúncio, sugestões de preço, sugestão de "
                        "compra e produtos parados.",
     "/compras": "Compras: fornecedores (/compras/fornecedores) e pedidos de compra (a caminho, recebidos).",
@@ -56,18 +59,21 @@ PAGE_GUIDE = {
                      "atual), tabela de taxas e Preços em massa (/precificacao/massa).",
     "/perguntas": "Perguntas: perguntas dos compradores com respostas sugeridas pela IA para aprovar.",
     "/pos-venda": "Pós-venda: mensagens dos compradores e reclamações, com respostas sugeridas para aprovar.",
+    "/reputacao": "Reputação: indicadores do Mercado Livre (reclamações, atrasos, cancelamentos) e da Shopee "
+                  "(saúde da conta e metas), com aviso quando saem do limite.",
     "/margem": "Lucro real: lucro de cada venda (valor recebido − custo − impostos) e 'Conferir uma venda'.",
     "/margem/recebimentos": "Recebimentos: quando o dinheiro das vendas cai.",
     "/financeiro/dre": "DRE do mês: vendas, taxas, impostos, custo, despesas e lucro líquido.",
     "/financeiro/despesas": "Despesas: lançar aluguel, salários, contador etc.",
-    "/publicidade": "Publicidade (Mercado Ads): investimento em anúncios patrocinados, vendas geradas, retorno "
-                    "(ROAS), TACOS, campanhas e anúncios gastando sem vender. Entra sozinho no DRE.",
+    "/publicidade": "Publicidade (Mercado Ads e Shopee Ads): investimento em anúncios patrocinados, vendas geradas, "
+                    "retorno (ROAS), TACOS, campanhas e anúncios gastando sem vender. Entra no lucro de cada venda.",
     "/margem/graficos": "Gráficos: faturamento e lucro por dia, por marketplace.",
     "/margem/curva-abc": "Curva ABC: produtos que mais faturam/lucram.",
     "/agentes": "Agentes: ligar/pausar cada agente, modo manual/automático e regras.",
     "/automacoes": "Automações: escolher quais avisos chegam por e-mail (algo urgente, envio atrasado, estoque, "
-                   "venda com prejuízo, pergunta esperando, reclamações, anúncio pago sem vender, conta com "
-                   "problema), quem recebe, horário silencioso e e-mail de teste.",
+                   "venda com prejuízo, pergunta esperando, reclamações, anúncio pago sem vender, anúncio em "
+                   "risco de pausa, produto sem custo, conta com problema), quem recebe, horário silencioso e "
+                   "e-mail de teste.",
     "/relatorios": "Relatórios: relatórios para baixar (vendas do período, lucro por produto, resumo por dia) em "
                    "planilha do Excel ou para imprimir/salvar PDF; e o resumo diário por e-mail.",
     "/equipe": "Equipe: pessoas, papéis e permissões.",
