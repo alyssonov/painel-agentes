@@ -170,11 +170,11 @@ def _ml_compat(db: Session, product_id: int) -> list:
     """Compatibilidade lida dos anúncios do Mercado Livre deste produto."""
     from app.models import Listing, ListingCompat
 
-    item_ids = set(db.scalars(select(Listing.item_id).where(Listing.channel == "ml", Listing.product_id == product_id)))
-    if not item_ids:
+    pairs = set(db.execute(select(Listing.channel, Listing.item_id).where(Listing.product_id == product_id)).all())
+    if not pairs:
         return []
-    return list(db.scalars(select(ListingCompat).where(ListingCompat.channel == "ml",
-                                                       ListingCompat.item_id.in_(item_ids))))
+    rows = db.scalars(select(ListingCompat).where(ListingCompat.item_id.in_({i for _c, i in pairs})))
+    return [r for r in rows if (r.channel, r.item_id) in pairs]
 
 
 @router.get("/{product_id}")

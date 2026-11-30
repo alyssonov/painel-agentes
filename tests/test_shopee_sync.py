@@ -32,7 +32,7 @@ def _detail(sn, status, **extra):
             "package_list": [{"package_number": f"PK{sn}"}], **extra}
 
 
-def _shopee_api(router, details, escrow=ESCROW, comments=None, ads=None):
+def _shopee_api(router, details, escrow=ESCROW, comments=None, ads=None, items=None):
     def ok(body):
         return httpx.Response(200, json={"error": "", "message": "", **body})
     router.get(f"{HOST}/shop/get_shop_info").mock(return_value=ok(
@@ -45,6 +45,10 @@ def _shopee_api(router, details, escrow=ESCROW, comments=None, ads=None):
         side_effect=lambda r: ok({"response": {**escrow, "order_sn": r.url.params["order_sn"]}}))
     router.get(f"{HOST}/account_health/get_shop_performance").mock(return_value=ok({"response": PERFORMANCE}))
     router.get(f"{HOST}/ads/get_all_cpc_ads_daily_performance").mock(return_value=ok({"response": ads or []}))
+    router.get(f"{HOST}/product/get_item_list").mock(return_value=ok({"response": {
+        "item": [{"item_id": int(i["item_id"]), "item_status": i.get("item_status", "NORMAL")} for i in items or []],
+        "total_count": len(items or []), "has_next_page": False}}))
+    router.get(f"{HOST}/product/get_item_base_info").mock(return_value=ok({"response": {"item_list": items or []}}))
     router.get(f"{HOST}/product/get_comment").mock(return_value=ok({"response": {
         "item_comment_list": comments or [], "more": False, "next_cursor": ""}}))
     return detail_route, escrow_route
@@ -98,7 +102,7 @@ def test_sincronizacao_le_envios_e_taxas_e_liga_ao_pedido_do_olist(db, shopee_ac
     detail_route, escrow_route = _shopee_api(respx, details)
     run = run_shopee_sync(get_sessionmaker(), client_factory=_factory)
     assert run.status == SyncStatus.OK, run.error
-    assert run.counts == {"pedidos": 3, "envios": 3, "taxas": 1, "avaliacoes": 0, "publicidade": 0}
+    assert run.counts == {"pedidos": 3, "envios": 3, "taxas": 1, "avaliacoes": 0, "publicidade": 0, "anuncios": 0}
     # só os campos necessários: nada de endereço/telefone do comprador
     fields = detail_route.calls[0].request.url.params["response_optional_fields"]
     assert "recipient_address" not in fields and "buyer_username" not in fields
@@ -238,3 +242,26 @@ def test_shopee_ads_entra_na_publicidade_e_no_lucro_da_venda(db, shopee_account,
     html = logged_client.get("/publicidade").text
     assert "Shopee (Shopee Ads)" in html and "R$ 20,00" in html
     del route
+
+
+@respx.mock
+def test_anuncios_da_shopee_com_preco_estoque_e_compatibilidade(db, shopee_account):
+    from app.models import Listing, ListingCompat, Product
+    p = Product(sku="CAPA-1", name="Capa", cost_cents=100)
+    db.add(p)
+    db.commit()
+    items = [{"item_id": 777, "item_name": "Capa de chuva", "item_sku": "CAPA-1", "item_status": "NORMAL",
+              "price_info": [{"current_price": 89.9, "original_price": 99.9}],
+              "stock_info_v2": {"summary_info": {"total_available_stock": 12}},
+              "compatibility_info": {"vehicle_info_list": [{"brand_id": 1, "model_id": 2}, {"brand_id": 1}]}},
+             {"item_id": 888, "item_name": "Retrovisor", "item_sku": "", "item_status": "UNLIST", "has_model": True}]
+    _shopee_api(respx, [], items=items)
+    run = run_shopee_sync(get_sessionmaker(), client_factory=_factory)
+    assert run.status == SyncStatus.OK and run.counts["anuncios"] == 2, run.error
+    rows = {r.item_id: r for r in db.scalars(select(Listing).where(Listing.channel == "shopee"))}
+    assert (rows["777"].product_id, rows["777"].price_cents, rows["777"].available_quantity, rows["777"].status) == \
+        (p.id, 8990, 12, "active")
+    assert rows["888"].status == "paused" and rows["888"].product_id is None
+    info_call = [c for c in respx.calls if "get_item_base_info" in str(c.request.url)][0]
+    assert info_call.request.url.params["item_id_list"] == "777,888"
+    assert db.scalar(select(ListingCompat).where(ListingCompat.item_id == "777")).total == 2

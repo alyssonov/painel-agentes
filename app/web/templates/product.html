@@ -47,10 +47,10 @@
 
 {% if ml_compat %}
 <section class="card" aria-labelledby="ml-compat-title">
-  <h2 id="ml-compat-title" class="card-title">Compatibilidade nos anúncios do Mercado Livre</h2>
+  <h2 id="ml-compat-title" class="card-title">Compatibilidade nos anúncios</h2>
   {% for c in ml_compat %}
   <div class="compat-item">
-    <p class="small"><strong>{{ c.item_id }}</strong> · {{ c.total }} veículo(s)
+    <p class="small"><span class="chip chip-{{ c.channel }}">{{ 'Shopee' if c.channel == 'shopee' else 'Mercado Livre' }}</span> <strong>{{ c.item_id }}</strong> · {{ c.total }} veículo(s)
       {% if c.incomplete %}<span class="badge badge-atencao">O ML exige compatibilidade e ela falta</span>{% endif %}
       {% if c.pending %}<span class="badge badge-info">Tem veículos sugeridos pelo ML</span>{% endif %}</p>
     {% if c.brands %}<p class="muted small">{% for b in c.brands[:12] %}{{ b.marca }} ({{ b.total }}){% if not loop.last %} · {% endif %}{% endfor %}</p>{% endif %}
@@ -58,7 +58,7 @@
       <p class="small">{{ c.vehicles|join(' · ') }}</p></details>{% endif %}
   </div>
   {% endfor %}
-  <p class="muted small">Lido do Mercado Livre (só leitura). Se a compatibilidade do cadastro acima estiver vazia, o painel preenche com a do anúncio. Os veículos do catálogo do Mercado Livre aparecem só como total por marca — é assim que o Mercado Livre informa.</p>
+  <p class="muted small">Lido dos marketplaces (só leitura). Se a compatibilidade do cadastro acima estiver vazia, o painel preenche com a do anúncio do Mercado Livre (a Shopee informa só a quantidade de veículos, sem os nomes). Os veículos do catálogo do Mercado Livre aparecem só como total por marca — é assim que o Mercado Livre informa.</p>
 </section>
 {% endif %}
 {% endblock %}

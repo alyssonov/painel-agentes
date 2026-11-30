@@ -43,6 +43,13 @@ Consultadas em 26/11/2026 (mesmo jeito):
   dia; start_date/end_date em DD-MM-AAAA, no máximo 1 mês, datas diferentes, até 6 meses
   atrás. "response" é uma LISTA: date, expense, broad_gmv, direct_gmv, clicks,
   impression, broad_order, broad_item_sold...
+- GET /api/v2/product/get_item_list e /api/v2/product/get_item_base_info
+  https://open.shopee.com/documents/v2/v2.product.get_item_list?module=89&type=1
+  https://open.shopee.com/documents/v2/v2.product.get_item_base_info?module=89&type=1
+  (consultados em 30/11/2026, texto colado pelo usuário): lista de anúncios (offset,
+  page_size até 100, item_status repetido na URL) e detalhes de até 50 por vez
+  (item_name, item_sku, item_status, price_info, stock_info_v2, has_model e
+  compatibility_info.vehicle_info_list com brand/model/year/version_id).
 """
 
 import time
@@ -65,6 +72,10 @@ SHOP_INFO_PATH = "/api/v2/shop/get_shop_info"
 SHOP_PERFORMANCE_PATH = "/api/v2/account_health/get_shop_performance"
 COMMENT_PATH = "/api/v2/product/get_comment"
 ADS_DAILY_PATH = "/api/v2/ads/get_all_cpc_ads_daily_performance"
+ITEM_LIST_PATH = "/api/v2/product/get_item_list"
+ITEM_INFO_PATH = "/api/v2/product/get_item_base_info"
+ITEM_PAGE = 100
+ITEM_INFO_BATCH = 50
 COMMENT_PAGE = 100
 COMMENT_MAX = 500  # limite da API
 DETAIL_BATCH = 50
@@ -209,6 +220,27 @@ class ShopeeClient(ReadOnlyApiClient):
             cursor = str(page.get("next_cursor") or "")
             if not page.get("more") or not cursor or not items or seen >= COMMENT_MAX:
                 return
+
+    def iter_item_ids(self, statuses: tuple[str, ...] = ("NORMAL", "UNLIST")) -> Iterator[int]:
+        """Ids dos anúncios da loja (ativos e pausados)."""
+        offset = 0
+        while True:
+            page = self._get(ITEM_LIST_PATH, {"offset": offset, "page_size": ITEM_PAGE, "item_status": list(statuses)})
+            for item in page.get("item") or []:
+                if item.get("item_id"):
+                    yield int(item["item_id"])
+            if not page.get("has_next_page"):
+                return
+            offset = int(page.get("next_offset") or offset + ITEM_PAGE)
+
+    def get_items_info(self, item_ids: list[int]) -> list[dict]:
+        """Detalhes dos anúncios (até 50 por consulta)."""
+        out = []
+        for i in range(0, len(item_ids), ITEM_INFO_BATCH):
+            chunk = item_ids[i:i + ITEM_INFO_BATCH]
+            page = self._get(ITEM_INFO_PATH, {"item_id_list": ",".join(str(x) for x in chunk)})
+            out += page.get("item_list") or []
+        return out
 
     def get_ads_daily(self, start: date, end: date) -> list[dict]:
         """Shopee Ads da loja, dia a dia (até 1 mês por consulta; início ≠ fim)."""
