@@ -124,6 +124,17 @@ class MLClient(ReadOnlyApiClient):
         data = self._get(f"/items/{item_id}/description") or {}
         return data.get("plain_text") or ""
 
+    def get_compat_domains(self, site_id: str = "MLB") -> list[dict]:
+        """GET /catalog/dumps/domains/{site}/compatibilities — que domínio de veículos vale para cada
+        domínio de peça (doc. "Compatibilidades entre itens e produtos de Autopeças", 30/11/2026)."""
+        data = self._get(f"/catalog/dumps/domains/{site_id}/compatibilities")
+        return data if isinstance(data, list) else []
+
+    def get_catalog_domain(self, domain_id: str) -> dict:
+        """GET /catalog_domains/{domain} — atributos do domínio (doc. "Referências de domínios, produtos
+        e atributos para Autopeças", consultada em 30/11/2026)."""
+        return self._get(f"/catalog_domains/{domain_id}") or {}
+
     def get_item_compatibilities(self, item_id: str) -> list[dict]:
         """GET /items/{id}/compatibilities — veículos compatíveis do anúncio (só leitura).
 

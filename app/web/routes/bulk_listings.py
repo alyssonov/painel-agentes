@@ -31,6 +31,24 @@ def page(request: Request, busca: str = "", canal: str = "", situacao: str = "",
     }, db=db)
 
 
+def _vehicle(form) -> tuple[dict | None, str | None]:
+    """Moto digitada no formulário: marca, modelo e (opcional) anos de/até."""
+    brand = " ".join(str(form.get("marca", "")).split())[:60]
+    model = " ".join(str(form.get("modelo_moto", "")).split())[:80]
+    if not brand or not model:
+        return None, "Informe a marca e o modelo da moto (ex.: Honda e CG 160)."
+    try:
+        de = int(str(form.get("ano_de", "")).strip()) if str(form.get("ano_de", "")).strip() else None
+        ate = int(str(form.get("ano_ate", "")).strip()) if str(form.get("ano_ate", "")).strip() else de
+    except ValueError:
+        return None, "Use anos com 4 números (ex.: 2016 e 2024)."
+    if de and (not 1950 <= de <= 2100 or not ate or ate < de or ate > 2100):
+        return None, "Anos inválidos: o “até” precisa ser igual ou depois do “de”."
+    if de and ate - de >= 10:
+        return None, "No máximo 10 anos por vez (limite do Mercado Livre). Faça em duas partes."
+    return {"marca": brand, "modelo": model, "de": de, "ate": ate if de else None}, None
+
+
 @router.post("/propor", dependencies=[Depends(verify_csrf)])
 async def propose_route(request: Request, db: Session = Depends(get_db), user: User = Depends(current_user)):
     form = await request.form()
@@ -51,7 +69,14 @@ async def propose_route(request: Request, db: Session = Depends(get_db), user: U
     if action == "compat_copiar" and not model:
         flash(request, "Informe o número do anúncio modelo (de onde copiar os veículos).", "erro")
         return RedirectResponse(back, status_code=303)
-    result = propose(db, action, ids, value=value, ending_90=form.get("final90") == "1", from_item_id=model)
+    vehicle = None
+    if action == "compat_veiculo":
+        vehicle, error = _vehicle(form)
+        if error:
+            flash(request, error, "erro")
+            return RedirectResponse(back, status_code=303)
+    result = propose(db, action, ids, value=value, ending_90=form.get("final90") == "1", from_item_id=model,
+                     vehicle=vehicle)
     audit.record(db, actor=f"user:{user.id}", event="anuncios.massa_proposta",
                  details={"acao": ACTIONS[action], "escolhidos": len(ids), "propostas": result.created,
                           "pulados": len(result.skipped or [])})

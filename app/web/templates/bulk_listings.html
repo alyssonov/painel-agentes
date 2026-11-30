@@ -30,6 +30,12 @@
         <input type="text" name="modelo" placeholder="ex.: MLB123456789 ou 777"></label>
       <label class="check"><input type="checkbox" name="final90" value="1" checked> Preço terminado em ,90</label>
     </div>
+    <fieldset class="bulk-action bulk-moto"><legend class="small muted">Só para "adicionar uma moto"</legend>
+      <label class="field"><span>Marca</span><input type="text" name="marca" placeholder="ex.: Honda"></label>
+      <label class="field"><span>Modelo</span><input type="text" name="modelo_moto" placeholder="ex.: CG 160"></label>
+      <label class="field"><span>Ano de</span><input type="text" inputmode="numeric" name="ano_de" placeholder="ex.: 2016"></label>
+      <label class="field"><span>Ano até</span><input type="text" inputmode="numeric" name="ano_ate" placeholder="ex.: 2024 (vazio = todos)"></label>
+    </fieldset>
     <div class="actions"><button type="button" class="link-btn" data-select-all="anuncio">Marcar todos</button>
       <button type="button" class="link-btn" data-select-none="anuncio">Desmarcar todos</button></div>
     <div class="table-wrap">
@@ -79,6 +85,7 @@
                 <details><summary class="small">Ver a descrição sugerida</summary><p class="small pre">{{ a.payload.description }}</p>
                   {% if a.payload.old_title %}<p class="muted small">Título atual: {{ a.payload.old_title }}</p>{% endif %}</details>
               {% elif a.payload.mode == 'aceitar' %}Aceitar os veículos sugeridos pelo Mercado Livre
+              {% elif a.payload.mode == 'veiculo' %}Adicionar {{ a.payload.marca }} {{ a.payload.modelo }}{% if a.payload.de %} {{ a.payload.de }}{% if a.payload.ate and a.payload.ate != a.payload.de %}-{{ a.payload.ate }}{% endif %}{% else %} (todos os anos){% endif %}
               {% else %}Copiar os veículos do anúncio {{ a.payload.from_item_id }}{% endif %}</td>
             <td class="small">{% if a.status == 'falhou' %}<span class="badge badge-erro">Não deu certo</span> {{ a.result }}{% else %}<span class="badge badge-atencao">Aguardando</span>{% endif %}</td>
           </tr>

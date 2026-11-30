@@ -35,6 +35,7 @@ ACTIONS = {
     "preco_margem": "Preço (Shopee): preço para uma margem",
     "compat_aceitar": "Compatibilidade (ML): aceitar veículos sugeridos",
     "compat_copiar": "Compatibilidade: copiar veículos de um anúncio modelo",
+    "compat_veiculo": "Compatibilidade: adicionar uma moto (marca, modelo e anos)",
     "texto_ia": "Título e descrição com IA",
 }
 MAX_ROWS = 300
@@ -115,7 +116,7 @@ def _shopee_price(db: Session, listing: Listing, kind: str, value: float, ending
 
 
 def propose(db: Session, action: str, listing_ids: list[int], *, value: float = 0.0, ending_90: bool = True,
-            from_item_id: str = "") -> Result:
+            from_item_id: str = "", vehicle: dict | None = None) -> Result:
     """Cria as propostas (nada é enviado aqui)."""
     result = Result(skipped=[])
     listings = list(db.scalars(select(Listing).where(Listing.id.in_(listing_ids[:MAX_SELECT]))))
@@ -169,6 +170,17 @@ def propose(db: Session, action: str, listing_ids: list[int], *, value: float = 
                                      "title": listing.title + (f" ({listing.variation_label})"
                                                                if listing.variation_label else "")},
                             reason="Ação em massa")
+            result.created += 1
+        elif action == "compat_veiculo":
+            if not vehicle:
+                continue
+            if _pending(db, ActionType.LISTING_COMPAT, listing.id):
+                result.skip(f"{name}: já tem uma mudança de compatibilidade esperando aprovação")
+                continue
+            actions.propose(db, agent_slug=None, type=ActionType.LISTING_COMPAT, channel=listing.channel,
+                            target_type="anuncio", target_id=listing.id,
+                            payload={"mode": "veiculo", **vehicle, "item_id": listing.item_id,
+                                     "title": listing.title}, reason="Ação em massa")
             result.created += 1
         elif action in ("compat_aceitar", "compat_copiar"):
             compat = db.scalar(select(ListingCompat).where(ListingCompat.channel == listing.channel,

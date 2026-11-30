@@ -38,6 +38,10 @@ https://developers.mercadolivre.com.br/pt_br/compatibilidades-itens-e-produtos-d
   POST /items/{id}/compatibilities {"item_to_copy": {"item_id", "extended_information": true}}
   copia os veículos de outro anúncio (destino sem compatibilidade); com compatibilidade, PUT
   {"create": {"item_to_copy": {...}}} — copia só os que faltam. Até 200 na hora, o resto depois.
+  POST /items/{id}/compatibilities {"products_families": [{"domain_id", "creation_source": "DEFAULT",
+  "attributes": [{"id": "BRAND", "value_name"}, ...]}]} — adiciona veículos por marca/modelo/ano
+  (até 10 famílias e 200 veículos por chamada). Atributos de CARS_AND_VANS (MLB): BRAND, MODEL,
+  VEHICLE_YEAR ("Referências de domínios, produtos e atributos para Autopeças", 30/11/2026).
 """
 
 import httpx
@@ -203,6 +207,15 @@ class MLWriter:
             self._compat_call("POST", url, copy)
         if response.status_code not in (200, 201):
             raise IntegrationError(f"O Mercado Livre recusou a cópia da compatibilidade: {_error_text(response)}")
+
+    def add_compat_families(self, item_id: str, families: list[dict]) -> int:
+        """Adiciona veículos por família (marca/modelo/ano). Devolve quantos o ML criou."""
+        body = {"products_families": [{**f, "creation_source": "DEFAULT"} for f in families[:10]]}
+        response = self._compat_call("POST", f"{ITEM_URL.format(item=item_id)}/compatibilities", body)
+        if response.status_code not in (200, 201):
+            raise IntegrationError(f"O Mercado Livre recusou os veículos: {_error_text(response)}")
+        data = response.json() if response.content else {}
+        return int(data.get("created_compatibilities_count") or 0) if isinstance(data, dict) else 0
 
     def _compat_call(self, method: str, url: str, body: dict | None) -> httpx.Response:
         def call(token: str) -> httpx.Response:

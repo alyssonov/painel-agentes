@@ -994,3 +994,12 @@ com o % real da Shopee). "Título e descrição com IA" (só ML) põe os anúnci
 `fila_anuncios_ia`, que o agente de Anúncios atende primeiro (5 por rodada, fora do limite
 da semana). Escrita da Shopee só em `app/integrations/shopee/writes.py` (teste garante que
 só o gateway importa). Anúncios da Shopee lidos por `app/sync/shopee_listings.py` (6 h).
+
+**Atualização (30/11/2026):** variações da Shopee viram linhas próprias em `listings`
+(`external_id` "item-model", SKU/preço/estoque de `get_model_list`), e o preço em massa
+da Shopee vai por `model_id`. Ação "adicionar uma moto" (`compatibilidade_anuncio`,
+mode "veiculo"; `app/services/vehicles.py`): Shopee acha marca/modelo/ano pelo nome em
+`get_vehicle_list_by_compatibility_detail` e soma aos veículos atuais; ML descobre o
+domínio de veículos pelo dump de compatibilidades e manda `products_families` (até 10
+anos). Título e descrição com IA também na Shopee (`app/agents/listings_shopee.py`, fila
+`fila_anuncios_ia_shopee`). Tela Reputação (`/reputacao`) com os indicadores das duas lojas.

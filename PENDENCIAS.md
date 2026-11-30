@@ -163,10 +163,6 @@ Situações: 🔴 bloqueia algo · 🟡 em andamento · ⚪ ainda não necessár
 | Lucro real = valor recebido (Mercado Pago) − custo − impostos | 11/11/2026 |
 | Leitura de reclamações, avaliações, referências de preço | 11/2026 |
 
-## D. Próximas ideias (30/11/2026)
+## D. Próximas ideias
 
-- Título e descrição com IA também na Shopee (`update_item`).
-- Preço em massa para anúncios da Shopee com variações (precisa de `get_model_list`).
-- Adicionar um veículo digitado (marca/modelo/ano) a vários anúncios: precisa da página
-  "Referências de domínios, produtos e atributos para Autopeças" (ML) e de
-  `get_vehicle_list_by_compatibility_detail` (Shopee).
+- (30/11) Feitos: texto com IA na Shopee, preço por variação na Shopee e "adicionar uma moto" em massa.

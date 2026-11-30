@@ -829,3 +829,4 @@ form > .card { margin-bottom: 16px; }
 /* Reputação: as duas lojas lado a lado */
 .rep-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; }
 .stat-link { display: inline-block; margin-top: 6px; font-weight: 600; }
+.bulk-moto { border: 1px dashed var(--line); border-radius: var(--radius-sm); padding: 10px 12px; }

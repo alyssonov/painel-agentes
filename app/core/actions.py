@@ -122,6 +122,8 @@ def _execute_listing_compat(db: Session, action: Action) -> str:
         if not count:
             return "Não havia sugestões para aceitar."
         return f"{count} veículo(s) sugerido(s) aceito(s)" + (f"; {failed} não puderam entrar." if failed else ".")
+    if mode == "veiculo":
+        return _add_vehicle(db, listing, compat, action.payload)
     source_id = str(action.payload.get("from_item_id") or "")
     if mode != "copiar" or not source_id:
         raise IntegrationError("Pedido de compatibilidade inválido.")
@@ -145,6 +147,45 @@ def _execute_listing_compat(db: Session, action: Action) -> str:
         with _shopee_writer() as writer:
             writer.set_compatibility(listing.item_id, merged)
         return f"{len(merged) - len(current)} veículo(s) novo(s) copiado(s) do anúncio {source_id}."
+    raise IntegrationError("Canal sem suporte.")
+
+
+def _add_vehicle(db: Session, listing: Listing, compat, payload: dict) -> str:
+    """Moto digitada (marca/modelo/anos) → veículos do catálogo do marketplace → anúncio."""
+    from app.services.vehicles import ml_families, shopee_vehicles
+
+    brand, model = payload["marca"], payload["modelo"]
+    de, ate = payload.get("de"), payload.get("ate")
+    label = f"{brand} {model}" + (f" {de}" + (f"-{ate}" if ate and ate != de else "") if de else "")
+    sm = get_sessionmaker()
+    if listing.channel == Channel.ML:
+        from app.integrations.mercadolivre.auth import MLTokenProvider
+        from app.integrations.mercadolivre.client import MLClient
+
+        with MLClient(MLTokenProvider(sm)) as client:
+            families = ml_families(client, listing.item_id, brand, model, de, ate)
+        with _ml_writer() as writer:
+            created = writer.add_compat_families(listing.item_id, families)
+        return f"{label}: {created} veículo(s) adicionado(s) no Mercado Livre."
+    if listing.channel == Channel.SHOPEE:
+        from app.integrations.shopee.auth import ShopeeTokenProvider, get_shopee_account
+        from app.integrations.shopee.client import ShopeeClient
+
+        account = get_shopee_account(db)
+        if account is None or not account.external_id:
+            raise IntegrationError("A Shopee não está conectada.")
+        with ShopeeClient(ShopeeTokenProvider(sm), account.external_id) as client:
+            new = shopee_vehicles(client, brand, model, de, ate)
+        current = list((compat.vehicle_ids if compat else None) or [])
+        merged, seen = [], set()
+        for vehicle in current + new:  # a Shopee substitui a lista: manda a atual + a nova
+            key = tuple(sorted(vehicle.items()))
+            if key not in seen:
+                seen.add(key)
+                merged.append(vehicle)
+        with _shopee_writer() as writer:
+            writer.set_compatibility(listing.item_id, merged)
+        return f"{label}: {len(merged) - len(current)} veículo(s) novo(s) na Shopee."
     raise IntegrationError("Canal sem suporte.")
 
 
