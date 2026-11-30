@@ -32,6 +32,11 @@ Consultadas em 26/11/2026 (mesmo jeito):
   (1 Ruim, 2 Precisa melhorar, 3 Bom, 4 Excelente), quantos indicadores estão fora da
   meta por grupo, e metric_list (ex.: metric_id 22 = Shop Rating, 1 = atraso no
   envio, 3 = não cumprimento, 11 = taxa de resposta do chat). Só leitura.
+- GET /api/v2/product/get_comment
+  https://open.shopee.com/documents/v2/v2.product.get_comment?module=89&type=1
+  (consultado em 30/11/2026, texto colado pelo usuário): avaliações da loja, página de
+  1 a 100 (page_size) com cursor/next_cursor; a API entrega no máximo 500. Campos:
+  comment_id, comment, item_id, order_sn, rating_star, create_time, comment_reply.
 """
 
 import time
@@ -52,6 +57,9 @@ ORDER_DETAIL_PATH = "/api/v2/order/get_order_detail"
 ESCROW_PATH = "/api/v2/payment/get_escrow_detail"
 SHOP_INFO_PATH = "/api/v2/shop/get_shop_info"
 SHOP_PERFORMANCE_PATH = "/api/v2/account_health/get_shop_performance"
+COMMENT_PATH = "/api/v2/product/get_comment"
+COMMENT_PAGE = 100
+COMMENT_MAX = 500  # limite da API
 DETAIL_BATCH = 50
 ORDER_PAGE = 100
 MAX_WINDOW = timedelta(days=15)
@@ -178,6 +186,19 @@ class ShopeeClient(ReadOnlyApiClient):
     def get_shop_info(self) -> dict:
         """Nome, situação da loja e validade da autorização."""
         return self._get(SHOP_INFO_PATH, {})
+
+    def iter_comments(self) -> Iterator[dict]:
+        """Avaliações da loja (as mais recentes, até 500 — limite da Shopee)."""
+        cursor, seen = "", 0
+        while True:
+            page = self._get(COMMENT_PATH, {"cursor": cursor, "page_size": COMMENT_PAGE})
+            items = page.get("item_comment_list") or []
+            for item in items:
+                yield item
+            seen += len(items)
+            cursor = str(page.get("next_cursor") or "")
+            if not page.get("more") or not cursor or not items or seen >= COMMENT_MAX:
+                return
 
     def get_shop_performance(self) -> dict:
         """Saúde da loja (Account Health): nota geral e indicadores com as metas."""

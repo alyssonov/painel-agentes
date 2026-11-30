@@ -1,13 +1,13 @@
 """Shopee → painel: pedidos (situação e prazo de envio), taxas e valor líquido. API simulada."""
 
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 
 import httpx
 import pytest
 import respx
 from sqlalchemy import select
 
-from app.core.db import get_sessionmaker
+from app.core.db import get_sessionmaker, utcnow
 from app.integrations.shopee.client import ShopeeClient, to_timestamp
 from app.integrations.shopee.mapping import income_from, shipment_from
 from app.integrations.tokens import TokenSet, store_tokens
@@ -32,7 +32,7 @@ def _detail(sn, status, **extra):
             "package_list": [{"package_number": f"PK{sn}"}], **extra}
 
 
-def _shopee_api(router, details, escrow=ESCROW):
+def _shopee_api(router, details, escrow=ESCROW, comments=None):
     def ok(body):
         return httpx.Response(200, json={"error": "", "message": "", **body})
     router.get(f"{HOST}/shop/get_shop_info").mock(return_value=ok(
@@ -44,6 +44,8 @@ def _shopee_api(router, details, escrow=ESCROW):
     escrow_route = router.get(f"{HOST}/payment/get_escrow_detail").mock(
         side_effect=lambda r: ok({"response": {**escrow, "order_sn": r.url.params["order_sn"]}}))
     router.get(f"{HOST}/account_health/get_shop_performance").mock(return_value=ok({"response": PERFORMANCE}))
+    router.get(f"{HOST}/product/get_comment").mock(return_value=ok({"response": {
+        "item_comment_list": comments or [], "more": False, "next_cursor": ""}}))
     return detail_route, escrow_route
 
 
@@ -95,7 +97,7 @@ def test_sincronizacao_le_envios_e_taxas_e_liga_ao_pedido_do_olist(db, shopee_ac
     detail_route, escrow_route = _shopee_api(respx, details)
     run = run_shopee_sync(get_sessionmaker(), client_factory=_factory)
     assert run.status == SyncStatus.OK, run.error
-    assert run.counts == {"pedidos": 3, "envios": 3, "taxas": 1}
+    assert run.counts == {"pedidos": 3, "envios": 3, "taxas": 1, "avaliacoes": 0}
     # só os campos necessários: nada de endereço/telefone do comprador
     fields = detail_route.calls[0].request.url.params["response_optional_fields"]
     assert "recipient_address" not in fields and "buyer_username" not in fields
@@ -168,3 +170,34 @@ def test_saude_da_loja_aparece_na_reputacao(db, shopee_account, logged_client):
     calls = len([c for c in respx.calls if "get_shop_performance" in str(c.request.url)])
     run_shopee_sync(get_sessionmaker(), client_factory=_factory)
     assert len([c for c in respx.calls if "get_shop_performance" in str(c.request.url)]) == calls
+
+
+@respx.mock
+def test_avaliacoes_da_shopee_entram_na_qualidade(db, shopee_account):
+    from app.models import ItemRating, Order, OrderItem, Product, ProductReview
+    from app.services.quality import product_quality
+    p = Product(sku="CAPA-1", name="Capa de chuva", cost_cents=1000)
+    db.add(p)
+    db.flush()
+    o = Order(channel="shopee", external_id="SNX", customer_short_name="A", items_total_cents=5000,
+              ordered_at=utcnow() - timedelta(days=3), kanban_status="enviado")
+    o.items.append(OrderItem(product_id=p.id, sku="CAPA-1", title="Capa", quantity=1, unit_price_cents=5000))
+    db.add(o)
+    db.commit()
+    now = int(utcnow().replace(tzinfo=timezone.utc).timestamp())
+    comments = [
+        {"comment_id": 1, "comment": "Veio rasgada", "buyer_username": "fulano", "order_sn": "SNX", "item_id": 777,
+         "rating_star": 2, "create_time": now - 3600, "hidden": False},
+        {"comment_id": 2, "comment": "Ótima", "buyer_username": "beltrano", "order_sn": "OUTRO", "item_id": 777,
+         "rating_star": 5, "create_time": now - 7200, "hidden": False},
+    ]
+    _shopee_api(respx, [], comments=comments)
+    run = run_shopee_sync(get_sessionmaker(), client_factory=_factory)
+    assert run.status == SyncStatus.OK and run.counts["avaliacoes"] == 2, run.error
+    rating = db.scalar(select(ItemRating).where(ItemRating.channel == "shopee"))
+    assert (rating.item_id, rating.product_id, rating.average, rating.total, rating.low) == ("777", p.id, 3.5, 2, 1)
+    review = db.scalar(select(ProductReview).where(ProductReview.channel == "shopee"))
+    assert (review.rate, review.content, review.product_id) == (2, "Veio rasgada", p.id)
+    assert "fulano" not in str(review.__dict__)  # o nome do comprador não é guardado
+    q = {x.product.sku: x for x in product_quality(db)}["CAPA-1"]
+    assert q.low_reviews and q.rating_average == 3.5

@@ -1,7 +1,7 @@
 {% extends "app_layout.html" %}
 {% block title %}Avaliações e devoluções{% endblock %}
 {% block page_title %}Avaliações e devoluções{% endblock %}
-{% block page_subtitle %}<p class="muted">Últimos 90 dias, por produto: nota das avaliações, avaliações negativas e reclamações/devoluções no Mercado Livre. <a class="link-light" href="/pos-venda">← Voltar para Pós-venda</a></p>{% endblock %}
+{% block page_subtitle %}<p class="muted">Últimos 90 dias, por produto: nota das avaliações, avaliações negativas e reclamações/devoluções (avaliações do Mercado Livre e da Shopee; reclamações do Mercado Livre). <a class="link-light" href="/pos-venda">← Voltar para Pós-venda</a></p>{% endblock %}
 {% block content %}
 <section class="stats" aria-label="Resumo">
   <article class="card stat {{ 'tone-warn' if claims else 'tone-ok' }}">
@@ -54,7 +54,7 @@
         <summary class="small t-strong">Ver avaliações negativas ({{ q.low_reviews|length }})</summary>
         <ul class="answered">
           {% for r in q.low_reviews[:10] %}
-          <li><p class="answered-q">{{ '★' * r.rate }}{{ '☆' * (5 - r.rate) }} <span class="sr-only">{{ r.rate }} de 5 estrelas</span> {% if r.title %}<strong>{{ r.title }}</strong>{% endif %}{% if r.variation %} <span class="muted small">({{ r.variation }})</span>{% endif %}</p>
+          <li><p class="answered-q"><span class="chip chip-{{ r.channel }}">{{ 'Shopee' if r.channel == 'shopee' else 'Mercado Livre' }}</span> {{ '★' * r.rate }}{{ '☆' * (5 - r.rate) }} <span class="sr-only">{{ r.rate }} de 5 estrelas</span> {% if r.title %}<strong>{{ r.title }}</strong>{% endif %}{% if r.variation %} <span class="muted small">({{ r.variation }})</span>{% endif %}</p>
             <p class="answered-a">{{ r.content or '' }}</p><p class="muted small">{{ r.created_at|localdate }}</p></li>
           {% endfor %}
         </ul>
