@@ -141,7 +141,7 @@ Situações: 🔴 bloqueia algo · 🟡 em andamento · ⚪ ainda não necessár
   sistemas, embalagens, publicidade…). Quem tiver o papel Financeiro ou Gerente
   também pode lançar.
 
-### B7. Compatibilidade das motopeças — 🟡
+### B7. Compatibilidade das motopeças — ✅ (leitura ML/Shopee e cópia em massa em 30/11)
 - **Pronto no painel (26/11):** campo de compatibilidade em cada produto e na
   planilha (Produtos). A busca já encontra pela moto.
 - **Falta saber:** vocês já têm essa informação em algum lugar (planilha, Onix,
@@ -162,3 +162,11 @@ Situações: 🔴 bloqueia algo · 🟡 em andamento · ⚪ ainda não necessár
 | Conexão Mercado Livre e Olist | 11/2026 |
 | Lucro real = valor recebido (Mercado Pago) − custo − impostos | 11/11/2026 |
 | Leitura de reclamações, avaliações, referências de preço | 11/2026 |
+
+## D. Próximas ideias (30/11/2026)
+
+- Título e descrição com IA também na Shopee (`update_item`).
+- Preço em massa para anúncios da Shopee com variações (precisa de `get_model_list`).
+- Adicionar um veículo digitado (marca/modelo/ano) a vários anúncios: precisa da página
+  "Referências de domínios, produtos e atributos para Autopeças" (ML) e de
+  `get_vehicle_list_by_compatibility_detail` (Shopee).
