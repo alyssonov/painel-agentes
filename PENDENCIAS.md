@@ -81,7 +81,7 @@ Situações: 🔴 bloqueia algo · 🟡 em andamento · ⚪ ainda não necessár
   produtos de uma vez (ou só os alterados desde uma data) deixaria a leitura
   bem mais rápida que um produto por vez.
 
-### B3. Shopee — 🟡 (app liberado em 30/11; falta trocar as chaves e conectar)
+### B3. Shopee — ✅ (conectada em 30/11)
 - **26/11:** perfil de desenvolvedor **aprovado**; app "Atacadao" criado (tipo
   Seller In House System, domínio de retorno `https://alyssonov.github.io`, sem
   dados pessoais de compradores) e **enviado para liberação (Go Live)**. O
@@ -99,6 +99,10 @@ Situações: 🔴 bloqueia algo · 🟡 em andamento · ⚪ ainda não necessár
 - **30/11:** app **Online** (Live Partner_id 2056374). Trocar no `.env`
   `SHOPEE_PARTNER_ID`, `SHOPEE_PARTNER_KEY` (Live) e `SHOPEE_SANDBOX=false`,
   reiniciar e conectar.
+- ✅ **30/11: conectada** (loja 1627892193). O link de autorização do Brasil
+  (`open.shopee.com.br/auth`) dava "código inválido"; com o link global
+  (`open.shopee.com/auth`, app criado em open.shopee.com) funcionou —
+  `SHOPEE_AUTH_REGION=global` (padrão).
 - ⏰ **A Live API Partner Key vence em 27/05/2027** — renovar no Console da
   Shopee antes disso e trocar no `.env`, senão a Shopee desconecta.
 
