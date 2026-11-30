@@ -67,7 +67,8 @@ def test_texto_com_ia_vai_para_a_fila_do_agente(db):
     s = _listing(db, "shopee", "888")
     db.commit()
     r = propose(db, "texto_ia", [a.id, s.id])
-    assert r.created == 1 and get_setting(db, "fila_anuncios_ia") == ["MLB9"]
+    assert r.created == 2 and get_setting(db, "fila_anuncios_ia") == ["MLB9"]
+    assert get_setting(db, "fila_anuncios_ia_shopee") == [s.id]
     taken = take_ai_queue(db, 5)
     assert [q.item_id for q in taken] == ["MLB9"] and get_setting(db, "fila_anuncios_ia") == []
 
@@ -110,3 +111,23 @@ def test_tela_e_permissao(logged_client, db):
                                                             "anuncio": str(a.id)}, follow_redirects=False)
     assert r.status_code == 303
     assert db.scalar(select(Action).where(Action.type == ActionType.LISTING_STATUS, Action.target_id == str(a.id)))
+
+
+@respx.mock
+def test_texto_aprovado_vai_para_a_shopee(db, shopee_env, monkeypatch):  # noqa: F811
+    monkeypatch.setenv("DRY_RUN", "false")
+    get_settings.cache_clear()
+    account = IntegrationAccount(provider=Provider.SHOPEE, account_name="Shopee", external_id="54804", extra={})
+    store_tokens(account, TokenSet(access_token="a", refresh_token="r", expires_in=14400))
+    db.add(account)
+    s = _listing(db, "shopee", "777")
+    db.commit()
+    route = respx.post(f"{SP}/update_item").mock(return_value=httpx.Response(200, json={"error": "", "response": {}}))
+    action = actions.propose(db, agent_slug="anuncios", type=ActionType.UPDATE_LISTING, channel="shopee",
+                             target_type="anuncio", target_id=s.id,
+                             payload={"item_id": "777", "title": "Capa Delta", "description": "Texto novo"})
+    actions.approve(db, action, actor="user:1")
+    assert action.status == ActionStatus.EXECUTED, action.result
+    assert json.loads(route.calls[0].request.content) == {"item_id": 777, "description": "Texto novo",
+                                                           "item_name": "Capa Delta"}
+    get_settings.cache_clear()

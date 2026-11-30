@@ -183,3 +183,39 @@ def test_pagina_de_anuncios_aprovar_editado(logged_client, db):
     saved = db.get(Action, action.id)
     assert saved.payload["description"] == "Texto revisado por mim." and saved.payload["title"] == "Caneca Termix"
     assert logged_client.post(f"/anuncios/acao/{action.id}/descartar", data={}).status_code == 403
+
+
+def test_shopee_texto_com_ia_pela_fila(db):
+    """Pedido em Ações em massa: lê o anúncio na Shopee, gera a sugestão e espera aprovação."""
+    from app.agents import listings_shopee
+    from app.models import Listing
+
+    prod = product(db, "CAPA-1", cost=2000)
+    listing = Listing(channel="shopee", external_id="777", item_id="777", title="capa chuva", price_cents=8990,
+                      status="active", product_id=prod.id, synced_at=utcnow())
+    db.add(listing)
+    db.commit()
+    listings_shopee.queue_add(db, [listing.id])
+    db.commit()
+
+    class FakeShopee:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *a):
+            return None
+
+        def get_items_info(self, ids):
+            assert ids == [777]
+            return [{"item_id": 777, "item_name": "capa chuva", "description": "capa",
+                     "attribute_list": [{"original_attribute_name": "Marca",
+                                         "attribute_value_list": [{"original_value_name": "Delta"}]}]}]
+
+    calls = []
+    from app.ai.client import AIClient
+    done = listings_shopee.run_queue(db, AIClient(db, ai(titulo="Capa de Chuva Motoqueiro Delta", calls=calls)),
+                                     "Loja", lambda: FakeShopee())
+    assert done == 1 and "Marca: Delta" in calls[0]["user"] and "Shopee" in calls[0]["user"]
+    action = db.scalar(select(Action).where(Action.type == ActionType.UPDATE_LISTING, Action.channel == "shopee"))
+    assert action.status == ActionStatus.PENDING and action.payload["title"] == "Capa de Chuva Motoqueiro Delta"
+    assert listings_shopee.queue_take(db) == []

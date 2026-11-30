@@ -57,8 +57,8 @@ async def propose_route(request: Request, db: Session = Depends(get_db), user: U
                           "pulados": len(result.skipped or [])})
     db.commit()
     if action == "texto_ia":
-        msg = (f"{result.created} anúncio(s) na fila do agente de Anúncios. As sugestões aparecem em "
-               "Operação → Anúncios para aprovar (algumas por hora).")
+        msg = (f"{result.created} anúncio(s) na fila do agente de Anúncios (algumas sugestões por hora). "
+               "Mercado Livre: aprove em Operação → Anúncios. Shopee: aprove aqui embaixo.")
     else:
         msg = f"{result.created} mudança(s) criada(s) para aprovação. Confira abaixo e aprove."
     if result.skipped:

@@ -75,6 +75,9 @@
               <span class="t-strong">{{ a.payload.title or (l.title if l else '') }}</span><br><span class="muted small">{{ a.payload.item_id }}</span></td>
             <td>{% if a.type == 'situacao_anuncio' %}{{ 'Pausar' if a.payload.status == 'paused' else 'Reativar' }}
               {% elif a.type == 'mudar_preco' %}Preço {{ a.payload.old_price_cents|brl }} → <strong>{{ a.payload.price_cents|brl }}</strong>
+              {% elif a.type == 'melhorar_anuncio' %}Novo texto (IA){% if a.payload.title %}: <strong>{{ a.payload.title }}</strong>{% endif %}
+                <details><summary class="small">Ver a descrição sugerida</summary><p class="small pre">{{ a.payload.description }}</p>
+                  {% if a.payload.old_title %}<p class="muted small">Título atual: {{ a.payload.old_title }}</p>{% endif %}</details>
               {% elif a.payload.mode == 'aceitar' %}Aceitar os veículos sugeridos pelo Mercado Livre
               {% else %}Copiar os veículos do anúncio {{ a.payload.from_item_id }}{% endif %}</td>
             <td class="small">{% if a.status == 'falhou' %}<span class="badge badge-erro">Não deu certo</span> {{ a.result }}{% else %}<span class="badge badge-atencao">Aguardando</span>{% endif %}</td>

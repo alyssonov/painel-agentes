@@ -146,16 +146,31 @@ def process_listing(db: Session, quality: ListingQuality, ml: MLClient, ai: AICl
 
 
 def run_listings_agent(session_factory: sessionmaker[Session], *, transport: Transport | None = None,
-                       ml_client_factory: MLClientFactory | None = None):
+                       ml_client_factory: MLClientFactory | None = None, shopee_client_factory=None):
     with session_factory() as db:
         if not has_real_data(db):
             return None
 
         def work(db: Session, agent) -> tuple[int, str]:
             rules = agent_rules(agent)
+            # Shopee: só o que foi pedido em Ações em massa.
+            from app.agents import listings_shopee
+            shopee_done = 0
+            if get_setting(db, listings_shopee.QUEUE_KEY):
+                try:
+                    shopee_done = listings_shopee.run_queue(
+                        db, AIClient(db, transport), get_setting(db, "store_name") or "nossa loja",
+                        shopee_client_factory)
+                except (AINotConfigured, BudgetExceeded) as exc:
+                    db.commit()
+                    return 0, str(exc)
+                except (AIError, IntegrationError, NotConnected) as exc:
+                    db.rollback()
+                    logger.warning("Fila da Shopee ficou para a próxima rodada: %s", exc)
             account = get_ml_account(db)
             if account is None or not account.access_token_enc:
-                return 0, "Aguardando o Mercado Livre ser conectado"
+                return shopee_done, (f"{shopee_done} sugestão(ões) para a Shopee" if shopee_done
+                                     else "Aguardando o Mercado Livre ser conectado")
             room = int(rules["sugestoes_por_semana"]) - weekly_used(db)
             weak = candidates(db, rules["nota_minima_qualidade"])
             # Pedidos em massa (Anúncios → Ações em massa) vêm primeiro e não contam no limite da semana.

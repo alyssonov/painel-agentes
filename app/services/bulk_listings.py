@@ -35,7 +35,7 @@ ACTIONS = {
     "preco_margem": "Preço (Shopee): preço para uma margem",
     "compat_aceitar": "Compatibilidade (ML): aceitar veículos sugeridos",
     "compat_copiar": "Compatibilidade: copiar veículos de um anúncio modelo",
-    "texto_ia": "Título e descrição com IA (Mercado Livre)",
+    "texto_ia": "Título e descrição com IA",
 }
 MAX_ROWS = 300
 MAX_SELECT = 200
@@ -118,12 +118,14 @@ def propose(db: Session, action: str, listing_ids: list[int], *, value: float = 
     result = Result(skipped=[])
     listings = list(db.scalars(select(Listing).where(Listing.id.in_(listing_ids[:MAX_SELECT]))))
     if action == "texto_ia":
+        from app.agents.listings_shopee import queue_add
+
         ml = [l for l in listings if l.channel == Channel.ML]
+        shopee = [l for l in listings if l.channel == Channel.SHOPEE]
         queue = list(dict.fromkeys(list(get_setting(db, AI_QUEUE_KEY) or []) + [l.item_id for l in ml]))
         set_setting(db, AI_QUEUE_KEY, queue[:500])
-        result.created = len(ml)
-        if len(ml) < len(listings):
-            result.skip(f"{len(listings) - len(ml)} da Shopee (texto com IA por enquanto só no Mercado Livre)")
+        queue_add(db, [l.id for l in shopee])
+        result.created = len(ml) + len(shopee)
         return result
     for listing in listings:
         name = f"{listing.item_id} ({listing.title[:40]})"
@@ -188,7 +190,8 @@ def pending(db: Session) -> list[tuple[Action, Listing | None]]:
     """Propostas das ações em massa esperando aprovação (ou que falharam)."""
     rows = db.scalars(select(Action).where(
         Action.status.in_([ActionStatus.PENDING, ActionStatus.FAILED]),
-        (Action.type.in_(TYPES)) | ((Action.type == ActionType.UPDATE_PRICE) & (Action.channel == Channel.SHOPEE)))
+        (Action.type.in_(TYPES)) | ((Action.type.in_([ActionType.UPDATE_PRICE, ActionType.UPDATE_LISTING]))
+                                    & (Action.channel == Channel.SHOPEE)))
         .order_by(Action.created_at.desc()).limit(MAX_ROWS))
     return [(a, db.get(Listing, int(a.target_id))) for a in rows]
 

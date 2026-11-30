@@ -88,6 +88,15 @@ class ShopeeWriter:
                                        "price_list": [{"model_id": 0, "original_price": round(price_cents / 100, 2)}]})
         self._check_lists(resp, "o preço")
 
+    def update_text(self, item_id: int | str, title: str | None, description: str) -> None:
+        """Novo título (opcional) e descrição (update_item com item_name e description)."""
+        body: dict = {"item_id": int(item_id), "description": (description or "").strip()}
+        if not body["description"]:
+            raise IntegrationError("Descrição vazia.")
+        if title:
+            body["item_name"] = " ".join(title.split())
+        self._post(UPDATE_ITEM_PATH, body)
+
     def set_compatibility(self, item_id: int | str, vehicles: list[dict]) -> None:
         """Lista COMPLETA de veículos do anúncio (substitui a atual)."""
         clean = [{k: int(v) for k, v in veh.items() if k in ("brand_id", "model_id", "year_id", "version_id") and v}

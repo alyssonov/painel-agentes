@@ -170,6 +170,11 @@ def _execute_update_price(db: Session, action: Action) -> str:
 
 
 def _execute_update_listing(db: Session, action: Action) -> str:
+    if action.channel == Channel.SHOPEE:
+        listing = _listing(db, action)
+        with _shopee_writer() as writer:
+            writer.update_text(listing.item_id, action.payload.get("title"), action.payload["description"])
+        return "Descrição" + (" e título atualizados" if action.payload.get("title") else " atualizada") + " na Shopee."
     quality = db.get(ListingQuality, int(action.target_id))
     if quality is None or quality.channel != Channel.ML:
         raise IntegrationError("O anúncio não foi encontrado.")
