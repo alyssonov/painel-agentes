@@ -357,13 +357,13 @@ body.page-login { background: radial-gradient(900px 500px at 50% -10%, var(--log
 .login-wrap { min-height: calc(100vh - 40px); display: flex; flex-direction: column; align-items: center; justify-content: center;
   gap: 22px; padding: 32px 16px; }
 .login-brand { display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; }
-.login-badge { width: 160px; height: 160px; filter: drop-shadow(0 12px 28px rgba(0, 0, 0, .35)); }
+.login-badge { width: 200px; height: 200px; filter: drop-shadow(0 12px 28px rgba(0, 0, 0, .35)); }
 .login-tagline { font-size: 14px; color: var(--muted); }
 .login-card { width: 100%; max-width: 440px; display: flex; flex-direction: column; gap: 18px; padding: 34px 40px; }
 .login-title { font-size: 22px; font-weight: 700; }
 .login-sub { font-size: 13px; color: var(--muted); margin-top: -12px; }
 .login-footer { font-size: 13px; color: var(--muted); }
-@media (max-width: 520px) { .login-card { padding: 26px 20px; } .login-badge { width: 128px; height: 128px; } }
+@media (max-width: 520px) { .login-card { padding: 26px 20px; } .login-badge { width: 160px; height: 160px; } }
 
 /* --- Contas conectadas ------------------------------------------------------------------ */
 .integration { display: flex; flex-direction: column; gap: 12px; }
