@@ -818,3 +818,7 @@ form > .card { margin-bottom: 16px; }
 /* Envios de hoje: imprimir etiquetas */
 .kcol-print { width: 100%; justify-content: center; margin: 0 0 8px; }
 .order-label { display: inline-block; margin-top: 6px; font-weight: 600; }
+
+/* Página do produto: compatibilidade lida dos anúncios */
+.compat-item { padding: 8px 0; border-bottom: 1px solid var(--line); }
+.compat-item:last-of-type { border-bottom: 0; }

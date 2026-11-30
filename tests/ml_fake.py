@@ -164,7 +164,12 @@ def install(router: respx.Router) -> dict[str, respx.Route]:
         "questions": router.get(f"{BASE_URL}/questions/search").mock(side_effect=_questions),
         "items": router.get(f"{BASE_URL}/items").mock(side_effect=_items),
         "my_items": router.get(url__regex=re.escape(BASE_URL) + r"/users/\d+/items/search").mock(
-            return_value=httpx.Response(200, json={"results": list(FULL_ITEMS), "paging": {"total": len(FULL_ITEMS)}})),
+            side_effect=lambda r: httpx.Response(200, json={"results": [], "paging": {"total": 0}})
+            if r.url.params.get("tags") else
+            httpx.Response(200, json={"results": list(FULL_ITEMS), "paging": {"total": len(FULL_ITEMS)}})),
+        # Compatibilidade de autopeças: por padrão, nenhum veículo.
+        "compat": router.get(url__regex=re.escape(BASE_URL) + r"/items/[A-Z0-9]+/compatibilities$").mock(
+            return_value=httpx.Response(200, json={"products": []})),
         "shipment": router.get(url__regex=re.escape(BASE_URL) + r"/shipments/(?P<sid>\d+)$").mock(
             side_effect=lambda r, sid: httpx.Response(200, json=SHIPMENTS.get(sid, {"status": "shipped"}))),
         "sla": router.get(url__regex=re.escape(BASE_URL) + r"/shipments/(?P<sid>\d+)/sla$").mock(

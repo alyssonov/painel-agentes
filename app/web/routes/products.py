@@ -166,6 +166,17 @@ async def save_missing_costs(request: Request, db: Session = Depends(get_db), us
     return RedirectResponse("/produtos/custos", status_code=303)
 
 
+def _ml_compat(db: Session, product_id: int) -> list:
+    """Compatibilidade lida dos anúncios do Mercado Livre deste produto."""
+    from app.models import Listing, ListingCompat
+
+    item_ids = set(db.scalars(select(Listing.item_id).where(Listing.channel == "ml", Listing.product_id == product_id)))
+    if not item_ids:
+        return []
+    return list(db.scalars(select(ListingCompat).where(ListingCompat.channel == "ml",
+                                                       ListingCompat.item_id.in_(item_ids))))
+
+
 @router.get("/{product_id}")
 def product_page(request: Request, product_id: int, db: Session = Depends(get_db),
                  user: User = Depends(current_user)):
@@ -179,6 +190,7 @@ def product_page(request: Request, product_id: int, db: Session = Depends(get_db
         "p": product, "e": extra, "stock": latest_stock(db).get(product.id),
         "compat_text": format_compatibility(extra.compatibility if extra else []),
         "cost_at": to_local(extra.onix_cost_at).strftime("%d/%m/%Y") if extra and extra.onix_cost_at else None,
+        "ml_compat": _ml_compat(db, product.id),
     }, db=db)
 
 

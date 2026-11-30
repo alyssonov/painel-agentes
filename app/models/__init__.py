@@ -2,6 +2,7 @@
 
 from app.models.action import Action
 from app.models.ads import AdCampaign, AdDaily, AdGroup
+from app.models.compat import ListingCompat
 from app.models.agent import Agent, AgentRun
 from app.models.ai import AiCache, AiUsage
 from app.models.assistant import AssistantConversation, AssistantMessage
@@ -34,6 +35,7 @@ from app.models.user import User
 __all__ = [
     "AdCampaign",
     "AdDaily",
+    "ListingCompat",
     "AdGroup",
     "Automation",
     "AutomationDelivery",

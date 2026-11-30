@@ -124,14 +124,26 @@ class MLClient(ReadOnlyApiClient):
         data = self._get(f"/items/{item_id}/description") or {}
         return data.get("plain_text") or ""
 
-    def iter_my_item_ids(self, seller_id: int | str, *, status: str = "active") -> Iterator[str]:
+    def get_item_compatibilities(self, item_id: str) -> list[dict]:
+        """GET /items/{id}/compatibilities — veículos compatíveis do anúncio (só leitura).
+
+        Doc. oficial "Compatibilidades entre itens e produtos de Autopeças" (consultada em
+        30/11/2026, texto colado pelo usuário): as do vendedor vêm com o nome do veículo;
+        as do catálogo do Mercado Livre vêm resumidas por marca (id nulo + "total").
+        """
+        data = self._get(f"/items/{item_id}/compatibilities") or {}
+        return data.get("products") or []
+
+    def iter_my_item_ids(self, seller_id: int | str, *, status: str = "active",
+                         tags: str | None = None) -> Iterator[str]:
         """GET /users/{id}/items/search — ids dos anúncios da loja.
 
         Até 1000 anúncios usa limit/offset; acima disso, o modo "scan" com scroll_id
         (como manda a documentação "Itens e buscas").
         """
         path = f"/users/{seller_id}/items/search"
-        data = self._get(path, {"status": status, "limit": ITEMS_PAGE, "offset": 0}) or {}
+        extra = {"tags": tags} if tags else {}
+        data = self._get(path, {"status": status, "limit": ITEMS_PAGE, "offset": 0, **extra}) or {}
         total = int((data.get("paging") or {}).get("total") or 0)
         if total <= 1000:
             offset = 0
@@ -141,8 +153,8 @@ class MLClient(ReadOnlyApiClient):
                 offset += len(results)
                 if not results or offset >= total:
                     return
-                data = self._get(path, {"status": status, "limit": ITEMS_PAGE, "offset": offset}) or {}
-        params = {"status": status, "search_type": "scan", "limit": ITEMS_PAGE}
+                data = self._get(path, {"status": status, "limit": ITEMS_PAGE, "offset": offset, **extra}) or {}
+        params = {"status": status, "search_type": "scan", "limit": ITEMS_PAGE, **extra}
         data = self._get(path, params) or {}
         while True:
             results = data.get("results") or []

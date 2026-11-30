@@ -44,4 +44,21 @@
   </dl>
   {% endif %}
 </section>
+
+{% if ml_compat %}
+<section class="card" aria-labelledby="ml-compat-title">
+  <h2 id="ml-compat-title" class="card-title">Compatibilidade nos anúncios do Mercado Livre</h2>
+  {% for c in ml_compat %}
+  <div class="compat-item">
+    <p class="small"><strong>{{ c.item_id }}</strong> · {{ c.total }} veículo(s)
+      {% if c.incomplete %}<span class="badge badge-atencao">O ML exige compatibilidade e ela falta</span>{% endif %}
+      {% if c.pending %}<span class="badge badge-info">Tem veículos sugeridos pelo ML</span>{% endif %}</p>
+    {% if c.brands %}<p class="muted small">{% for b in c.brands[:12] %}{{ b.marca }} ({{ b.total }}){% if not loop.last %} · {% endif %}{% endfor %}</p>{% endif %}
+    {% if c.vehicles %}<details><summary class="small">Ver os {{ c.vehicles|length }} veículo(s) informados pela loja</summary>
+      <p class="small">{{ c.vehicles|join(' · ') }}</p></details>{% endif %}
+  </div>
+  {% endfor %}
+  <p class="muted small">Lido do Mercado Livre (só leitura). Se a compatibilidade do cadastro acima estiver vazia, o painel preenche com a do anúncio. Os veículos do catálogo do Mercado Livre aparecem só como total por marca — é assim que o Mercado Livre informa.</p>
+</section>
+{% endif %}
 {% endblock %}

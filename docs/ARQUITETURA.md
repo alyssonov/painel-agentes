@@ -967,3 +967,15 @@ página Lucro real mostra quanto cada marketplace ficou (todas × só conferidas
   filtro "Custo do Onix diferente do Olist" mostra as diferenças.
 - A API do Onix fica sem senha por decisão do dono (26/11/2026); a tela só
   registra isso em nota discreta. O endereço fica apenas no `.env`.
+
+## Compatibilidade de autopeças lida do Mercado Livre (30/11/2026)
+
+`app/sync/ml_compat.py` (passo "compatibilidade" da sincronização do ML): lê
+`GET /items/{id}/compatibilities` de até 60 anúncios ativos por rodada (cada um a cada
+7 dias) e, a cada 6 h, os anúncios com as tags `incomplete_compatibilities` (o ML exige
+e falta: risco de pausa → alerta) e `pending_compatibilities` (sugestões do ML → aviso).
+Guarda em `listing_compat` (migração 0031): total, resumo por marca (as do catálogo do
+ML só vêm assim) e os veículos informados pela loja. Esses veículos viram
+"marca modelo ano-ano" no cadastro complementar do produto **só quando ele está vazio**.
+Aceitar sugestões ou mudar a compatibilidade no ML é escrita: fica nas ações em massa
+com aprovação (ActionGateway).
