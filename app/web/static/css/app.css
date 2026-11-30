@@ -825,3 +825,7 @@ form > .card { margin-bottom: 16px; }
 
 /* Ações em massa nos anúncios */
 .bulk-action { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; align-items: end; margin-bottom: 8px; }
+
+/* Reputação: as duas lojas lado a lado */
+.rep-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; }
+.stat-link { display: inline-block; margin-top: 6px; font-weight: 600; }

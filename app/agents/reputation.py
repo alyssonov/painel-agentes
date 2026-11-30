@@ -1,4 +1,7 @@
-"""Termômetro da reputação — Mercado Livre.
+"""Termômetro da reputação — Mercado Livre e Shopee.
+
+Shopee (30/11/2026): avisa quando um indicador da saúde da loja sai da meta da própria
+Shopee (get_shop_performance) e quando a situação geral cai para "Precisa melhorar" ou "Ruim".
 
 Compara as taxas de reclamações, atrasos e cancelamentos (lidas de /users/me)
 com o limite do "verde" configurado e avisa ANTES de passar dele.
@@ -45,17 +48,46 @@ def build_alerts(metrics: dict, rules: dict) -> tuple[list[AlertSpec], list[str]
     return specs, parts
 
 
+def shopee_alerts(extra: dict) -> list[AlertSpec]:
+    """Indicadores da Shopee fora da meta + situação geral baixa."""
+    from app.services.reputation import shopee_state
+
+    specs = []
+    for mid, metric in (extra.get("performance_metrics") or {}).items():
+        if shopee_state(metric) == "ruim":
+            specs.append(AlertSpec(f"shopee:{mid}", AlertSeverity.WARNING,
+                                   f"{metric.get('nome')} na Shopee fora da meta",
+                                   f"Atual {metric.get('atual')} · meta {metric.get('comparador')} {metric.get('meta')}. "
+                                   "Veja em Reputação.", "reputacao"))
+    level = extra.get("performance_level")
+    if level in (1, 2):
+        specs.append(AlertSpec("shopee:geral", AlertSeverity.CRITICAL if level == 1 else AlertSeverity.WARNING,
+                               f"Saúde da loja na Shopee: {extra.get('performance_label')}",
+                               "A Shopee pode reduzir a exposição dos anúncios. Veja os indicadores em Reputação.",
+                               "reputacao"))
+    return specs
+
+
 def run_reputation_check(session_factory: sessionmaker[Session]):
+    from app.integrations.shopee.auth import get_shopee_account
+
     with session_factory() as db:
         if not has_real_data(db):
             return None
-        account = get_ml_account(db)
-        if account is None or not account.access_token_enc:
+        account, shopee = get_ml_account(db), get_shopee_account(db)
+        if not (account and account.access_token_enc) and not (shopee and shopee.access_token_enc):
             return None
 
         def work(db: Session, agent) -> tuple[int, str]:
-            metrics = (get_ml_account(db).extra or {}).get("reputation_metrics") or {}
+            ml = get_ml_account(db)
+            metrics = ((ml.extra or {}) if ml else {}).get("reputation_metrics") or {}
             specs, parts = build_alerts(metrics, agent_rules(agent))
+            sp = get_shopee_account(db)
+            sp_specs = shopee_alerts((sp.extra or {}) if sp else {})
+            specs += sp_specs
+            if sp and (sp.extra or {}).get("performance_label"):
+                parts.append(f"Shopee {sp.extra['performance_label']}"
+                             + (f" ({len(sp_specs)} aviso(s))" if sp_specs else ""))
             sync_alerts(db, SLUG, specs)
             db.commit()
             if not parts:

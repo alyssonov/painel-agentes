@@ -46,6 +46,7 @@ from app.web.routes import (
     questions,
     report_pages,
     reports,
+    reputation,
     sections,
     team,
 )
@@ -94,6 +95,7 @@ def create_app() -> FastAPI:
     app.include_router(sections.router)
     app.include_router(integrations.router)
     app.include_router(labels.router)
+    app.include_router(reputation.router)
     app.include_router(bulk_listings.router)
     app.include_router(questions.router)
     app.include_router(postsale.router)
