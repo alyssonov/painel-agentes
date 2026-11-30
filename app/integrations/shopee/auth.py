@@ -135,7 +135,10 @@ def _post(path: str, body: dict, http: httpx.Client | None, *, refreshing: bool)
     if error == "invalid_code" or "code" in message.lower() and ("expire" in message.lower()
                                                                    or "used" in message.lower()):
         raise IntegrationError("O código da Shopee expirou ou já foi usado (vale 10 minutos). "
-                               "Clique em “Conectar” de novo.")
+                               f"Clique em “Conectar” de novo. (Shopee: {error} — {message or 'sem mensagem'}; "
+                               f"loja {body.get('shop_id') or body.get('main_account_id') or '?'}; "
+                               f"{'teste' if get_settings().shopee_sandbox else 'produção'}; "
+                               f"app {partner_id}; atendimento {request_id})")
     if error == "error_auth" and "partner" in message.lower():
         raise IntegrationError("A Shopee não reconheceu o app (Partner ID). Confira no .env: "
                                "SHOPEE_PARTNER_ID e SHOPEE_PARTNER_KEY de PRODUÇÃO (Live) e SHOPEE_SANDBOX=false; "
