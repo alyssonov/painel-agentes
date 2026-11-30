@@ -152,7 +152,8 @@ def _execute_update_price(db: Session, action: Action) -> str:
     if action.channel == Channel.SHOPEE:
         listing = _listing(db, action)
         with _shopee_writer() as writer:
-            writer.update_price(listing.item_id, int(action.payload["price_cents"]))
+            writer.update_price(listing.item_id, int(action.payload["price_cents"]),
+                                int(action.payload.get("model_id") or 0))
         return "Preço alterado na Shopee."
     ref = db.get(PriceReference, int(action.target_id))
     if ref is None or ref.channel != Channel.ML:

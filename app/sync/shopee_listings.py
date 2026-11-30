@@ -48,6 +48,7 @@ def sync_shopee_listings(db: Session, client: ShopeeClient, account, started) ->
         return 0
     by_sku = {p.sku.strip().lower(): p.id for p in db.scalars(select(Product).where(Product.is_demo.is_(False)))}
     seen = set()
+    closed_parents: set[str] = set()  # anúncios com variações gravadas: a linha "inteira" sai
     for item in items:
         item_id = str(item.get("item_id") or "")
         if not item_id:
@@ -69,6 +70,20 @@ def sync_shopee_listings(db: Session, client: ShopeeClient, account, started) ->
         row.status = STATUS.get(str(item.get("item_status") or ""), "closed")
         row.fulfillment = bool(item.get("is_fulfillment_by_shopee"))
         row.synced_at = started
+        if item.get("has_model"):
+            # Anúncio com variações: cada variação vira uma linha (SKU, preço e estoque próprios),
+            # como no Mercado Livre; a linha do anúncio "inteiro" sai da lista.
+            try:
+                models = _models(client, item_id, row.title, row.status, by_sku, started, db)
+            except (AuthExpired, TemporaryError):
+                raise
+            except IntegrationError as exc:
+                logger.warning("Variações do anúncio %s indisponíveis: %s", item_id, exc)
+                models = []
+            if models:
+                row.status = "closed"
+                seen.update(models)
+                closed_parents.add(item_id)
         vehicles = ((item.get("compatibility_info") or {}).get("vehicle_info_list") or [])
         compat = db.scalar(select(ListingCompat).where(ListingCompat.channel == Channel.SHOPEE,
                                                        ListingCompat.item_id == item_id))
@@ -80,10 +95,53 @@ def sync_shopee_listings(db: Session, client: ShopeeClient, account, started) ->
             compat.vehicle_ids = [{k: v for k, v in veh.items() if k in ("brand_id", "model_id", "year_id",
                                                                          "version_id") and v} for veh in vehicles]
             compat.checked_at = started
-    # Anúncio que sumiu da lista (excluído/banido): deixa de contar como ativo.
+    # Anúncio (ou variação) que sumiu da lista (excluído/banido): deixa de contar como ativo.
     for row in db.scalars(select(Listing).where(Listing.channel == Channel.SHOPEE, Listing.status != "closed")):
         if row.external_id not in seen:
+            row.status = "closed"
+    for row in db.scalars(select(Listing).where(Listing.channel == Channel.SHOPEE, Listing.status != "closed")):
+        if "-" not in row.external_id and row.external_id in closed_parents:
             row.status = "closed"
     set_cursor(account, "cursor_anuncios", started)
     db.commit()
     return len(items)
+
+
+MODEL_STATUS = {"MODEL_NORMAL": None, "MODEL_UNAVAILABLE": "paused"}
+
+
+def _models(client: ShopeeClient, item_id: str, title: str, item_status: str, by_sku: dict, started,
+            db: Session) -> set[str]:
+    """Grava as variações do anúncio (external_id "item-model"). Devolve os external_ids gravados."""
+    data = client.get_model_list(item_id)
+    tiers = data.get("tier_variation") or []
+    seen = set()
+    for model in data.get("model") or []:
+        model_id = str(model.get("model_id") or "")
+        if not model_id:
+            continue
+        external = f"{item_id}-{model_id}"
+        seen.add(external)
+        row = db.scalar(select(Listing).where(Listing.channel == Channel.SHOPEE, Listing.external_id == external))
+        if row is None:
+            row = Listing(channel=Channel.SHOPEE, external_id=external, item_id=item_id, title=title,
+                          status="active", synced_at=started)
+            db.add(row)
+        labels = []
+        for level, idx in enumerate(model.get("tier_index") or []):
+            options = (tiers[level].get("option_list") or []) if level < len(tiers) else []
+            if 0 <= int(idx) < len(options) and options[int(idx)].get("option"):
+                labels.append(str(options[int(idx)]["option"]))
+        price = (model.get("price_info") or [{}])[0] if model.get("price_info") else {}
+        stock = ((model.get("stock_info_v2") or {}).get("summary_info") or {}).get("total_available_stock")
+        sku = str(model.get("model_sku") or "").strip() or None
+        row.title = title
+        row.variation_label = ", ".join(labels)[:120] or None
+        row.sku = sku
+        row.product_id = by_sku.get(sku.lower()) if sku else row.product_id
+        row.price_cents = to_cents(price.get("current_price") or price.get("original_price")) or 0
+        row.available_quantity = int(stock or 0)
+        row.status = MODEL_STATUS.get(str(model.get("model_status") or ""), None) or item_status
+        row.fulfillment = bool(model.get("is_fulfillment_by_shopee"))
+        row.synced_at = started
+    return seen

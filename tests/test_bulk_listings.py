@@ -131,3 +131,14 @@ def test_texto_aprovado_vai_para_a_shopee(db, shopee_env, monkeypatch):  # noqa:
     assert json.loads(route.calls[0].request.content) == {"item_id": 777, "description": "Texto novo",
                                                            "item_name": "Capa Delta"}
     get_settings.cache_clear()
+
+
+def test_preco_de_variacao_da_shopee_leva_o_model_id(db):
+    v = Listing(channel="shopee", external_id="900-11", item_id="900", title="Capa", variation_label="P",
+                price_cents=5990, status="active", synced_at=utcnow())
+    db.add(v)
+    db.commit()
+    assert propose(db, "preco_reajuste", [v.id], value=10, ending_90=False).created == 1
+    action = db.scalar(select(Action).where(Action.type == ActionType.UPDATE_PRICE))
+    assert action.payload["model_id"] == "11" and action.payload["price_cents"] == 6589
+    assert action.payload["title"] == "Capa (P)"

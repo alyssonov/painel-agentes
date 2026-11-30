@@ -50,6 +50,14 @@ Consultadas em 26/11/2026 (mesmo jeito):
   page_size até 100, item_status repetido na URL) e detalhes de até 50 por vez
   (item_name, item_sku, item_status, price_info, stock_info_v2, has_model e
   compatibility_info.vehicle_info_list com brand/model/year/version_id).
+- GET /api/v2/product/get_model_list (item_id)
+  https://open.shopee.com/documents/v2/v2.product.get_model_list?module=89&type=1
+  (consultado em 30/11/2026): variações (model_id, model_sku, model_status, price_info,
+  stock_info_v2, tier_index) e os nomes das opções (tier_variation[].option_list[].option).
+- GET /api/v2/product/get_vehicle_list_by_compatibility_detail
+  https://open.shopee.com/documents/v2/v2.product.get_vehicle_list_by_compatibility_detail?module=89&type=1
+  (consultado em 30/11/2026): compatibility_details = Brand | Model | Year | Version, com
+  brand_id/model_id/year_id; language=pt-br; devolve vehicle_list com ids e nomes.
 """
 
 import time
@@ -74,6 +82,8 @@ COMMENT_PATH = "/api/v2/product/get_comment"
 ADS_DAILY_PATH = "/api/v2/ads/get_all_cpc_ads_daily_performance"
 ITEM_LIST_PATH = "/api/v2/product/get_item_list"
 ITEM_INFO_PATH = "/api/v2/product/get_item_base_info"
+MODEL_LIST_PATH = "/api/v2/product/get_model_list"
+VEHICLE_PATH = "/api/v2/product/get_vehicle_list_by_compatibility_detail"
 ITEM_PAGE = 100
 ITEM_INFO_BATCH = 50
 COMMENT_PAGE = 100
@@ -241,6 +251,16 @@ class ShopeeClient(ReadOnlyApiClient):
             page = self._get(ITEM_INFO_PATH, {"item_id_list": ",".join(str(x) for x in chunk)})
             out += page.get("item_list") or []
         return out
+
+    def get_model_list(self, item_id: int | str) -> dict:
+        """Variações do anúncio (tier_variation + model)."""
+        return self._get(MODEL_LIST_PATH, {"item_id": int(item_id)})
+
+    def get_vehicles(self, level: str, **ids: int) -> list[dict]:
+        """Veículos por nível: Brand, Model (brand_id), Year (+model_id), Version (+year_id)."""
+        params = {"compatibility_details": level, "language": "pt-br",
+                  **{k: int(v) for k, v in ids.items() if v}}
+        return self._get(VEHICLE_PATH, params).get("vehicle_list") or []
 
     def get_ads_daily(self, start: date, end: date) -> list[dict]:
         """Shopee Ads da loja, dia a dia (até 1 mês por consulta; início ≠ fim)."""

@@ -80,12 +80,12 @@ class ShopeeWriter:
         resp = self._post(UNLIST_PATH, {"item_list": [{"item_id": int(item_id), "unlist": bool(unlist)}]})
         self._check_lists(resp, "a mudança")
 
-    def update_price(self, item_id: int | str, price_cents: int) -> None:
-        """Novo preço de um anúncio SEM variações (model_id 0)."""
+    def update_price(self, item_id: int | str, price_cents: int, model_id: int | str = 0) -> None:
+        """Novo preço: do anúncio sem variações (model_id 0) ou de uma variação."""
         if price_cents < 100:
             raise IntegrationError("Preço inválido.")
-        resp = self._post(PRICE_PATH, {"item_id": int(item_id),
-                                       "price_list": [{"model_id": 0, "original_price": round(price_cents / 100, 2)}]})
+        resp = self._post(PRICE_PATH, {"item_id": int(item_id), "price_list": [
+            {"model_id": int(model_id or 0), "original_price": round(price_cents / 100, 2)}]})
         self._check_lists(resp, "o preço")
 
     def update_text(self, item_id: int | str, title: str | None, description: str) -> None:

@@ -54,7 +54,8 @@ class Row:
 
 
 def find(db: Session, *, q: str = "", channel: str = "", status: str = "") -> list[Row]:
-    """Anúncios (um por anúncio, sem repetir as variações), com a compatibilidade lida."""
+    """Anúncios com a compatibilidade lida. Mercado Livre: um por anúncio (sem repetir as
+    variações). Shopee: cada variação aparece (o preço é por variação)."""
     stmt = select(Listing).where(Listing.status.in_(["active", "paused"])).order_by(Listing.title)
     if channel in (Channel.ML, Channel.SHOPEE):
         stmt = stmt.where(Listing.channel == channel)
@@ -65,11 +66,12 @@ def find(db: Session, *, q: str = "", channel: str = "", status: str = "") -> li
     rows, seen = [], set()
     for listing in db.scalars(stmt):
         key = (listing.channel, listing.item_id)
-        if key in seen:
+        row_key = (listing.channel, listing.external_id) if listing.channel == Channel.SHOPEE else key
+        if row_key in seen:
             continue
-        if wanted and not matches(wanted, listing.title, listing.sku, listing.item_id):
+        if wanted and not matches(wanted, listing.title, listing.sku, listing.item_id, listing.variation_label):
             continue
-        seen.add(key)
+        seen.add(row_key)
         rows.append(Row(listing, compat.get(key)))
         if len(rows) >= MAX_ROWS:
             break
@@ -94,7 +96,7 @@ def _shopee_price(db: Session, listing: Listing, kind: str, value: float, ending
     from app.services.dashboard import platform_rate
 
     if not listing.price_cents:
-        return None, "anúncio com variações (mude o preço na Shopee)"
+        return None, "sem preço lido (aguarde a próxima leitura dos anúncios)"
     if kind == "preco_reajuste":
         price = round(listing.price_cents * (1 + value / 100))
     else:
@@ -127,8 +129,14 @@ def propose(db: Session, action: str, listing_ids: list[int], *, value: float = 
         queue_add(db, [l.id for l in shopee])
         result.created = len(ml) + len(shopee)
         return result
+    done_items: set[tuple[str, str]] = set()
     for listing in listings:
         name = f"{listing.item_id} ({listing.title[:40]})"
+        if action not in ("preco_reajuste", "preco_margem"):
+            # Pausar, compatibilidade etc. valem para o anúncio inteiro: uma vez só por anúncio.
+            if (listing.channel, listing.item_id) in done_items:
+                continue
+            done_items.add((listing.channel, listing.item_id))
         if action in ("pausar", "reativar"):
             status = "paused" if action == "pausar" else "active"
             if listing.status == status:
@@ -153,10 +161,13 @@ def propose(db: Session, action: str, listing_ids: list[int], *, value: float = 
             if new == listing.price_cents or _pending(db, ActionType.UPDATE_PRICE, listing.id):
                 result.skip(f"{name}: sem mudança ou já esperando aprovação")
                 continue
+            model_id = listing.external_id.split("-", 1)[1] if "-" in listing.external_id else 0
             actions.propose(db, agent_slug=None, type=ActionType.UPDATE_PRICE, channel=Channel.SHOPEE,
                             target_type="anuncio", target_id=listing.id,
                             payload={"price_cents": new, "old_price_cents": listing.price_cents,
-                                     "item_id": listing.item_id, "title": listing.title},
+                                     "item_id": listing.item_id, "model_id": model_id,
+                                     "title": listing.title + (f" ({listing.variation_label})"
+                                                               if listing.variation_label else "")},
                             reason="Ação em massa")
             result.created += 1
         elif action in ("compat_aceitar", "compat_copiar"):

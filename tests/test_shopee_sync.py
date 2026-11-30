@@ -49,6 +49,8 @@ def _shopee_api(router, details, escrow=ESCROW, comments=None, ads=None, items=N
         "item": [{"item_id": int(i["item_id"]), "item_status": i.get("item_status", "NORMAL")} for i in items or []],
         "total_count": len(items or []), "has_next_page": False}}))
     router.get(f"{HOST}/product/get_item_base_info").mock(return_value=ok({"response": {"item_list": items or []}}))
+    if not any("get_model_list" in str(r.pattern) for r in router.routes):
+        router.get(f"{HOST}/product/get_model_list").mock(return_value=ok({"response": {"model": []}}))
     router.get(f"{HOST}/product/get_comment").mock(return_value=ok({"response": {
         "item_comment_list": comments or [], "more": False, "next_cursor": ""}}))
     return detail_route, escrow_route
@@ -265,3 +267,26 @@ def test_anuncios_da_shopee_com_preco_estoque_e_compatibilidade(db, shopee_accou
     info_call = [c for c in respx.calls if "get_item_base_info" in str(c.request.url)][0]
     assert info_call.request.url.params["item_id_list"] == "777,888"
     assert db.scalar(select(ListingCompat).where(ListingCompat.item_id == "777")).total == 2
+
+
+@respx.mock
+def test_variacoes_da_shopee_viram_linhas_com_sku_preco_e_estoque(db, shopee_account):
+    from app.models import Listing, Product
+    p = Product(sku="CAPA-P", name="Capa P", cost_cents=100)
+    db.add(p)
+    db.commit()
+    items = [{"item_id": 900, "item_name": "Capa de chuva", "item_sku": "", "item_status": "NORMAL", "has_model": True}]
+    respx.get(f"{HOST}/product/get_model_list").mock(return_value=httpx.Response(200, json={"error": "", "response": {
+        "tier_variation": [{"name": "Tamanho", "option_list": [{"option": "P"}, {"option": "M"}]}],
+        "model": [{"model_id": 11, "tier_index": [0], "model_sku": "CAPA-P", "model_status": "MODEL_NORMAL",
+                   "price_info": [{"current_price": 59.9}], "stock_info_v2": {"summary_info": {"total_available_stock": 3}}},
+                  {"model_id": 12, "tier_index": [1], "model_sku": "CAPA-M", "model_status": "MODEL_UNAVAILABLE",
+                   "price_info": [{"current_price": 64.9}], "stock_info_v2": {"summary_info": {"total_available_stock": 0}}}]}}))
+    _shopee_api(respx, [], items=items)
+    run = run_shopee_sync(get_sessionmaker(), client_factory=_factory)
+    assert run.status == SyncStatus.OK, run.error
+    rows = {r.external_id: r for r in db.scalars(select(Listing).where(Listing.channel == "shopee"))}
+    assert rows["900"].status == "closed"  # a linha do anúncio "inteiro" sai
+    p_row, m_row = rows["900-11"], rows["900-12"]
+    assert (p_row.variation_label, p_row.product_id, p_row.price_cents, p_row.available_quantity) == ("P", p.id, 5990, 3)
+    assert m_row.status == "paused" and m_row.variation_label == "M"

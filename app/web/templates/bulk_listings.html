@@ -39,7 +39,7 @@
         {% for r in rows %}{% set l = r.listing %}
           <tr>
             <td><input type="checkbox" name="anuncio" value="{{ l.id }}" aria-label="Selecionar {{ l.title }}"></td>
-            <td><span class="t-strong">{{ l.title }}</span><br><span class="muted small">{{ l.item_id }}{% if l.sku %} · {{ l.sku }}{% endif %}</span></td>
+            <td><span class="t-strong">{{ l.title }}</span>{% if l.channel == 'shopee' and l.variation_label %} <span class="muted">({{ l.variation_label }})</span>{% endif %}<br><span class="muted small">{{ l.item_id }}{% if l.sku %} · {{ l.sku }}{% endif %}</span></td>
             <td><span class="chip chip-{{ l.channel }}">{{ r.channel_label }}</span></td>
             <td>{% if l.status == 'paused' %}<span class="badge badge-pausado">Pausado</span>{% else %}<span class="badge badge-ok">Ativo</span>{% endif %}</td>
             <td class="num">{{ l.price_cents|brl if l.price_cents else '—' }}</td>
