@@ -81,7 +81,7 @@ Situações: 🔴 bloqueia algo · 🟡 em andamento · ⚪ ainda não necessár
   produtos de uma vez (ou só os alterados desde uma data) deixaria a leitura
   bem mais rápida que um produto por vez.
 
-### B3. Shopee — 🟡 (aguardando a liberação do app, até 24 h)
+### B3. Shopee — 🟡 (app liberado em 30/11; falta trocar as chaves e conectar)
 - **26/11:** perfil de desenvolvedor **aprovado**; app "Atacadao" criado (tipo
   Seller In House System, domínio de retorno `https://alyssonov.github.io`, sem
   dados pessoais de compradores) e **enviado para liberação (Go Live)**. O
@@ -96,6 +96,11 @@ Situações: 🔴 bloqueia algo · 🟡 em andamento · ⚪ ainda não necessár
   valor líquido de cada venda — começa sozinha assim que a Shopee for conectada.
   Depois de conectar, confira em **Contas conectadas** (Última atualização da
   Shopee) e no quadro **Envios de hoje** com o filtro Shopee.
+- **30/11:** app **Online** (Live Partner_id 2056374). Trocar no `.env`
+  `SHOPEE_PARTNER_ID`, `SHOPEE_PARTNER_KEY` (Live) e `SHOPEE_SANDBOX=false`,
+  reiniciar e conectar.
+- ⏰ **A Live API Partner Key vence em 27/05/2027** — renovar no Console da
+  Shopee antes disso e trocar no `.env`, senão a Shopee desconecta.
 
 ### B4. Domínio e servidor — 🟡 (tudo pronto no projeto; falta comprar)
 - **Pronto (26/11):** o painel já roda em servidor (PostgreSQL + HTTPS + cópia
