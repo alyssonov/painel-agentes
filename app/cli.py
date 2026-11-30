@@ -66,7 +66,10 @@ def cmd_create_user(args) -> int:
             user.locked_until = None
             event = "usuario.senha_redefinida"
         else:
-            user = User(email=email, name=name, password_hash=hash_password(password))
+            from app.models.company import DEFAULT_COMPANY_ID
+            from app.services.login_names import suggest_username
+            user = User(email=email, name=name, password_hash=hash_password(password),
+                        username=suggest_username(db, DEFAULT_COMPANY_ID, name))
             db.add(user)
             event = "usuario.criado"
         db.flush()

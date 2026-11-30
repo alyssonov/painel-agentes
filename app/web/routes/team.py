@@ -41,7 +41,7 @@ def _member(db: Session, user_id: int) -> User | None:
 
 def _snapshot(member: User) -> dict:
     """Como a pessoa está agora (para o histórico "antes → depois")."""
-    return {"nome": member.name, "papel": role_label(member.role), "ativo": member.is_active,
+    return {"nome": member.name, "usuario": member.username, "papel": role_label(member.role), "ativo": member.is_active,
             "permissoes": sorted(LABELS[p] for p in member.effective_permissions)}
 
 
@@ -62,13 +62,55 @@ def team_page(request: Request, db: Session = Depends(get_db), user: User = Depe
                 "perms": m.effective_permissions,
                 "last_login": to_local(m.last_login_at).strftime("%d/%m/%Y %H:%M") if m.last_login_at else "nunca"}
                for m in _team(db)]
-    return render(request, "team.html", {"members": members, "roles": ROLES, "permissions": PERMISSIONS}, db=db)
+    from app.models.company import Company
+    company = db.get(Company, company_of(db))
+    return render(request, "team.html", {"members": members, "roles": ROLES, "permissions": PERMISSIONS,
+                                         "handle": company.login_handle if company else None}, db=db)
+
+
+@router.post("/loja", dependencies=[Depends(verify_csrf)])
+def save_handle(request: Request, handle: str = Form(""), db: Session = Depends(get_db),
+                user: User = Depends(current_user)):
+    """O "@" da loja no login (alysson@atacadao)."""
+    from app.models.company import Company
+    from app.services.login_names import clean, valid
+
+    company = db.get(Company, company_of(db))
+    new = clean(handle.lstrip("@"))
+    if not valid(new):
+        flash(request, "Use de 3 a 40 letras ou números, sem espaço (ex.: atacadao).", "erro")
+        return RedirectResponse("/equipe", status_code=303)
+    if db.scalar(select(Company).where(Company.login_handle == new, Company.id != company.id)):
+        flash(request, f"O @{new} já está em uso por outra loja.", "erro")
+        return RedirectResponse("/equipe", status_code=303)
+    before = company.login_handle
+    company.login_handle = new
+    audit.record(db, actor=f"user:{user.id}", event="equipe.loja_login", details={"antes": before, "depois": new})
+    db.commit()
+    flash(request, f"Pronto: agora o login da equipe é usuario@{new}.")
+    return RedirectResponse("/equipe", status_code=303)
+
+
+def _username_error(db: Session, username: str, member_id: int | None) -> str | None:
+    from app.services.login_names import valid
+    if not valid(username):
+        return "Usuário: de 3 a 40 letras ou números, sem espaço (ex.: alysson)."
+    stmt = select(User).where(User.company_id == company_of(db), User.username == username)
+    if member_id:
+        stmt = stmt.where(User.id != member_id)
+    if db.scalar(stmt):
+        return f"O usuário {username} já existe nesta loja."
+    return None
 
 
 @router.post("/novo", dependencies=[Depends(verify_csrf)])
 def add_member(request: Request, name: str = Form(""), email: str = Form(""), role: str = Form("operador"),
-               password: str = Form(""), db: Session = Depends(get_db), user: User = Depends(current_user)):
+               password: str = Form(""), username: str = Form(""), db: Session = Depends(get_db),
+               user: User = Depends(current_user)):
+    from app.services.login_names import clean, suggest_username
+
     name, email = name.strip(), email.strip().lower()
+    username = clean(username) or suggest_username(db, company_of(db), name)
     error = None
     if not name or not _EMAIL.match(email):
         error = "Informe o nome e um e-mail válido."
@@ -78,10 +120,13 @@ def add_member(request: Request, name: str = Form(""), email: str = Form(""), ro
         error = problem
     elif db.scalar(select(User).where(func.lower(User.email) == email)):
         error = "Esse e-mail já tem acesso ao painel."
+    else:
+        error = _username_error(db, username, None)
     if error:
         flash(request, error, "erro")
         return RedirectResponse("/equipe", status_code=303)
-    member = User(name=name, email=email, role=role, company_id=company_of(db), password_hash=hash_password(password))
+    member = User(name=name, email=email, role=role, company_id=company_of(db), password_hash=hash_password(password),
+                  username=username)
     db.add(member)
     db.flush()
     audit.record(db, actor=f"user:{user.id}", event="equipe.pessoa_adicionada", target_type="user",
@@ -116,7 +161,13 @@ async def update_member(user_id: int, request: Request, db: Session = Depends(ge
         flash(request, "A loja precisa de pelo menos uma pessoa ativa que gerencia a equipe.", "erro")
         return RedirectResponse("/equipe", status_code=303)
 
+    from app.services.login_names import clean
+    username = clean(str(form.get("username") or "")) or member.username
+    if username and username != member.username and (problem := _username_error(db, username, member.id)):
+        flash(request, problem, "erro")
+        return RedirectResponse("/equipe", status_code=303)
     before = _snapshot(member)
+    member.username = username
     member.name = str(form.get("name") or member.name).strip()[:120] or member.name
     member.role, member.permissions, member.is_active = role, custom, active
     after = _snapshot(member)

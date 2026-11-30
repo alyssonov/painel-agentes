@@ -16,12 +16,13 @@
     {% if error %}<p class="form-error" role="alert">{{ error }}</p>{% endif %}
     <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
     <label class="field">
-      <span>E-mail</span>
+      <span>Usuário</span>
       <span class="input-group">
         <span class="addon"><svg class="icon"><use href="#i-mail"/></svg></span>
-        <input type="email" name="email" value="{{ email or '' }}" placeholder="seu@email.com"
-               autocomplete="username" required autofocus>
+        <input type="text" name="login" value="{{ email or '' }}" placeholder="voce@loja"
+               autocomplete="username" autocapitalize="none" spellcheck="false" required autofocus>
       </span>
+      <small class="muted">Ex.: alysson@atacadao (ou o seu e-mail)</small>
     </label>
     <label class="field">
       <span>Senha</span>

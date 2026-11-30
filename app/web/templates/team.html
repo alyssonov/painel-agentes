@@ -4,6 +4,17 @@
 {% block page_subtitle %}<p class="muted">Quem acessa o painel e o que cada pessoa pode fazer. As permissões valem na hora, em todas as telas.</p>{% endblock %}
 {% block content %}
 
+<section class="card" aria-labelledby="handle-title">
+  <h2 id="handle-title" class="card-title">Login da loja</h2>
+  <form method="post" action="/equipe/loja" class="inline-form" data-salvar>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <label class="field field-inline"><span>@ da loja</span>
+      <span class="input-group"><span class="addon">@</span><input type="text" name="handle" value="{{ handle or '' }}" placeholder="atacadao" maxlength="40" autocapitalize="none" spellcheck="false"></span></label>
+    <button class="btn btn-primary" type="submit">Salvar</button>
+  </form>
+  <p class="muted small">{% if handle %}Cada pessoa entra com <strong>usuário@{{ handle }}</strong> (ex.: {{ user.username or 'alysson' }}@{{ handle }}) e a senha. O e-mail também continua valendo.{% else %}Defina o @ da loja para a equipe entrar com usuário@loja, como no Olist. Enquanto isso, o login é pelo e-mail.{% endif %}</p>
+</section>
+
 <section class="card" aria-labelledby="team-title">
   <div class="card-head"><h2 id="team-title" class="card-title">Pessoas ({{ members|length }})</h2></div>
   <div class="table-wrap">
@@ -13,7 +24,7 @@
       {% for row in members %}{% set m = row.m %}
         <tr>
           <td><span class="t-strong">{{ m.name }}</span>{% if m.id == user.id %} <span class="muted small">(você)</span>{% endif %}<br>
-            <span class="muted small">{{ m.email }}</span></td>
+            <span class="muted small">{% if m.username and handle %}{{ m.username }}@{{ handle }} · {% endif %}{{ m.email }}</span></td>
           <td>{{ row.role }}{% if row.custom %} <span class="badge badge-info">personalizado</span>{% endif %}</td>
           <td>{% if m.is_active %}<span class="badge badge-ok">Ativo</span>{% else %}<span class="badge badge-pausado">Desativado</span>{% endif %}</td>
           <td class="small">{{ row.last_login }}</td>
@@ -27,6 +38,7 @@
                 <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
                 <div class="team-fields">
                   <label class="field"><span>Nome</span><input type="text" name="name" value="{{ m.name }}" maxlength="120"></label>
+                  <label class="field"><span>Usuário (antes do @)</span><input type="text" name="username" value="{{ m.username or '' }}" maxlength="40" autocapitalize="none" spellcheck="false"></label>
                   <label class="field"><span>Papel</span>
                     <select name="role">
                       {% for key, (label, desc, _p) in roles.items() %}
@@ -71,7 +83,8 @@
     <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
     <div class="team-fields">
       <label class="field"><span>Nome</span><input type="text" name="name" maxlength="120" required></label>
-      <label class="field"><span>E-mail (é o login)</span><input type="email" name="email" autocomplete="off" required></label>
+      <label class="field"><span>Usuário (antes do @)</span><input type="text" name="username" maxlength="40" placeholder="vazio = primeiro nome" autocapitalize="none" spellcheck="false"></label>
+      <label class="field"><span>E-mail (também serve de login)</span><input type="email" name="email" autocomplete="off" required></label>
       <label class="field"><span>Papel</span>
         <select name="role">
           {% for key, (label, desc, _p) in roles.items() %}

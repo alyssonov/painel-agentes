@@ -20,6 +20,8 @@ class Company(TimestampMixin, Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     name: Mapped[str] = mapped_column(String(160))
     document: Mapped[str | None] = mapped_column(String(20), nullable=True)  # CNPJ, só números
+    # "@" da loja no login (como no Olist): alysson@atacadao → loja "atacadao". Único no sistema.
+    login_handle: Mapped[str | None] = mapped_column(String(40), nullable=True, unique=True)
     is_active: Mapped[bool] = mapped_column(default=True)
 
 

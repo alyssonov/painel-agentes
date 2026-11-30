@@ -32,13 +32,17 @@ def login_page(request: Request):
 @router.post("/login", dependencies=[Depends(verify_csrf)])
 def login_submit(
     request: Request,
-    email: str = Form(...),
+    login: str = Form(""),
     password: str = Form(...),
+    email: str = Form(""),
     db: Session = Depends(get_db),
 ):
+    """Entrar com usuario@loja (como no Olist) ou com o e-mail."""
+    from app.services.login_names import find_user
+
     settings = get_settings()
-    email = email.strip().lower()
-    user = db.scalar(select(User).where(func.lower(User.email) == email))
+    email = (login or email).strip().lower()  # "email" = nome antigo do campo
+    user = find_user(db, email)
     now = utcnow()
 
     if user and user.locked_until and user.locked_until > now:
