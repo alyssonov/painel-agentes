@@ -9,7 +9,8 @@ automática; o texto das páginas foi copiado do navegador pelo usuário):
   (descrita na mesma página do guia de autorização)
 
 Pontos importantes:
-- link de autorização (método novo): https://open.shopee.com.br/auth (Brasil) com
+- link de autorização (método novo): https://open.shopee.com/auth (global) ou
+  https://open.shopee.com.br/auth (Brasil) — SHOPEE_AUTH_REGION — com
   partner_id, auth_type=seller, redirect_uri, response_type=code e state (CSRF);
   o domínio do redirect_uri precisa estar declarado no app ("Redirect URL Domain");
 - a volta traz code (uso único, vale 10 minutos) e shop_id — ou main_account_id,
@@ -45,7 +46,16 @@ from app.models.enums import Provider
 from app.models.integration import IntegrationAccount
 
 # Endereços oficiais (tabela "Fixed authorization URL" e "Request Information").
-AUTH_URL = {False: "https://open.shopee.com.br/auth", True: "https://open.sandbox.test-stable.shopee.com.br/auth"}
+# Tabela "Fixed authorization URL" (Authorization and Authentication, "Last Updated: 2026-07-23",
+# texto colado pelo usuário em 30/11/2026). (região, sandbox) → endereço.
+AUTH_URLS = {
+    ("global", False): "https://open.shopee.com/auth",
+    ("br", False): "https://open.shopee.com.br/auth",
+    ("global", True): "https://open.sandbox.test-stable.shopee.com/auth",
+    ("br", True): "https://open.sandbox.test-stable.shopee.com.br/auth",
+}
+# Link antigo, ainda nos exemplos oficiais da mesma página: assinado, no mesmo host da API.
+LEGACY_AUTH_PATH = "/api/v2/shop/auth_partner"
 API_HOST = {False: "https://partner.shopeemobile.com", True: "https://openplatform.sandbox.test-stable.shopee.sg"}
 TOKEN_PATH = "/api/v2/auth/token/get"
 REFRESH_PATH = "/api/v2/auth/access_token/get"
@@ -75,6 +85,16 @@ def sign(path: str, timestamp: int, access_token: str | None = None, shop_id: in
 def authorize_url(state: str) -> str:
     """Link da tela onde o vendedor entra na Shopee e autoriza o painel."""
     settings = get_settings()
+    region = (settings.shopee_auth_region or "global").strip().lower()
+    if region == "legado":
+        # O link antigo não tem "state": vai dentro do endereço de volta (a Shopee acrescenta
+        # code e shop_id e a página de repasse devolve tudo para o painel).
+        timestamp = int(time.time())
+        redirect = f"{settings.shopee_redirect_uri}?{urlencode({'state': state})}"
+        query = urlencode({"partner_id": settings.shopee_partner_id.strip(), "timestamp": timestamp,
+                           "sign": sign(LEGACY_AUTH_PATH, timestamp), "redirect": redirect})
+        return f"{api_host()}{LEGACY_AUTH_PATH}?{query}"
+    base = AUTH_URLS.get((region, settings.shopee_sandbox), AUTH_URLS[("global", settings.shopee_sandbox)])
     query = urlencode({
         "partner_id": settings.shopee_partner_id.strip(),
         "auth_type": "seller",
@@ -82,7 +102,7 @@ def authorize_url(state: str) -> str:
         "response_type": "code",
         "state": state,
     })
-    return f"{AUTH_URL[settings.shopee_sandbox]}?{query}"
+    return f"{base}?{query}"
 
 
 def _expires_in(value) -> int:

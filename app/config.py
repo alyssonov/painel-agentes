@@ -55,6 +55,9 @@ class Settings(BaseSettings):
     shopee_redirect_uri: str = "https://alyssonov.github.io/painel-retorno/shopee/"
     # true = ambiente de testes (Sandbox) da Shopee; false = loja de verdade.
     shopee_sandbox: bool = False
+    # Link de autorização: "global" (open.shopee.com/auth — app criado em open.shopee.com),
+    # "br" (open.shopee.com.br/auth) ou "legado" (partner.shopeemobile.com/api/v2/shop/auth_partner).
+    shopee_auth_region: str = "global"
     # De quantos em quantos minutos o painel lê pedidos, prazos de envio e taxas da Shopee.
     shopee_sync_minutes: int = 2
 

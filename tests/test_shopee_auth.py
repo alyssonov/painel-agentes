@@ -59,12 +59,26 @@ def test_assinatura_igual_a_da_documentacao(shopee_env):
     assert shop == shop.lower()
 
 
-def test_link_de_autorizacao_do_brasil(shopee_env):
+def test_link_de_autorizacao_global_por_padrao(shopee_env):
     url = urlparse(auth.authorize_url("estado-x"))
-    assert f"{url.scheme}://{url.netloc}{url.path}" == "https://open.shopee.com.br/auth"
+    assert f"{url.scheme}://{url.netloc}{url.path}" == "https://open.shopee.com/auth"
     q = parse_qs(url.query)
     assert q["partner_id"] == [PARTNER_ID] and q["auth_type"] == ["seller"] and q["response_type"] == ["code"]
     assert q["redirect_uri"] == ["https://alyssonov.github.io/painel-retorno/shopee/"] and q["state"] == ["estado-x"]
+
+
+def test_link_do_brasil_e_link_legado(shopee_env, monkeypatch):
+    monkeypatch.setenv("SHOPEE_AUTH_REGION", "br")
+    get_settings.cache_clear()
+    assert auth.authorize_url("e").startswith("https://open.shopee.com.br/auth?")
+    monkeypatch.setenv("SHOPEE_AUTH_REGION", "legado")
+    get_settings.cache_clear()
+    url = urlparse(auth.authorize_url("estado-y"))
+    assert f"{url.scheme}://{url.netloc}{url.path}" == "https://partner.shopeemobile.com/api/v2/shop/auth_partner"
+    q = parse_qs(url.query)
+    assert q["partner_id"] == [PARTNER_ID] and len(q["sign"][0]) == 64
+    assert q["redirect"] == ["https://alyssonov.github.io/painel-retorno/shopee/?state=estado-y"]
+    get_settings.cache_clear()
 
 
 def test_validade_aceita_segundos_ou_horario():
