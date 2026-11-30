@@ -60,7 +60,7 @@ Situações: 🔴 bloqueia algo · 🟡 em andamento · ⚪ ainda não necessár
   R$ 79,99: R$ 4,00 ou R$ 4,50). Compare com a Central do Vendedor e corrija lá
   mesmo. O Mercado Livre usa a tarifa **oficial** pela API (quando conectado).
 
-### B2. Onix (loja física, fonte dos custos) — 🟡 (leitura pronta; falta ligar)
+### B2. Onix (loja física, fonte dos custos) — ✅ (ligado; todos os produtos com custo em 30/11)
 - **26/11:** o fornecedor do Onix mandou a API de produtos (consulta por
   código) e a explicação dos campos. O painel já lê custo, marca, qtd. mínima
   e código de fábrica de cada produto (só leitura, nada muda no Onix).
@@ -124,7 +124,7 @@ Situações: 🔴 bloqueia algo · 🟡 em andamento · ⚪ ainda não necessár
   Shopee) para perguntas, vendas e mensagens chegarem em segundos, em vez da
   leitura a cada 1 minuto.
 
-### B5. Mercado Ads (publicidade) — 🟡 (leitura pronta em 27/11)
+### B5. Mercado Ads (publicidade) — ✅ (permissão marcada e lendo desde 27/11)
 - **Pronto:** Financeiro → **Publicidade** (investimento, retorno, campanhas,
   anúncios gastando sem vender) e investimento no **DRE**; automação "Anúncio
   pago gastando sem vender".
