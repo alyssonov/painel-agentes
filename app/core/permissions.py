@@ -96,6 +96,7 @@ def permissions_of(role: str, custom: list[str] | None) -> frozenset[str]:
 ROUTE_RULES: list[tuple[str, str, str | None]] = [
     ("POST", r"^/logout$", None),
     ("*", r"^/equipe(/|$)", TEAM),
+    ("POST", r"^/meta$", STORE),
     ("*", r"^/assistente(/|$)", ASSISTANT),
     ("*", r"^/automacoes(/|$)", AGENTS),
     ("*", r"^/historico(/|$)", AUDIT),

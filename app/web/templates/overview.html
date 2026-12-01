@@ -97,6 +97,41 @@
   <h2 class="section-title">Este mês <span class="muted small">({{ month.month_label }}, comparado com o mesmo período do mês passado)</span></h2>
   {% if can('ver_financeiro') %}<a class="link" href="/margem?periodo=30">Ver lucro real →</a>{% endif %}
 </div>
+{% if goal %}
+<section class="card goal-card {{ 'goal-ok' if goal.on_track else 'goal-warn' }}" id="meta" aria-labelledby="goal-title">
+  <div class="goal-head">
+    <h2 id="goal-title" class="card-title">Meta do mês: {{ goal.goal|brl }}</h2>
+    <span class="goal-pct">{{ '%.0f'|format(goal.pct) }}%</span>
+  </div>
+  <progress class="goal-bar" max="100" value="{{ '%.1f'|format(goal.pct) }}">{{ '%.0f'|format(goal.pct) }}%</progress>
+  <p class="goal-text">
+    {% if goal.done %}<strong class="text-ok">Meta batida!</strong> {{ goal.achieved|brl }} vendidos até agora.
+    {% else %}{{ goal.achieved|brl }} vendidos. No ritmo atual, o mês fecha em <strong>{{ goal.projection|brl }}</strong>
+      {% if goal.on_track %}<span class="text-ok">— dá para bater</span>{% else %}<span class="text-warn">— abaixo da meta</span>{% endif %}.
+      Para bater: <strong>{{ goal.per_day_needed|brl }} por dia</strong> nos {{ goal.days_left }} dia(s) que faltam (contando hoje).{% if goal.early %} <span class="muted small">A previsão fica mais certa depois dos primeiros dias do mês.</span>{% endif %}{% endif %}
+  </p>
+  {% if can('configurar_loja') %}
+  <details class="goal-edit"><summary class="link small">Mudar a meta</summary>
+    <form method="post" action="/meta" class="inline-form">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <label class="field field-inline"><span class="sr-only">Meta do mês (R$)</span>
+        <span class="input-group"><span class="addon">R$</span><input type="text" name="meta" inputmode="decimal" value="{{ '%.2f'|format(goal.goal / 100)|replace('.', ',') }}"></span></label>
+      <button class="btn btn-secondary btn-sm" type="submit">Salvar</button>
+    </form>
+  </details>
+  {% endif %}
+</section>
+{% elif can('configurar_loja') %}
+<section class="card goal-card goal-empty" id="meta">
+  <form method="post" action="/meta" class="inline-form">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <span class="goal-empty-text"><strong>Meta do mês:</strong> defina quanto quer faturar por mês e acompanhe aqui, com a previsão no ritmo atual.</span>
+    <label class="field field-inline"><span class="sr-only">Meta do mês (R$)</span>
+      <span class="input-group"><span class="addon">R$</span><input type="text" name="meta" inputmode="decimal" placeholder="ex.: 120.000"></span></label>
+    <button class="btn btn-primary btn-sm" type="submit">Definir meta</button>
+  </form>
+</section>
+{% endif %}
 <section class="stats" aria-label="Resumo do mês">
   <article class="card stat">
     <div class="stat-top"><span class="stat-icon" aria-hidden="true"><svg class="icon"><use href="#i-coins"/></svg></span>{{ delta_pill(month.delta(m.revenue, p.revenue)) }}</div>

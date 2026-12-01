@@ -23,17 +23,46 @@ def overview(request: Request, db: Session = Depends(get_db), user: User = Depen
     from app.services.store_settings import get_setting
 
     points = daily_points(db, 30, float(get_setting(db, "tax_rate_pct") or 0), demo=not has_real_data(db))
+    from app.core.db import utcnow
+    from app.core.timeutil import local_today
+    from app.services.goal import get_goal, goal_view
+
     ov = dashboard.overview(db)
+    month = month_summary(db)
     return render(request, "overview.html", {
         "ov": ov,
+        "goal": goal_view(get_goal(db), month.current.revenue, local_today(), utcnow()),
         "attention": alert_filter.apply(ov.alerts, alert_filter.hidden_for(db, user.id)),
-        "month": month_summary(db),
+        "month": month,
         "revenue_chart": bar_chart(points, "revenue", height=220),
         "chart_total": sum(p.revenue for p in points),
         "columns": dashboard.kanban(db),
         "channel": "",
         "channel_filters": CHANNEL_FILTERS,
     }, db=db)
+
+
+@router.post("/meta", dependencies=[Depends(verify_csrf)])
+async def save_goal(request: Request, db: Session = Depends(get_db), user: User = Depends(current_user)):
+    """Meta de faturamento do mês (vazio ou 0 = sem meta)."""
+    from app.core import audit
+    from app.services.pricing_calc import parse_money
+    from app.services.goal import get_goal, set_goal
+    from app.web.templating import flash
+
+    form = await request.form()
+    import re
+    text = str(form.get("meta") or "").strip().replace("R$", "").replace(" ", "")
+    if re.fullmatch(r"\d{1,3}(\.\d{3})+", text):  # "120.000" = cento e vinte mil
+        text = text.replace(".", "")
+    cents = parse_money(text) or 0
+    before = get_goal(db)
+    set_goal(db, cents)
+    audit.record(db, actor=f"user:{user.id}", event="loja.meta_do_mes",
+                 details={"antes": before, "depois": max(0, cents)})
+    db.commit()
+    flash(request, "Meta do mês salva." if cents else "Meta do mês retirada.")
+    return RedirectResponse("/#meta", status_code=303)
 
 
 @router.post("/avisos/filtro", dependencies=[Depends(verify_csrf)])

@@ -69,6 +69,7 @@ a { color: inherit; }
 .t-strong { font-weight: 600; }
 .text-danger { color: var(--danger); font-weight: 600; }
 .text-ok { color: var(--ok); font-weight: 700; }
+.text-warn { color: var(--warn); font-weight: 700; }
 .pre { white-space: pre-wrap; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 code { background: var(--neutral-soft); border-radius: 6px; padding: 1px 6px; font-size: 13px; word-break: break-all; }
@@ -814,3 +815,20 @@ form > .card { margin-bottom: 16px; }
 .rep-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; }
 .stat-link { display: inline-block; margin-top: 6px; font-weight: 600; }
 .bulk-moto { border: 1px dashed var(--line); border-radius: var(--radius-sm); padding: 10px 12px; }
+
+/* Meta do mês (Visão geral). */
+.goal-card { margin-bottom: 14px; border-top: 3px solid var(--line); }
+.goal-card.goal-ok { border-top-color: var(--ok-bar); }
+.goal-card.goal-warn { border-top-color: var(--warn-bar); }
+.goal-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.goal-pct { font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--ink); }
+.goal-bar { width: 100%; height: 10px; margin: 10px 0 8px; appearance: none; border: 0; border-radius: 999px;
+  background: var(--card-2); overflow: hidden; }
+.goal-bar::-webkit-progress-bar { background: var(--card-2); border-radius: 999px; }
+.goal-bar::-webkit-progress-value { background: var(--accent); border-radius: 999px; }
+.goal-bar::-moz-progress-bar { background: var(--accent); border-radius: 999px; }
+.goal-text { font-size: 14px; color: var(--ink-2); }
+.goal-edit { margin-top: 8px; }
+.goal-edit form { margin-top: 8px; }
+.goal-empty form { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.goal-empty-text { flex: 1 1 320px; font-size: 14px; color: var(--ink-2); }
