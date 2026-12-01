@@ -7,9 +7,21 @@ ou chaves no chat**: quando for preciso, o passo a passo diz onde colocar
 
 Situações: 🔴 bloqueia algo · 🟡 em andamento · ⚪ ainda não necessário · ✅ resolvido
 
-Última atualização: 26/11/2026
+Última atualização: 01/12/2026
 
 ---
+
+## Para conferir agora com dados reais (01/12)
+
+| # | O quê | Onde | Situação |
+|---|---|---|---|
+| T1 | Imprimir uma etiqueta do Mercado Livre e uma da Shopee | Visão geral → Envios de hoje (ou Pedidos) → Etiquetas | 🟡 |
+| T2 | Ação em massa pequena (pausar 1 anúncio; adicionar uma moto a 2 anúncios) e ver a proposta | Operação → Anúncios → em massa | 🟡 |
+| T3 | Reputação e Shopee Ads batem com a Central do Vendedor | Visão geral, Atendimento → Reputação, Financeiro → Publicidade | 🟡 |
+| T4 | Lançar as despesas fixas (ver B6) | Financeiro → Despesas | 🟡 |
+| T5 | Ligar as automações novas "anúncios" e "custos" | Inteligência → Automações | 🟡 |
+| T6 | Login como no Olist: definir `@atacadao`, o seu login de criador (`alysson@criador`) e o usuário de cada pessoa | Administração → Equipe | 🟡 |
+| T7 | Escolher a frase do rodapé da tela de entrada (sugestões no chat de 01/12) | — | ⚪ quando quiser |
 
 ## A. Decisões (preciso da sua resposta antes de mexer)
 
@@ -82,33 +94,22 @@ Situações: 🔴 bloqueia algo · 🟡 em andamento · ⚪ ainda não necessár
   bem mais rápida que um produto por vez.
 
 ### B3. Shopee — ✅ (conectada em 30/11)
-- **26/11:** perfil de desenvolvedor **aprovado**; app "Atacadao" criado (tipo
-  Seller In House System, domínio de retorno `https://alyssonov.github.io`, sem
-  dados pessoais de compradores) e **enviado para liberação (Go Live)**. O
-  resultado chega por e-mail em até 24 h.
-- **Quando liberar:** a Shopee entrega o **Partner ID e a Key de produção**
-  (os de hoje no `.env` são os de **teste**). Trocar `SHOPEE_PARTNER_ID` e
-  `SHOPEE_PARTNER_KEY` no `.env` (Mac e/ou Windows), desligar e ligar o painel
-  → **Conectar a Shopee** → 365 dias. **Não cole a Key no chat.**
+- App "Atacadao" **Online** (Live Partner_id 2056374), domínio de retorno
+  `https://alyssonov.github.io`. Chaves Live no `.env` (`SHOPEE_PARTNER_ID`,
+  `SHOPEE_PARTNER_KEY`, `SHOPEE_SANDBOX=false`). **Não cole a Key no chat.**
 - **Lista de IPs liberados (IP Whitelist):** a Shopee exige para dados
   sensíveis. No computador o IP da internet pode mudar; no servidor (B4) é fixo.
-- ✅ **Leitura pronta (26/11):** pedidos (situação e prazo de despacho), taxas e
-  valor líquido de cada venda — começa sozinha assim que a Shopee for conectada.
-  Depois de conectar, confira em **Contas conectadas** (Última atualização da
-  Shopee) e no quadro **Envios de hoje** com o filtro Shopee.
-- **30/11:** app **Online** (Live Partner_id 2056374). Trocar no `.env`
-  `SHOPEE_PARTNER_ID`, `SHOPEE_PARTNER_KEY` (Live) e `SHOPEE_SANDBOX=false`,
-  reiniciar e conectar.
+- ✅ Lendo: pedidos, prazo de despacho, taxas e valor líquido, anúncios e
+  variações, saúde da loja, avaliações, Shopee Ads, compatibilidade.
 - ✅ **30/11: conectada** (loja 1627892193). O link de autorização do Brasil
   (`open.shopee.com.br/auth`) dava "código inválido"; com o link global
   (`open.shopee.com/auth`, app criado em open.shopee.com) funcionou —
   `SHOPEE_AUTH_REGION=global` (padrão).
-- **Chat da Shopee (dúvidas dos compradores):** 30/11 — o suporte da Shopee
+- 🟡 **Chat da Shopee (dúvidas dos compradores):** 30/11 — pedido enviado ao gerente de contas (RM), esperando resposta. O suporte da Shopee
   respondeu que, no Brasil, pedidos novos de SellerChat API por desenvolvedores
   estão fechados desde nov/2024; só a **loja** pode pedir, pelo **gerente de contas
   (RM)** da Shopee (grupo de permissões `v2.sellerchat`, app "Atacadao"). Sem RM,
   o chat continua no app/Seller Centre da Shopee.
-- ✅ **30/11:** saúde da loja (reputação) e avaliações dos compradores lidas.
 - ⏰ **A Live API Partner Key vence em 27/05/2027** — renovar no Console da
   Shopee antes disso e trocar no `.env`, senão a Shopee desconecta.
 
@@ -126,13 +127,11 @@ Situações: 🔴 bloqueia algo · 🟡 em andamento · ⚪ ainda não necessár
   Shopee) para perguntas, vendas e mensagens chegarem em segundos, em vez da
   leitura a cada 1 minuto.
 
-### B5. Mercado Ads (publicidade) — ✅ (permissão marcada e lendo desde 27/11)
+### B5. Publicidade (Mercado Ads e Shopee Ads) — ✅ (lendo desde 27/11 e 30/11)
 - **Pronto:** Financeiro → **Publicidade** (investimento, retorno, campanhas,
   anúncios gastando sem vender) e investimento no **DRE**; automação "Anúncio
   pago gastando sem vender".
-- **Falta (você):** no DevCenter, aplicativo → editar → marcar **Publicidade**
-  (leitura) e clicar em **Conectar de novo** no Mercado Livre. Se a tela disser
-  que a conta não tem Product Ads: Mercado Livre → Meu perfil → Publicidade.
+- **30/11:** Shopee Ads também entra na Publicidade e no lucro de cada venda.
 - Se já lança a publicidade do Mercado Livre como despesa, **tire esse
   lançamento** (agora entra sozinho; senão conta duas vezes).
 
@@ -143,13 +142,12 @@ Situações: 🔴 bloqueia algo · 🟡 em andamento · ⚪ ainda não necessár
   sistemas, embalagens, publicidade…). Quem tiver o papel Financeiro ou Gerente
   também pode lançar.
 
-### B7. Compatibilidade das motopeças — ✅ (leitura ML/Shopee e cópia em massa em 30/11)
-- **Pronto no painel (26/11):** campo de compatibilidade em cada produto e na
-  planilha (Produtos). A busca já encontra pela moto.
-- **Falta saber:** vocês já têm essa informação em algum lugar (planilha, Onix,
-  fichas do Mercado Livre)? Se estiver numa planilha, dá para enviar de uma vez.
-  O Mercado Livre e a Shopee têm APIs oficiais de compatibilidade de autopeças
-  que podem servir de base depois (consulta à documentação antes).
+### B7. Compatibilidade das motopeças — ✅ (leitura ML/Shopee e ações em massa em 30/11)
+- **Pronto:** campo de compatibilidade em cada produto (preenchido sozinho com a
+  do anúncio do Mercado Livre quando estiver vazio), busca pela moto, aviso de
+  anúncio sem a compatibilidade que o ML exige, e ações em massa (aceitar as
+  sugestões do ML, copiar de um anúncio modelo, adicionar uma moto) — sempre com
+  aprovação.
 
 ### B8. Relatório diário por e-mail — ⚪
 - Senha de app do Gmail e e-mails de quem recebe (passo a passo no README).
@@ -164,7 +162,19 @@ Situações: 🔴 bloqueia algo · 🟡 em andamento · ⚪ ainda não necessár
 | Conexão Mercado Livre e Olist | 11/2026 |
 | Lucro real = valor recebido (Mercado Pago) − custo − impostos | 11/11/2026 |
 | Leitura de reclamações, avaliações, referências de preço | 11/2026 |
+| Lucro real por venda com publicidade, impostos e outros custos; taxa estimada até o marketplace confirmar | 29/11/2026 |
+| Custos do Onix em todos os produtos (variações, kits como `13914/2`, custos digitados à mão protegidos) | 29–30/11/2026 |
+| Shopee conectada (pedidos, taxas, reputação, avaliações, Ads, anúncios e variações) | 30/11/2026 |
+| Etiquetas ML + Shopee, ações em massa nos anúncios, texto com IA na Shopee | 30/11/2026 |
+| Logo nítido no menu e na tela de entrada | 30/11/2026 |
+| Login como no Olist (`usuario@loja`), login de criador (`nome@criador`), e-mail opcional | 30/11–01/12/2026 |
+| Filtro por tipo de aviso em "O que pede atenção hoje" (por pessoa) | 01/12/2026 |
+| "Entrar" falhando com sessão expirada (tela de entrada guardada pelo navegador) | 01/12/2026 |
 
 ## D. Próximas ideias
 
 - (30/11) Feitos: texto com IA na Shopee, preço por variação na Shopee e "adicionar uma moto" em massa.
+- Escolher a loja ao entrar como criador (quando houver a segunda loja).
+- Recuperar a senha por e-mail/WhatsApp com link (depois do domínio, B4). Hoje: quem
+  administra redefine em Equipe; o criador usa `python tarefas.py user`.
+- Notificações em tempo real do ML/Shopee (depois do servidor, B4).
