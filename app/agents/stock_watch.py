@@ -54,6 +54,21 @@ def build_alerts(rows, max_alerts: int = MAX_ALERTS) -> tuple[list[AlertSpec], i
     return specs, len(urgent) + len(low), len(divergent)
 
 
+def idle_alert(db: Session, rows, rules: dict) -> AlertSpec | None:
+    """Um aviso só, com o total de dinheiro empatado em produtos parados (lista em Estoque e preços)."""
+    from app.core.money import format_brl
+    from app.services.idle import idle_products
+
+    report = idle_products(db, rows, idle_days=int(rules.get("dias_sem_venda", 60)),
+                           excess_days=int(rules.get("excesso_dias", 180)))
+    if not report.items or not report.history_complete or report.tied_cents <= 0:
+        return None
+    return AlertSpec("parados", AlertSeverity.INFO,
+                     f"{format_brl(report.tied_cents)} empatados em {len(report.items)} produto(s) parado(s)",
+                     "Sem vender há muito tempo ou com estoque demais. Veja o que fazer em Estoque e preços → "
+                     "Produtos parados.", "pagina")
+
+
 def run_stock_watch(session_factory: sessionmaker[Session]):
     with session_factory() as db:
         if not has_real_data(db):
@@ -64,6 +79,9 @@ def run_stock_watch(session_factory: sessionmaker[Session]):
             rows = stock_rows(db, window_days=int(rules["janela_vendas_dias"]),
                               alert_days=rules["dias_alerta"], tolerance=int(rules["tolerancia_divergencia"]))
             specs, low, divergent = build_alerts(rows)
+            idle_spec = idle_alert(db, rows, rules)
+            if idle_spec:
+                specs.append(idle_spec)
             sync_alerts(db, SLUG, specs)
             db.commit()
             parts = [f"{low} produto(s) com estoque baixo ou esgotado" if low else "Estoque em dia"]

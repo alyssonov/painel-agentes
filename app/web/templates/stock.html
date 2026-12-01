@@ -119,7 +119,7 @@
   {% endif %}
 </section>
 
-<section class="card" aria-labelledby="parados-title">
+<section class="card" id="parados" aria-labelledby="parados-title">
   <div class="card-head">
     <h2 id="parados-title" class="card-title">Produtos parados <span class="count">{{ idle.items|length }}</span></h2>
     {% if idle.items %}<p class="t-strong">{{ idle.tied_cents|brl }} empatados</p>{% endif %}
@@ -134,7 +134,7 @@
   <div class="table-wrap">
     <table class="table">
       <thead><tr><th>Produto</th><th class="num">Disponível</th><th class="num">Dinheiro empatado</th>
-        <th>Última venda</th><th>Situação</th></tr></thead>
+        <th>Última venda</th><th>Situação</th><th>O que fazer</th></tr></thead>
       <tbody>
       {% for i in idle.items[:50] %}
         {% set label, tone = idle_labels[i.kind] %}
@@ -144,6 +144,7 @@
           <td class="num">{{ i.tied_cents|brl if i.unit_cost_cents else 'sem custo' }}</td>
           <td>{% if i.last_sale %}{{ i.last_sale|localdate }}{% else %}<span class="muted">nenhuma no histórico</span>{% endif %}</td>
           <td><span class="badge badge-{{ tone }}">{{ label }}</span>{% if i.kind == 'excesso' and i.days_left %} <span class="muted small">dura {{ '%.0f'|format(i.days_left) }} dias</span>{% endif %}</td>
+          <td class="small">{{ i.suggestion }}</td>
         </tr>
       {% endfor %}
       </tbody>

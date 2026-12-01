@@ -30,10 +30,22 @@ class IdleItem:
     last_sale: datetime | None
     days_left: float | None
     kind: str  # parado | excesso
+    has_listing: bool = True  # tem anúncio ativo no Mercado Livre ou na Shopee
 
     @property
     def tied_cents(self) -> int:
         return self.available * self.unit_cost_cents
+
+    @property
+    def suggestion(self) -> str:
+        """O que fazer com o produto (texto curto, para quem decide)."""
+        if self.kind == "excesso":
+            return "Parar de comprar até o estoque baixar; fazer promoção se precisar de caixa."
+        if not self.has_listing:
+            return "Anunciar: está sem anúncio ativo no Mercado Livre e na Shopee."
+        if self.last_sale is None:
+            return "Nunca vendeu no histórico: testar preço menor, montar kit com um produto que vende ou devolver ao fornecedor."
+        return "Fazer promoção ou baixar o preço; não comprar mais até voltar a vender."
 
 
 @dataclass
@@ -72,7 +84,7 @@ def idle_products(db: Session, rows: list[StockRow], *, idle_days: int, excess_d
         else:
             continue
         items.append(IdleItem(row.sku, row.name, row.available, int(costs.get(row.product_id) or 0), last,
-                              row.days_left, kind))
+                              row.days_left, kind, has_listing=bool(row.listings)))
     items.sort(key=lambda i: (-i.tied_cents, i.name))
     complete = history_since is not None and history_since <= limit
     return IdleReport(items, history_since, complete)

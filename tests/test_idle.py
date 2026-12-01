@@ -23,6 +23,12 @@ def test_parados_e_estoque_demais(db):
     assert report.items[0].sku == "LENTO" and report.items[0].tied_cents == 300 * 200  # mais dinheiro primeiro
     assert report.tied_cents == 60000 + 10000 + 2000
     assert report.history_complete  # há venda de 100 dias atrás: histórico cobre os 60 dias
+    tips = {i.sku: i.suggestion for i in report.items}
+    assert tips["LENTO"].startswith("Parar de comprar")
+    assert tips["NUNCA"].startswith("Anunciar")  # sem anúncio ativo
+    from app.agents.stock_watch import idle_alert
+    spec = idle_alert(db, stock_rows(db, window_days=30), {})
+    assert spec.title == "R$ 720,00 empatados em 3 produto(s) parado(s)"
 
 
 def test_avisa_quando_o_historico_ainda_e_curto(logged_client, db):
