@@ -3,7 +3,7 @@
 Comandos:
   init-env     cria o .env a partir do .env.example, com chaves novas
   gen-keys     mostra chaves novas (SECRET_KEY e ENCRYPTION_KEY)
-  create-user  cria um usuário do painel (ou redefine a senha)
+  create-user  redefine a senha (login usuario@loja ou e-mail) ou cria um usuário
   seed-demo    recria os dados de simulação (só com DRY_RUN=true)
 """
 
@@ -40,42 +40,54 @@ def cmd_init_env(_args) -> int:
 
 
 def cmd_create_user(args) -> int:
+    """Redefine a senha de quem já existe (login usuario@loja, nome@criador ou e-mail) ou cria
+    um usuário novo (com e-mail). Serve para quem esqueceu a senha e não tem quem redefina."""
+    import re
+
     from app.core import audit
     from app.core.db import get_sessionmaker
     from app.models.user import User
+    from app.services.login_names import find_user
 
-    email = (args.email or input("E-mail: ")).strip().lower()
-    name = (args.name or input("Nome: ")).strip()
-    if "@" not in email or not name:
-        print("E-mail e nome são obrigatórios.")
-        return 1
-    password = getpass.getpass("Senha (mínimo 10 caracteres): ")
-    if problem := password_problem(password):
-        print(problem)
-        return 1
-    if getpass.getpass("Repita a senha: ") != password:
-        print("As senhas não conferem.")
-        return 1
-
+    login = (args.email or input("Login (ex.: alysson@criador, joao@atacadao ou e-mail): ")).strip().lower()
     with get_sessionmaker()() as db:
-        user = db.scalar(select(User).where(func.lower(User.email) == email))
-        if user:
-            user.password_hash = hash_password(password)
+        user = find_user(db, login)
+        if user is None and not re.match(r"^[^@\s]+@[^@\s]+\.[^@\s]+$", login):
+            print("Login não encontrado. Para criar um usuário novo, informe um e-mail.")
+            return 1
+        if user is not None:
+            print(f"Redefinindo a senha de {user.name}.")
+            name = (args.name or "").strip() or user.name
+        else:
+            name = (args.name or input("Nome: ")).strip()
+            if not name:
+                print("O nome é obrigatório.")
+                return 1
+        password = getpass.getpass("Senha nova (mínimo 10 caracteres): ")
+        if problem := password_problem(password):
+            print(problem)
+            return 1
+        if getpass.getpass("Repita a senha: ") != password:
+            print("As senhas não conferem.")
+            return 1
+        if user is not None:
+            user.password_hash = hash_password(password)  # derruba as sessões abertas
             user.name = name
             user.failed_logins = 0
             user.locked_until = None
+            user.is_active = True
             event = "usuario.senha_redefinida"
         else:
             from app.models.company import DEFAULT_COMPANY_ID
             from app.services.login_names import suggest_username
-            user = User(email=email, name=name, password_hash=hash_password(password),
+            user = User(email=login, name=name, password_hash=hash_password(password),
                         username=suggest_username(db, DEFAULT_COMPANY_ID, name))
             db.add(user)
             event = "usuario.criado"
         db.flush()
         audit.record(db, actor="system", event=event, target_type="user", target_id=user.id)
         db.commit()
-    print("Usuário salvo." if event == "usuario.criado" else "Senha redefinida.")
+    print("Usuário salvo." if event == "usuario.criado" else "Senha redefinida. Já pode entrar com a senha nova.")
     return 0
 
 
@@ -365,7 +377,7 @@ def main(argv: list[str] | None = None) -> int:
     sub.add_parser("init-env").set_defaults(func=cmd_init_env)
     sub.add_parser("gen-keys").set_defaults(func=cmd_gen_keys)
     p_user = sub.add_parser("create-user")
-    p_user.add_argument("--email")
+    p_user.add_argument("--email", help="login (usuario@loja, nome@criador) ou e-mail")
     p_user.add_argument("--name")
     p_user.set_defaults(func=cmd_create_user)
     sub.add_parser("seed-demo").set_defaults(func=cmd_seed_demo)

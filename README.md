@@ -52,8 +52,13 @@ python tarefas.py user
 ```
 
 Pede e-mail, nome e senha (mínimo 10 caracteres, com letras e números). A
-senha não aparece enquanto você digita, é normal. Rode de novo com o mesmo
-e-mail para trocar a senha; isso também desconecta as sessões abertas.
+senha não aparece enquanto você digita, é normal.
+
+**Esqueceu a senha?** Quem administra a equipe cria uma nova em Administração →
+Equipe → Editar → Redefinir senha. Se ninguém consegue entrar (ou é a conta do
+criador), rode `python tarefas.py user` no computador do painel e informe o login
+(`alysson@criador`, `joao@atacadao` ou o e-mail): ele pede a senha nova, destrava a
+conta e desconecta as sessões abertas.
 
 ```bash
 python tarefas.py seed-demo
