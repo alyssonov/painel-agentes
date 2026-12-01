@@ -34,6 +34,24 @@
 
 <div class="report-grid">
   <div class="report-side">
+    <section class="card" id="semanal" aria-labelledby="semanal-title">
+      <div class="integration-head"><h2 id="semanal-title" class="card-title">Resumo da semana (IA)</h2></div>
+      <p class="muted small">Toda segunda, a partir das 8h, um texto curto sobre a semana que passou vai junto para quem recebe os relatórios (segue a chave do Relatório diário).</p>
+      {% if weekly %}{% set n = weekly.numeros %}
+      <p class="t-strong">Semana {{ n.semana }}{% if n.simulacao %} <span class="badge badge-info">simulação</span>{% endif %}</p>
+      <p class="small">Faturamento {{ n.esta_semana.faturamento }} (antes {{ n.semana_anterior.faturamento }}) · lucro real {{ n.esta_semana.lucro_real }} · margem {{ n.esta_semana.margem }} · {{ n.esta_semana.pedidos }} pedido(s)</p>
+      {% if weekly.analise %}{% set a = weekly.analise %}
+      <p class="weekly-text">{{ a.resumo }}</p>
+      {% for title, key in [('Destaques', 'destaques'), ('Atenção', 'atencao'), ('O que fazer esta semana', 'acoes')] %}
+        {% if a[key] %}<p class="small t-strong weekly-sub">{{ title }}</p><ul class="weekly-list">{% for x in a[key] %}<li>{{ x }}</li>{% endfor %}</ul>{% endif %}
+      {% endfor %}
+      {% else %}<p class="muted small">Sem o texto da IA: {{ (weekly.sem_ia or 'IA indisponível').rstrip('.') }}.</p>{% endif %}
+      {% else %}<p class="muted">Ainda não há resumo semanal.</p>{% endif %}
+      {% if can('configurar_loja') %}
+      <form method="post" action="/relatorios/semanal"><input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <button class="btn btn-secondary btn-sm" type="submit">Gerar o da semana passada agora</button></form>
+      {% endif %}
+    </section>
     <section class="card integration">
       <div class="integration-head">
         <h2 class="card-title">Relatório diário</h2>

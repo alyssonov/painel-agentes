@@ -32,7 +32,7 @@ def reports_page(request: Request, db: Session = Depends(get_db), user: User = D
     history = [{
         "r": r, "label": STATUS.get(r.status, (r.status, "info")),
         "when": to_local(r.sent_at or r.updated_at).strftime("%d/%m %H:%M"),
-        "kind": "Teste" if r.kind == "teste" else "Diário",
+        "kind": {"teste": "Teste", "semanal": "Semanal"}.get(r.kind, "Diário"),
     } for r in db.scalars(select(Report).order_by(Report.updated_at.desc()).limit(30))]
     return render(request, "reports.html", {
         "recipients": get_setting(db, "report_recipients") or "",
@@ -41,6 +41,7 @@ def reports_page(request: Request, db: Session = Depends(get_db), user: User = D
         "hour": int(agent_rules(agent)["hora_envio"]) if agent else 19,
         "enabled": bool(agent and agent.enabled),
         "history": history,
+        "weekly": _weekly_latest(db),
         "export_kinds": exports.KINDS, "export_periods": exports.PERIODS,
         "export_default": exports.parse_period("mes"),
     }, db=db)
@@ -97,6 +98,23 @@ def save_recipients(request: Request, recipients: str = Form(""), db: Session = 
     db.commit()
     flash(request, f"Destinatários salvos ({len(emails)}).")
     return RedirectResponse("/relatorios", status_code=303)
+
+
+def _weekly_latest(db: Session):
+    from app.reports.weekly import latest
+    report = latest(db)
+    return report.content | {"status": report.status} if report and report.content else None
+
+
+@router.post("/semanal", dependencies=[Depends(verify_csrf)])
+def weekly_now(request: Request, db: Session = Depends(get_db), user: User = Depends(current_user)):
+    """Gera agora o resumo da semana passada (mostra aqui; o e-mail sai sozinho na segunda)."""
+    from app.reports.weekly import make_weekly
+    report = make_weekly(db, local_today(), triggered_by=f"user:{user.id}", send=False)
+    note = (report.content or {}).get("sem_ia")
+    flash(request, "Resumo da semana gerado." + (f" Sem o texto da IA: {note}" if note else ""),
+          "erro" if note else "ok")
+    return RedirectResponse("/relatorios#semanal", status_code=303)
 
 
 @router.post("/enviar-agora", dependencies=[Depends(verify_csrf)])

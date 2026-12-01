@@ -147,6 +147,17 @@ def job_daily_report() -> None:
         logger.info("Relatório diário: %s — %s", run.status, run.summary)
 
 
+def job_weekly_report() -> None:
+    """Resumo semanal com IA (segunda a partir das 8h; confere a cada 30 min)."""
+    try:
+        from app.reports.weekly import run_weekly_report
+        report = run_weekly_report(get_sessionmaker())
+        if report is not None:
+            logger.info("Resumo semanal: %s", report.status)
+    except Exception:  # noqa: BLE001 - o agendador não pode parar
+        logger.exception("Erro no resumo semanal")
+
+
 def main() -> None:
     settings = get_settings()
     settings.check_ready()
@@ -173,6 +184,7 @@ def main() -> None:
     scheduler.add_job(job_margin, "interval", minutes=60, id="margin", max_instances=1, coalesce=True)
     scheduler.add_job(job_daily_report, "interval", minutes=10, id="daily_report", max_instances=1, coalesce=True)
     scheduler.add_job(job_automations, "interval", minutes=1, id="automations", max_instances=1, coalesce=True)
+    scheduler.add_job(job_weekly_report, "interval", minutes=30, id="weekly_report", max_instances=1, coalesce=True)
     logger.info("Worker iniciado (DRY_RUN=%s). Ctrl+C para parar.", settings.dry_run)
     try:
         job_sync_olist()
