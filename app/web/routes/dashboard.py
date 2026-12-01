@@ -96,6 +96,15 @@ def _tv_context(db: Session) -> dict:
     }
 
 
+@router.get("/calendario")
+def calendar_page(request: Request, db: Session = Depends(get_db), _user: User = Depends(current_user)):
+    """Datas fortes de venda dos próximos meses, com o que vendeu na mesma época do ano passado."""
+    from app.core.timeutil import local_today
+    from app.services.sales_calendar import LEAD_DAYS, upcoming
+
+    return render(request, "calendar.html", {"dates": upcoming(db, local_today()), "lead": LEAD_DAYS}, db=db)
+
+
 @router.get("/tv")
 def tv_page(request: Request, db: Session = Depends(get_db), _user: User = Depends(current_user)):
     """Modo TV do galpão: tela cheia com os envios de hoje; atualiza sozinha a cada minuto."""

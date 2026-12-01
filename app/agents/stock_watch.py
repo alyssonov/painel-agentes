@@ -54,6 +54,25 @@ def build_alerts(rows, max_alerts: int = MAX_ALERTS) -> tuple[list[AlertSpec], i
     return specs, len(urgent) + len(low), len(divergent)
 
 
+CALENDAR_SOURCE = "calendario"
+
+
+def calendar_alerts(db: Session) -> list[AlertSpec]:
+    """Aviso das datas fortes que chegam nas próximas semanas (com o que pode faltar)."""
+    from app.core.timeutil import local_today
+    from app.services.sales_calendar import LEAD_DAYS, upcoming
+
+    specs = []
+    for d in upcoming(db, local_today(), days=LEAD_DAYS):
+        short = [i for i in d.last_year if i.short]
+        when = "hoje" if d.days_until == 0 else ("amanhã" if d.days_until == 1 else f"em {d.days_until} dias")
+        detail = (f"{len(short)} produto(s) que venderam bem na mesma época do ano passado podem faltar. "
+                  if short else "") + "Veja em Inteligência → Datas fortes."
+        specs.append(AlertSpec(f"data:{d.day.isoformat()}", AlertSeverity.WARNING if short else AlertSeverity.INFO,
+                               f"{d.name} {when} ({d.day:%d/%m})", detail, "pagina"))
+    return specs
+
+
 def idle_alert(db: Session, rows, rules: dict) -> AlertSpec | None:
     """Um aviso só, com o total de dinheiro empatado em produtos parados (lista em Estoque e preços)."""
     from app.core.money import format_brl
@@ -83,6 +102,7 @@ def run_stock_watch(session_factory: sessionmaker[Session]):
             if idle_spec:
                 specs.append(idle_spec)
             sync_alerts(db, SLUG, specs)
+            sync_alerts(db, CALENDAR_SOURCE, calendar_alerts(db))
             db.commit()
             parts = [f"{low} produto(s) com estoque baixo ou esgotado" if low else "Estoque em dia"]
             if divergent:

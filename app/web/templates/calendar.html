@@ -1,0 +1,34 @@
+{% extends "app_layout.html" %}
+{% block title %}Datas fortes{% endblock %}
+{% block page_title %}Datas fortes de venda{% endblock %}
+{% block page_subtitle %}<p class="muted">As datas que mais vendem nos próximos meses e o que saiu na mesma época do ano passado (2 semanas antes até 3 dias depois). O aviso aparece em "O que pede atenção hoje" {{ lead }} dias antes, para dar tempo de comprar.</p>{% endblock %}
+{% block content %}
+{% for d in dates %}
+<section class="card cal-card{% if d.soon %} is-soon{% endif %}" aria-labelledby="cal-{{ loop.index }}">
+  <div class="card-head">
+    <h2 id="cal-{{ loop.index }}" class="card-title">{{ d.name }} <span class="muted small">· {{ d.day.strftime('%d/%m/%Y') }}</span></h2>
+    <span class="badge {{ 'badge-atencao' if d.soon else 'badge-info' }}">{% if d.days_until == 0 %}Hoje{% elif d.days_until == 1 %}Amanhã{% else %}Faltam {{ d.days_until }} dias{% endif %}</span>
+  </div>
+  <p class="muted small">{{ d.why }}</p>
+  {% if d.last_year %}
+  <div class="table-wrap">
+    <table class="table">
+      <thead><tr><th>Mais vendidos na mesma época do ano passado</th><th class="num">Vendidos</th><th class="num">Estoque hoje</th><th>Situação</th></tr></thead>
+      <tbody>
+      {% for i in d.last_year %}
+        <tr><td><span class="t-strong">{{ i.name }}</span><br><span class="muted small">{{ i.sku }}</span></td>
+          <td class="num">{{ i.sold }}</td>
+          <td class="num">{{ i.stock if i.stock is not none else '—' }}</td>
+          <td>{% if i.stock is none %}<span class="muted small">sem leitura</span>{% elif i.short %}<span class="badge badge-atencao">Pode faltar</span>{% else %}<span class="badge badge-ok">Cobre</span>{% endif %}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <p class="muted">Sem vendas no histórico na mesma época do ano passado{% if not d.history %} (o painel guarda as vendas desde que foi conectado){% endif %}.</p>
+  {% endif %}
+</section>
+{% else %}
+<section class="card"><p class="muted">Nenhuma data forte nos próximos meses.</p></section>
+{% endfor %}
+{% endblock %}

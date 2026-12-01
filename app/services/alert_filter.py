@@ -18,6 +18,7 @@ from app.services.store_settings import get_setting, set_setting
 CATEGORIES: dict[str, tuple[str, tuple[str, ...]]] = {
     "envios": ("Envios", ("despacho",)),
     "estoque": ("Estoque", ("estoque",)),
+    "datas": ("Datas fortes de venda", ("calendario",)),
     "lucro": ("Lucro, preços e custos", ("margem", "precos", "onix")),
     "atendimento": ("Perguntas e pós-venda", ("perguntas", "perguntas_espera", "posvenda", "avaliacoes")),
     "reputacao": ("Reputação", ("reputacao",)),

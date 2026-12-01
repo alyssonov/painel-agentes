@@ -42,7 +42,8 @@ MAX_TOKENS = 8000
 
 # Descrição de cada tela, para o assistente explicar e mostrar o caminho.
 PAGE_GUIDE = {
-    "/": "Visão geral: vendas de hoje e do mês, o que pede atenção, gráfico de 30 dias, envios de hoje, agentes.",
+    "/": "Visão geral: vendas de hoje e do mês, meta do mês com previsão, o que pede atenção (com filtro por tipo), "
+         "gráfico de 30 dias, envios de hoje, agentes. Sino no topo: avisos com som.",
     "/pedidos": "Pedidos: todos os pedidos com a situação do envio, busca, filtros, planilha e lista de separação "
                 "(/pedidos/separacao) para imprimir.",
     "/produtos": "Produtos: marca, estoque, compatibilidade com motos, fornecedor, local, estoque mínimo, custo do "
@@ -76,7 +77,13 @@ PAGE_GUIDE = {
                    "e-mail de teste.",
     "/relatorios": "Relatórios: relatórios para baixar (vendas do período, lucro por produto, resumo por dia) em "
                    "planilha do Excel ou para imprimir/salvar PDF; e o resumo diário por e-mail.",
-    "/equipe": "Equipe: pessoas, papéis e permissões.",
+    "/calendario": "Datas fortes (Inteligência): Black Friday, Natal, Dia dos Pais, 11.11 etc., com o que vendeu na "
+                   "mesma época do ano passado e se o estoque de hoje cobre.",
+    "/tv": "Modo TV do galpão: envios de hoje em tela cheia (link 'Abrir no modo TV' no quadro da Visão geral).",
+    "/equipe/produtividade": "Produtividade da equipe (Equipe → Ver a produtividade): respostas, aprovações, "
+                             "etiquetas e tarefas de cada pessoa.",
+    "/busca": "Busca única: caixa no topo de todas as telas (atalho Ctrl+K) para telas, produtos, anúncios e pedidos.",
+    "/equipe": "Equipe: pessoas, papéis e permissões; nome e @ da loja (Loja e login).",
     "/historico": "Histórico: quem fez o quê e quando (antes → depois).",
     "/integracoes": "Contas conectadas: Olist, Mercado Livre, Shopee (pedidos, prazos e taxas), Onix (custos da "
                     "loja física, lido das 8h às 18h), botões Conectar/Atualizar e alíquota de impostos.",

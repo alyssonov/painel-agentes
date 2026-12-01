@@ -120,7 +120,10 @@ details > summary { cursor: pointer; }
 .topbar { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; }
 .page-title { font-size: 24px; font-weight: 700; letter-spacing: -.01em; color: var(--ink); }
 .topbar .muted { margin-top: 2px; }
-.topbar-user { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.topbar-user { display: flex; align-items: center; gap: 6px; flex: none; }
+.topbar > div:first-child { min-width: 0; }
+@media (max-width: 1200px) { .topbar { flex-wrap: wrap; } .topbar-user { flex-wrap: wrap; flex: 1 1 100%; } .gs-results { left: 0; right: auto; } }
+.topbar > div:first-child { flex: 1 1 320px; }
 .topbar-user form { margin: 0; }
 .icon-btn { display: grid; place-items: center; width: 36px; height: 36px; border-radius: var(--radius-sm); border: 1px solid var(--line);
   background: var(--card); color: var(--ink-2); cursor: pointer; }
@@ -835,7 +838,7 @@ form > .card { margin-bottom: 16px; }
 
 /* Busca única do topo (Ctrl+K). */
 .gs { position: relative; margin: 0; }
-.gs-box { display: flex; align-items: center; gap: 8px; height: 34px; padding: 0 10px; width: 240px; border-radius: var(--radius-sm);
+.gs-box { display: flex; align-items: center; gap: 8px; height: 34px; padding: 0 10px; width: 200px; border-radius: var(--radius-sm);
   border: 1px solid var(--line); background: var(--field); color: var(--muted); }
 .gs-box:focus-within { border-color: var(--accent); box-shadow: var(--focus); }
 .gs-box .icon { width: 15px; height: 15px; flex: none; }
