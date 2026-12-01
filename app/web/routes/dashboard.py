@@ -32,6 +32,7 @@ def overview(request: Request, db: Session = Depends(get_db), user: User = Depen
     return render(request, "overview.html", {
         "ov": ov,
         "goal": goal_view(get_goal(db), month.current.revenue, local_today(), utcnow()),
+        "my_tasks": _my_tasks(db, user),
         "attention": alert_filter.apply(ov.alerts, alert_filter.hidden_for(db, user.id)),
         "month": month,
         "revenue_chart": bar_chart(points, "revenue", height=220),
@@ -74,6 +75,18 @@ async def save_alert_filter(request: Request, db: Session = Depends(get_db), use
     alert_filter.save_hidden(db, user.id, [str(v) for v in shown])
     db.commit()
     return RedirectResponse("/#atencao", status_code=303)
+
+
+def _my_tasks(db: Session, user: User) -> dict | None:
+    """Tarefas de hoje da pessoa (e as de qualquer um): quantas faltam, para o lembrete da Visão geral."""
+    from app.core.timeutil import local_today
+    from app.services.tasks import for_user, today_tasks
+
+    items = for_user(today_tasks(db, local_today()), user.id)
+    if not items:
+        return None
+    pending = [i for i in items if not i.done]
+    return {"total": len(items), "pending": len(pending), "next": pending[0].task if pending else None}
 
 
 def _tv_context(db: Session) -> dict:

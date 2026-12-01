@@ -30,6 +30,7 @@ from app.models.review import ClaimReason, ItemRating, ProductInsight, ProductRe
 from app.models.settings import StoreSetting
 from app.models.shipment import Shipment
 from app.models.sync import SyncRun
+from app.models.task import Task, TaskDone
 from app.models.user import User
 
 __all__ = [
@@ -78,6 +79,8 @@ __all__ = [
     "StoreSetting",
     "Supplier",
     "SyncRun",
+    "Task",
+    "TaskDone",
     "User",
 ]
 

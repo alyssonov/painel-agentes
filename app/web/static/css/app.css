@@ -927,3 +927,25 @@ form > .card { margin-bottom: 16px; }
 .pk-learn-options { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
 .pk-done { margin-top: 12px; font-size: 20px; font-weight: 800; color: var(--ok); }
 .pk-note { margin-bottom: 8px; color: var(--warn); font-weight: 700; }
+
+/* Tarefas do dia (/tarefas). */
+.task-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.task { display: flex; gap: 14px; align-items: center; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--radius-sm);
+  background: var(--card-2); }
+.task form { margin: 0; }
+.task-check { width: 30px; height: 30px; border-radius: 8px; border: 2px solid var(--muted); background: transparent; color: var(--on-accent);
+  font-weight: 800; cursor: pointer; display: grid; place-items: center; }
+.task-check:hover { border-color: var(--accent); }
+.task.is-done .task-check { background: var(--ok-bar); border-color: var(--ok-bar); }
+.task.is-done .task-title { text-decoration: line-through; color: var(--muted); }
+.task-title { font-weight: 600; color: var(--ink); }
+.task-meta { font-size: 13px; color: var(--muted); }
+.task-all-title { margin-top: 18px; }
+.task-all { list-style: none; padding: 0; margin: 8px 0 0; display: grid; gap: 6px; }
+.task-all li { display: flex; justify-content: space-between; align-items: center; gap: 10px; border-bottom: 1px solid var(--line); padding: 6px 0; }
+.task-all form { margin: 0; }
+.task-reminder { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; padding: 10px 16px; border-radius: var(--radius-lg);
+  border: 1px solid var(--line); border-left: 4px solid var(--warn-bar); background: var(--card); color: var(--ink-2); text-decoration: none; }
+.task-reminder.is-done { border-left-color: var(--ok-bar); }
+.task-reminder .icon { color: var(--accent); flex: none; }
+.task-reminder span:nth-child(2) { flex: 1; }

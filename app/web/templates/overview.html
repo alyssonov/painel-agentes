@@ -49,6 +49,14 @@
   </article>
 </section>
 
+{% if my_tasks %}
+<a class="task-reminder{% if not my_tasks.pending %} is-done{% endif %}" href="/tarefas">
+  <svg class="icon" aria-hidden="true"><use href="#i-check"/></svg>
+  {% if my_tasks.pending %}<span><strong>Suas tarefas de hoje:</strong> faltam {{ my_tasks.pending }} de {{ my_tasks.total }}{% if my_tasks.next %} — próxima: {{ my_tasks.next.title }}{% if my_tasks.next.due_time %} (até {{ my_tasks.next.due_time }}){% endif %}{% endif %}</span>
+  {% else %}<span><strong>Tarefas de hoje:</strong> todas feitas ✓</span>{% endif %}
+  <span class="link small">Abrir →</span>
+</a>
+{% endif %}
 <section class="attention" id="atencao" aria-labelledby="attention-title">
   <div class="attention-head">
     <h2 id="attention-title" class="attention-title"><svg class="icon"><use href="#i-alert"/></svg> O que pede atenção hoje</h2>

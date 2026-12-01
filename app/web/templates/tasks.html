@@ -1,0 +1,67 @@
+{% extends "app_layout.html" %}
+{% block title %}Tarefas{% endblock %}
+{% block page_title %}Tarefas de hoje{% endblock %}
+{% block page_subtitle %}<p class="muted">{{ today.strftime('%d/%m/%Y') }} · {{ done_count }} de {{ items|length }} feita(s){% if not todas %} — as suas e as que qualquer pessoa pode fazer{% endif %}.</p>{% endblock %}
+{% block content %}
+{% if manage %}
+<div class="toolbar">
+  <div class="segmented segmented-light" role="group" aria-label="Quais tarefas">
+    <a class="seg{% if not todas %} is-active{% endif %}" href="/tarefas">As minhas</a>
+    <a class="seg{% if todas %} is-active{% endif %}" href="/tarefas?todas=1">Toda a equipe</a>
+  </div>
+</div>
+{% endif %}
+<section class="card">
+  {% if items %}
+  <ul class="task-list">
+    {% for i in items %}
+    <li class="task{% if i.done %} is-done{% elif i.task.due_time %} has-time{% endif %}">
+      <form method="post" action="/tarefas/{{ i.task.id }}/feita">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <input type="hidden" name="todas" value="{{ 1 if todas else 0 }}">
+        <button class="task-check" type="submit" aria-pressed="{{ 'true' if i.done else 'false' }}"
+                aria-label="{{ 'Desmarcar' if i.done else 'Marcar como feita' }}: {{ i.task.title }}">{% if i.done %}✓{% endif %}</button>
+      </form>
+      <div class="task-body">
+        <p class="task-title">{{ i.task.title }}</p>
+        <p class="task-meta">{% if i.task.due_time %}até {{ i.task.due_time }} · {% endif %}{{ i.assignee or 'qualquer pessoa' }}
+          {% if i.done %} · <span class="text-ok">feita por {{ i.done_by or '—' }} às {{ i.done.done_at|localtime }}</span>{% endif %}</p>
+      </div>
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p class="muted">Nenhuma tarefa para hoje.{% if manage %} Crie as tarefas da equipe logo abaixo.{% endif %}</p>
+  {% endif %}
+</section>
+
+{% if manage %}
+<section class="card" aria-labelledby="nova-title">
+  <h2 id="nova-title" class="card-title">Nova tarefa</h2>
+  <form method="post" action="/tarefas/nova" class="team-form">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <div class="team-fields">
+      <label class="field"><span>Tarefa</span><input type="text" name="title" maxlength="160" required placeholder="ex.: Imprimir as etiquetas do dia"></label>
+      <label class="field"><span>Quem faz</span>
+        <select name="assignee"><option value="">Qualquer pessoa</option>
+          {% for p in people %}<option value="{{ p.id }}">{{ p.name }}</option>{% endfor %}</select></label>
+      <label class="field"><span>Quando</span>
+        <select name="repeat">{% for k, label in repeats.items() %}<option value="{{ k }}"{% if k == 'dias_uteis' %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+      <label class="field"><span>Até que horas (opcional)</span><input type="text" name="due_time" placeholder="10:00" maxlength="5" inputmode="numeric"></label>
+      <label class="field"><span>Dia (se for só uma vez)</span><input type="date" name="on_date" value="{{ today.isoformat() }}"></label>
+    </div>
+    <div class="actions"><button class="btn btn-primary" type="submit">Criar tarefa</button></div>
+  </form>
+  {% if all_tasks %}
+  <h3 class="card-title task-all-title">Tarefas cadastradas</h3>
+  <ul class="task-all">
+    {% for t in all_tasks %}
+    <li><span><strong>{{ t.title }}</strong> <span class="muted small">· {{ repeats.get(t.repeat, t.repeat) }}{% if t.repeat == 'uma_vez' and t.on_date %} ({{ t.on_date.strftime('%d/%m') }}){% endif %}{% if t.due_time %} · até {{ t.due_time }}{% endif %} · {{ names.get(t.assignee_id) or 'qualquer pessoa' }}</span></span>
+      <form method="post" action="/tarefas/{{ t.id }}/remover"><input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <button class="btn btn-ghost btn-sm" type="submit">Remover</button></form></li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+</section>
+{% endif %}
+{% endblock %}

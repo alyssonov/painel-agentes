@@ -81,6 +81,8 @@ PAGE_GUIDE = {
                         "para montar kits.",
     "/envios/conferir": "Conferir embalagem (Pedidos → Conferir embalagem): bipa a etiqueta e os produtos com o "
                         "leitor de código de barras; avisa com som se faltar item ou vier produto errado.",
+    "/tarefas": "Tarefas (Operação): tarefas do dia de cada pessoa (ex.: imprimir etiquetas até 10h); cada um marca "
+                "o que fez; quem gerencia a equipe cria e vê todas.",
     "/calendario": "Datas fortes (Inteligência): Black Friday, Natal, Dia dos Pais, 11.11 etc., com o que vendeu na "
                    "mesma época do ano passado e se o estoque de hoje cobre.",
     "/tv": "Modo TV do galpão: envios de hoje em tela cheia (link 'Abrir no modo TV' no quadro da Visão geral).",

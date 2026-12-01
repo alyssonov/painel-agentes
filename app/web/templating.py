@@ -24,6 +24,7 @@ templates.env.globals["asset_v"] = str(int(time.time()))
 templates.env.filters["pct"] = format_pct
 # Data (UTC no banco) → dia no fuso da loja, ex.: 03/11/2026
 templates.env.filters["localdate"] = lambda dt: to_local(dt).strftime("%d/%m/%Y") if dt else ""
+templates.env.filters["localtime"] = lambda dt: to_local(dt).strftime("%H:%M") if dt else ""
 
 
 def reputation_tone(label: str | None) -> str:
@@ -56,7 +57,7 @@ NAV_GROUPS = [
     (None, [("/", "Visão geral", "home")]),
     ("Operação", [("/pedidos", "Pedidos", "cart"), ("/produtos", "Produtos", "box"),
                   ("/anuncios", "Anúncios", "tag"), ("/estoque-precos", "Estoque", "layers"),
-                  ("/compras", "Compras", "clipboard"),
+                  ("/compras", "Compras", "clipboard"), ("/tarefas", "Tarefas", "check"),
                   ("/precificacao", "Precificação", "calc")]),
     ("Atendimento", [("/perguntas", "Perguntas", "chat"), ("/pos-venda", "Pós-venda", "truck"),
                      ("/reputacao", "Reputação", "star")]),
