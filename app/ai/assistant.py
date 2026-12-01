@@ -77,6 +77,8 @@ PAGE_GUIDE = {
                    "e-mail de teste.",
     "/relatorios": "Relatórios: relatórios para baixar (vendas do período, lucro por produto, resumo por dia) em "
                    "planilha do Excel ou para imprimir/salvar PDF; e o resumo diário por e-mail.",
+    "/produtos/juntos": "Produtos que vendem juntos (Produtos → link no topo): pares comprados no mesmo pedido, "
+                        "para montar kits.",
     "/calendario": "Datas fortes (Inteligência): Black Friday, Natal, Dia dos Pais, 11.11 etc., com o que vendeu na "
                    "mesma época do ano passado e se o estoque de hoje cobre.",
     "/tv": "Modo TV do galpão: envios de hoje em tela cheia (link 'Abrir no modo TV' no quadro da Visão geral).",

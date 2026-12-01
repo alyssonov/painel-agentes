@@ -43,6 +43,16 @@ def _csv(content: str, name: str) -> Response:
                     headers={"Content-Disposition": f'attachment; filename="{name}"'})
 
 
+@router.get("/juntos")
+def bundles_page(request: Request, db: Session = Depends(get_db), user: User = Depends(current_user)):
+    """Produtos que vendem juntos (sugestão de kits)."""
+    from app.agents.config import has_real_data
+    from app.services.bundles import DAYS, MIN_TIMES, pairs
+
+    return render(request, "bundles.html", {"pairs": pairs(db, demo=not has_real_data(db), min_times=MIN_TIMES),
+                                            "days": DAYS, "min_times": MIN_TIMES}, db=db)
+
+
 @router.get("")
 def products_page(request: Request, busca: str = "", filtro: str = "", marca: str = "", pagina: int = 1,
                   db: Session = Depends(get_db), user: User = Depends(current_user)):
