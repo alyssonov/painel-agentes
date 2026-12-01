@@ -90,8 +90,11 @@ def month_summary(db: Session) -> MonthSummary:
     prev_start, _ = local_day_bounds_utc(prev_first)
     prev_end = min(prev_start + elapsed, start)  # mesmo pedaço do mês passado (sem passar do fim dele)
 
+    # O mês atual vai até o FIM de hoje (igual ao "Faturamento hoje"): um pedido com horário um
+    # pouco à frente do relógio deste computador não pode ficar de fora do mês.
+    _, today_end = local_day_bounds_utc(today)
     per_channel: dict[str, Totals] = {}
-    current = _totals(db, start, now, tax_rate, per_channel)
+    current = _totals(db, start, today_end, tax_rate, per_channel)
     previous = _totals(db, prev_start, prev_end, tax_rate)
     channels = []
     for key, totals in sorted(per_channel.items(), key=lambda kv: -kv[1].revenue):

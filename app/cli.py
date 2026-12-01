@@ -111,6 +111,8 @@ def cmd_diag_envios(_args) -> int:
 
     from sqlalchemy import select
 
+    from datetime import timedelta
+
     from app.core.db import get_sessionmaker, utcnow
     from app.core.timeutil import local_day_bounds_utc, local_today, to_local
     from app.integrations.errors import IntegrationError
@@ -125,6 +127,11 @@ def cmd_diag_envios(_args) -> int:
 
     sm = get_sessionmaker()
     with sm() as db:
+        # Pedidos com horário à frente do relógio (sinal de fuso errado na leitura do Olist).
+        ahead = list(db.scalars(select(Order.ordered_at).where(Order.ordered_at > utcnow() + timedelta(minutes=5),
+                                                              Order.is_demo.is_(False))))
+        print(f"== Pedidos com horário no futuro: {len(ahead)}"
+              + (f" (até {max(ahead) - utcnow()} à frente) ==" if ahead else " =="))
         if get_ml_account(db) is None:
             print("Mercado Livre não está conectado.")
             return 1

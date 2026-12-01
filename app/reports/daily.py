@@ -46,13 +46,15 @@ def build_daily(db: Session, day: date, *, now: datetime | None = None) -> dict:
     demo = not has_real_data(db)
     now = now or utcnow()
     start, end = local_day_bounds_utc(day)
-    end = min(end, now) if day == local_today() else end
+    # Vendas: o dia inteiro (igual ao "Faturamento hoje"). O corte no horário de agora só vale para
+    # comparar com ontem de forma justa.
+    cut = min(end, now) if day == local_today() else end
     tax = float(get_setting(db, "tax_rate_pct") or 0)
     report = margin_report(db, start, end, tax, demo=demo)
 
     # Comparação justa: ontem até o mesmo horário.
     y_start = start - timedelta(days=1)
-    y_end = y_start + (end - start)
+    y_end = y_start + (cut - start)
     yesterday = db.scalar(select(func.coalesce(func.sum(Order.items_total_cents), 0)).where(
         Order.ordered_at >= y_start, Order.ordered_at < y_end, Order.is_demo.is_(demo),
         Order.kanban_status != KanbanStatus.CANCELLED)) or 0
