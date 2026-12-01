@@ -97,6 +97,7 @@ ROUTE_RULES: list[tuple[str, str, str | None]] = [
     ("POST", r"^/logout$", None),
     ("*", r"^/equipe(/|$)", TEAM),
     ("POST", r"^/meta$", STORE),
+    ("POST", r"^/envios/conferir/codigo$", PRODUCTS),
     ("*", r"^/assistente(/|$)", ASSISTANT),
     ("*", r"^/automacoes(/|$)", AGENTS),
     ("*", r"^/historico(/|$)", AUDIT),

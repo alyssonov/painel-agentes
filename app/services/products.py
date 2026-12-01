@@ -205,7 +205,7 @@ def snapshot(extra: ProductExtra) -> dict[str, Any]:
             "custo_onix": format_brl(extra.onix_cost_cents) if extra.onix_cost_cents is not None else None,
             "estoque_minimo": extra.min_stock, "prazo_dias": extra.lead_time_days, "localizacao": extra.location,
             "compatibilidade": format_compatibility(extra.compatibility).replace("\n", "; ") or None,
-            "observacoes": extra.notes}
+            "observacoes": extra.notes, "codigos_de_barras": ", ".join(extra.barcodes or []) or None}
 
 
 def set_cost(extra: ProductExtra, cents: int | None, *, manual: bool = False) -> None:

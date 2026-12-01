@@ -1,0 +1,30 @@
+{% extends "app_layout.html" %}
+{% block title %}Conferir embalagem{% endblock %}
+{% block page_title %}Conferir embalagem{% endblock %}
+{% block page_subtitle %}<p class="muted">Bipe a etiqueta (ou digite o nº do pedido) e depois cada produto. O painel avisa com som se faltar item ou vier o produto errado. Nada muda no pedido nem nos marketplaces. <a class="link-light" href="/pedidos">← Voltar para Pedidos</a></p>{% endblock %}
+{% block head_extra %}<script src="/static/js/conferencia.js?v={{ asset_v }}" defer></script>{% endblock %}
+{% block content %}
+<div class="pk" data-conferencia data-pode-ensinar="{{ '1' if can_learn else '0' }}">
+  <section class="card pk-scan">
+    <label class="pk-label" for="pk-input" data-pk-instrucao>1. Bipe a etiqueta do pedido</label>
+    <input id="pk-input" class="pk-input" type="text" autocomplete="off" autocapitalize="none" spellcheck="false"
+           placeholder="bipe aqui (ou digite e aperte Enter)" autofocus data-pk-input>
+    <p class="pk-msg" data-pk-msg role="status" aria-live="assertive"></p>
+  </section>
+
+  <section class="card pk-order" data-pk-pedido hidden>
+    <div class="card-head">
+      <h2 class="card-title" data-pk-titulo></h2>
+      <button type="button" class="btn btn-ghost btn-sm" data-pk-novo>Outro pedido</button>
+    </div>
+    <p class="pk-note" data-pk-ja hidden></p>
+    <ul class="pk-lines" data-pk-linhas></ul>
+    <div class="pk-learn" data-pk-ensinar hidden>
+      <p><strong>Código <span data-pk-codigo></span> ainda não é conhecido.</strong> Qual destes produtos é?</p>
+      <div class="pk-learn-options" data-pk-opcoes></div>
+      <p class="muted small" data-pk-sem-permissao hidden>Peça a quem pode editar produtos para ensinar este código. Enquanto isso, bipe o SKU (ou digite).</p>
+    </div>
+    <p class="pk-done" data-pk-pronto hidden>✓ Pedido conferido. Pode fechar a caixa.</p>
+  </section>
+</div>
+{% endblock %}

@@ -906,3 +906,24 @@ form > .card { margin-bottom: 16px; }
 .toast-venda { border-left-color: var(--ok-bar); }
 .toast-pergunta { border-left-color: var(--warn-bar); }
 .toast-urgente { border-left-color: var(--danger-bar); }
+
+/* Conferência de embalagem (/envios/conferir). */
+.pk { display: grid; gap: 14px; max-width: 900px; }
+.pk-label { display: block; font-size: 18px; font-weight: 700; color: var(--ink); margin-bottom: 8px; }
+.pk-input { width: 100%; font-size: 22px !important; padding: 14px 16px !important; background: var(--field) !important; color: var(--ink); }
+.pk-msg { min-height: 28px; margin-top: 10px; font-size: 18px; font-weight: 700; color: var(--ink-2); }
+.pk-msg.is-ok { color: var(--ok); }
+.pk-msg.is-erro { color: var(--danger); }
+.pk-msg.is-info { color: var(--info); }
+.pk-lines { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.pk-line { display: grid; grid-template-columns: 1fr auto auto; gap: 14px; align-items: center; padding: 12px 14px;
+  border: 1px solid var(--line); border-left: 5px solid var(--warn-bar); border-radius: var(--radius-sm); background: var(--card-2); }
+.pk-line.is-ok { border-left-color: var(--ok-bar); }
+.pk-line.is-over { border-left-color: var(--danger-bar); }
+.pk-name { font-size: 17px; font-weight: 600; color: var(--ink); min-width: 0; }
+.pk-sku { font-size: 13px; color: var(--muted); }
+.pk-count { font-size: 22px; font-weight: 800; font-variant-numeric: tabular-nums; color: var(--ink); }
+.pk-learn { margin-top: 12px; padding: 12px 14px; border-radius: var(--radius-sm); background: var(--warn-soft); color: var(--ink); }
+.pk-learn-options { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.pk-done { margin-top: 12px; font-size: 20px; font-weight: 800; color: var(--ok); }
+.pk-note { margin-bottom: 8px; color: var(--warn); font-weight: 700; }

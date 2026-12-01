@@ -43,5 +43,7 @@ class ProductExtra(CompanyScoped, TimestampMixin, Base):
     # Compatibilidade com motos: [{"marca": "Honda", "modelo": "CG 160", "de": 2016, "ate": 2024}, ...]
     compatibility: Mapped[list[dict[str, Any]]] = mapped_column(JSON, default=list)
     notes: Mapped[str | None] = mapped_column(Text, nullable=True)
+    # Códigos de barras do produto (EAN da embalagem etc.), aprendidos na conferência de embalagem.
+    barcodes: Mapped[list[str] | None] = mapped_column(JSON, nullable=True)
 
     product: Mapped[Product] = relationship()

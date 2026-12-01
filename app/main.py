@@ -39,6 +39,7 @@ from app.web.routes import (
     labels,
     listings,
     orders,
+    packing,
     postsale,
     pricing,
     products,
@@ -116,6 +117,7 @@ def create_app() -> FastAPI:
     app.include_router(team.router)
     app.include_router(history.router)
     app.include_router(search.router)
+    app.include_router(packing.router)
 
     @app.get("/favicon.ico", include_in_schema=False)
     def favicon():
