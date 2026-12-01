@@ -3,7 +3,7 @@
 from sqlalchemy import select
 
 from app.models import AuditLog, User
-from tests.conftest import csrf_from, login
+from tests.conftest import TEST_PASSWORD, csrf_from, login
 
 
 def test_pagina_protegida_redireciona_para_login(client):
@@ -76,3 +76,20 @@ def test_cabecalhos_de_seguranca(client):
 
 def test_saude(client):
     assert client.get("/saude").json() == {"status": "ok"}
+
+
+def test_login_com_token_vencido_volta_a_tela_pronta(client, user):
+    """Tela de entrada aberta havia muito tempo: o "Entrar" não quebra, a tela volta com token novo."""
+    r = client.post("/login", data={"csrf_token": "velho", "login": user.email, "password": TEST_PASSWORD})
+    assert r.status_code == 403 and "Tente de novo" in r.text and 'name="csrf_token"' in r.text
+    assert client.get("/login").headers["cache-control"] == "no-store"
+    r = client.post("/login", data={"csrf_token": csrf_from(r.text), "login": user.email, "password": TEST_PASSWORD},
+                    follow_redirects=False)
+    assert r.status_code == 303 and r.headers["location"] == "/"
+
+
+def test_formulario_vencido_mostra_pagina_simples(logged_client):
+    r = logged_client.post("/tema", data={}, headers={"referer": "http://testserver/margem?periodo=30"})
+    assert r.status_code == 403 and 'href="/margem?periodo=30"' in r.text
+    r = logged_client.post("/tema", data={}, headers={"referer": "http://testserver//fora.com/x"})
+    assert 'href="/"' in r.text

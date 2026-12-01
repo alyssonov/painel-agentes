@@ -84,6 +84,25 @@ def permission_denied_handler(request: Request, exc: PermissionDenied) -> Respon
                   status_code=403)
 
 
-def csrf_failed_handler(_request: Request, _exc: CsrfFailed) -> Response:
-    return Response("Sessão expirada ou formulário inválido. Recarregue a página e tente de novo.",
-                    status_code=403, media_type="text/plain; charset=utf-8")
+def csrf_failed_handler(request: Request, _exc: CsrfFailed) -> Response:
+    """Formulário com token vencido (página aberta havia muito tempo, painel reiniciado, aba
+    restaurada pelo navegador…). Nada é feito. No login, a tela volta já com um token novo; nas
+    outras, uma página simples explica e leva de volta."""
+    from urllib.parse import urlsplit
+
+    from app.web.templating import render
+
+    message = "A página estava aberta havia muito tempo. Tente de novo."
+    if request.headers.get("HX-Request"):
+        return Response("A página estava aberta havia muito tempo. Recarregue (F5) e tente de novo.",
+                        status_code=403, media_type="text/plain; charset=utf-8")
+    if request.url.path == "/login":
+        response = render(request, "login.html", {"error": message}, status_code=403)
+    else:
+        referer = urlsplit(request.headers.get("referer") or "")
+        same_site = referer.netloc in ("", request.url.netloc) and referer.path.startswith("/") \
+            and not referer.path.startswith("//")
+        back = (referer.path + (f"?{referer.query}" if referer.query else "")) if same_site else "/"
+        response = render(request, "sessao_vencida.html", {"back": back}, status_code=403)
+    response.headers["Cache-Control"] = "no-store"
+    return response

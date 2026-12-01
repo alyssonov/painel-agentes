@@ -26,7 +26,11 @@ _GENERIC_ERROR = "E-mail ou senha incorretos."
 def login_page(request: Request):
     if request.session.get(SESSION_USER_KEY):
         return RedirectResponse("/", status_code=303)
-    return render(request, "login.html")
+    response = render(request, "login.html")
+    # Sem cópia guardada: o navegador sempre pega a tela com um token novo (aba restaurada,
+    # botão voltar…), senão o "Entrar" falharia com sessão expirada.
+    response.headers["Cache-Control"] = "no-store"
+    return response
 
 
 @router.post("/login", dependencies=[Depends(verify_csrf)])
