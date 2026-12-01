@@ -146,6 +146,9 @@ def test_sincronizacao_le_reputacao_perguntas_e_taxas(db, ml_env):
 
     orders = {o.external_id: o for o in db.scalars(select(Order))}
     assert orders["2000001"].marketplace_fee_cents == 2098 and orders["2000001"].fees_known
+    # hora da venda vem do Mercado Livre (13:42 em Brasília = 16:42 UTC)
+    assert orders["2000001"].ordered_at == datetime(2026, 11, 6, 16, 42)
+    assert orders["3000001"].ordered_at == datetime(2026, 11, 6, 13)  # sem hora no ML: fica a do Olist
     assert orders["3000001"].marketplace_fee_cents == 1250  # 5,00 + 7,50 do pacote
     assert db.query(MarketplaceFee).count() >= 3
 
@@ -172,10 +175,12 @@ def test_taxa_lida_antes_do_pedido_chegar_no_olist(db, ml_env):
     from app.sync.olist_sync import upsert_order
     order = upsert_order(db, {"id": 77}, {
         "id": 77, "situacao": 3, "ecommerce": {"nome": "Mercado Livre", "numeroPedidoEcommerce": "2000001"},
-        "dataCriacao": "2026-11-06 10:00:00", "cliente": {"nome": "Ana Lima"}, "valorTotalProdutos": 100,
+        "data": "2026-11-06", "cliente": {"nome": "Ana Lima"}, "valorTotalProdutos": 100,
         "itens": []}, {})
     db.commit()
     assert order.marketplace_fee_cents == 2098 and order.fees_known
+    from datetime import datetime
+    assert order.ordered_at == datetime(2026, 11, 6, 16, 42)  # o Olist mandou só a data; a hora veio do ML
 
 
 @respx.mock

@@ -250,6 +250,7 @@ def sync_fees(db: Session, client: MLClient, account, seller_id: str, started,
     created_from = started - timedelta(days=days)
     # Soma por pacote: no Olist, um pacote com vários pedidos costuma virar um pedido só.
     fees: dict[str, int] = {}
+    sold: dict[str, object] = {}  # hora da venda (a mais antiga do pacote)
     shipments = shipments if shipments is not None else {}
     for order in client.iter_orders(seller_id, created_from=created_from):
         shipping_id = (order.get("shipping") or {}).get("id")
@@ -257,8 +258,11 @@ def sync_fees(db: Session, client: MLClient, account, seller_id: str, started,
             shipments[str(shipping_id)] = str(order.get("pack_id") or order.get("id"))
         record_order_payments(db, order, str(order.get("pack_id") or order.get("id")))
         fee = order_fee_cents(order)
+        created = parse_datetime(order.get("date_created"))
         for ref in order_refs(order):
             fees[ref] = fees.get(ref, 0) + fee if ref == str(order.get("pack_id")) else fee
+            if created and (ref not in sold or created < sold[ref]):
+                sold[ref] = created
     for ref, fee_cents in fees.items():
         row = db.scalar(select(MarketplaceFee).where(MarketplaceFee.channel == Channel.ML,
                                                      MarketplaceFee.order_ref == ref))
@@ -266,11 +270,14 @@ def sync_fees(db: Session, client: MLClient, account, seller_id: str, started,
             row = MarketplaceFee(channel=Channel.ML, order_ref=ref)
             db.add(row)
         row.fee_cents = fee_cents
+        row.sold_at = sold.get(ref) or row.sold_at
     db.flush()
-    # Liga as taxas aos pedidos já importados do Olist.
+    # Liga as taxas (e a hora da venda) aos pedidos já importados do Olist.
     for order in db.scalars(select(Order).where(Order.channel == Channel.ML, Order.external_id.in_(list(fees)))):
         order.marketplace_fee_cents = fees[order.external_id]
         order.fees_known = True
+        if sold.get(order.external_id):
+            order.ordered_at = sold[order.external_id]
     set_cursor(account, "cursor_taxas", started)
     db.commit()
     return len(fees)

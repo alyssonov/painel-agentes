@@ -292,6 +292,8 @@ def upsert_order(db: Session, summary: dict, detail: dict, products: dict[str, i
         order.marketplace_fee_cents = order.marketplace_fee_cents or 0
     order.ordered_at = (parse_olist_datetime(detail.get("dataCriacao") or summary.get("dataCriacao"))
                         or parse_olist_datetime(detail.get("data")) or utcnow())
+    if fee is not None and fee.sold_at is not None:
+        order.ordered_at = fee.sold_at  # hora da venda no marketplace (o Olist pode mandar só a data)
     order.is_demo = False
 
     # Itens: substitui todos (o detalhe do Olist é a versão atual do pedido).

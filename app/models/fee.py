@@ -6,7 +6,9 @@ pedido no marketplace. Guardar aqui permite ligar mesmo quando o pedido chega
 no Olist depois.
 """
 
-from sqlalchemy import BigInteger, String, UniqueConstraint
+from datetime import datetime
+
+from sqlalchemy import BigInteger, DateTime, String, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.db import Base, TimestampMixin
@@ -25,3 +27,6 @@ class MarketplaceFee(CompanyScoped, TimestampMixin, Base):
     # Quanto a loja recebe pela venda (líquido), quando o marketplace informa junto
     # (Shopee: escrow_amount). None = não informado aqui (o ML vem do Mercado Pago).
     net_cents: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
+    # Hora da venda segundo o marketplace (UTC). O Olist às vezes manda só a data do pedido
+    # ("01/12 00:00"); com isto o pedido fica com a hora certa.
+    sold_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)

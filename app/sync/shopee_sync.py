@@ -206,6 +206,7 @@ def _save_shipments(db: Session, orders: list[dict], started) -> int:
 def _sync_fees(db: Session, client: ShopeeClient, orders: list[dict]) -> int:
     """Taxa e valor líquido de cada pedido alterado (pagos e não cancelados)."""
     wanted = [str(o["order_sn"]) for o in orders if str(o.get("order_status")) not in NO_ESCROW]
+    created = {str(o["order_sn"]): from_timestamp(o.get("create_time")) for o in orders}
     done = 0
     for order_sn in wanted[:MAX_ESCROW_PER_RUN]:
         try:
@@ -225,10 +226,13 @@ def _sync_fees(db: Session, client: ShopeeClient, orders: list[dict]) -> int:
             row = MarketplaceFee(channel=Channel.SHOPEE, order_ref=order_sn)
             db.add(row)
         row.fee_cents, row.net_cents = income.fee_cents, income.net_cents
+        row.sold_at = created.get(order_sn) or row.sold_at
         # Liga ao pedido do Olist, se ele já chegou (senão liga quando chegar).
         for order in db.scalars(select(Order).where(Order.channel == Channel.SHOPEE,
                                                     Order.external_id == order_sn)):
             order.marketplace_fee_cents, order.fees_known = income.fee_cents, True
+            if row.sold_at:
+                order.ordered_at = row.sold_at  # hora da venda na Shopee (o Olist pode mandar só a data)
             if income.net_cents is not None:
                 order.net_received_cents = income.net_cents
         done += 1

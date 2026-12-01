@@ -290,3 +290,17 @@ def test_variacoes_da_shopee_viram_linhas_com_sku_preco_e_estoque(db, shopee_acc
     p_row, m_row = rows["900-11"], rows["900-12"]
     assert (p_row.variation_label, p_row.product_id, p_row.price_cents, p_row.available_quantity) == ("P", p.id, 5990, 3)
     assert m_row.status == "paused" and m_row.variation_label == "M"
+
+
+@respx.mock
+def test_hora_da_venda_vem_da_shopee_quando_o_olist_manda_so_a_data(db, shopee_account):
+    """O Olist às vezes manda só a data ("01/12 00:00"): a hora certa vem do create_time da Shopee."""
+    db.add(Order(channel=Channel.SHOPEE, external_id="SN1", customer_short_name="Ana S.",
+                 items_total_cents=10000, ordered_at=datetime(2026, 11, 26, 3, 0)))  # 26/11 00:00 em Brasília
+    db.commit()
+    sold = datetime(2026, 11, 26, 17, 42)  # 14:42 em Brasília
+    _shopee_api(respx, [_detail("SN1", "READY_TO_SHIP", create_time=to_timestamp(sold))])
+    run_shopee_sync(get_sessionmaker(), client_factory=_factory)
+    db.expire_all()
+    assert db.scalar(select(Order).where(Order.external_id == "SN1")).ordered_at == sold
+    assert db.scalar(select(MarketplaceFee).where(MarketplaceFee.order_ref == "SN1")).sold_at == sold

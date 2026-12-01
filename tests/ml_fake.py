@@ -53,7 +53,7 @@ FULL_ITEMS = {
 ORDERS = [
     # pedido simples: taxa 2 × 10,49
     {"id": 2000001, "pack_id": None, "order_items": [{"quantity": 2, "sale_fee": 10.49}],
-     "status": "paid", "shipping": {"id": 4100001},
+     "status": "paid", "shipping": {"id": 4100001}, "date_created": "2026-11-06T13:42:00.000-03:00",
      "payments": [{"id": 8000001, "status": "approved", "total_paid_amount": 94.9,
                    "date_approved": "2026-11-10T17:59:15.000-04:00"}]},
     # pacote com dois pedidos: no Olist vira um pedido só (número do pacote)
