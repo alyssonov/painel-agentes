@@ -47,6 +47,7 @@ from app.web.routes import (
     report_pages,
     reports,
     reputation,
+    search,
     sections,
     team,
 )
@@ -114,6 +115,7 @@ def create_app() -> FastAPI:
     app.include_router(report_pages.router)
     app.include_router(team.router)
     app.include_router(history.router)
+    app.include_router(search.router)
 
     @app.get("/favicon.ico", include_in_schema=False)
     def favicon():

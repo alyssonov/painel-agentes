@@ -29,6 +29,14 @@
         {% block page_subtitle %}{% endblock %}
       </div>
       <div class="topbar-user">
+        <form class="gs" method="get" action="/busca" role="search">
+          <label class="gs-box"><svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>
+            <span class="sr-only">Buscar no painel</span>
+            <input type="search" name="q" placeholder="Buscar (Ctrl+K)" autocomplete="off" data-busca-global
+                   hx-get="/busca/rapida" hx-trigger="input changed delay:250ms, search" hx-target="#gs-resultados"
+                   hx-sync="this:replace"></label>
+          <div id="gs-resultados" class="gs-results"></div>
+        </form>
         {% if dry_run %}
         {% set sim_text = 'mostrando dados reais (só leitura)' if real_data else 'dados fictícios' %}
         <span class="sim-chip" role="status" title="Modo simulação: {{ sim_text }}. Nada é enviado aos clientes nem alterado nas lojas.">

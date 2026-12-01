@@ -832,3 +832,26 @@ form > .card { margin-bottom: 16px; }
 .goal-edit form { margin-top: 8px; }
 .goal-empty form { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 .goal-empty-text { flex: 1 1 320px; font-size: 14px; color: var(--ink-2); }
+
+/* Busca única do topo (Ctrl+K). */
+.gs { position: relative; margin: 0; }
+.gs-box { display: flex; align-items: center; gap: 8px; height: 34px; padding: 0 10px; width: 240px; border-radius: var(--radius-sm);
+  border: 1px solid var(--line); background: var(--field); color: var(--muted); }
+.gs-box:focus-within { border-color: var(--accent); box-shadow: var(--focus); }
+.gs-box .icon { width: 15px; height: 15px; flex: none; }
+.gs-box input { flex: 1; min-width: 0; height: auto; padding: 0; border: 0 !important; border-radius: 0; box-shadow: none !important;
+  background: transparent; color: var(--ink); font: inherit; font-size: 13px; outline: none; }
+.gs-results { position: absolute; right: 0; top: calc(100% + 6px); z-index: 40; width: 420px; max-width: calc(100vw - 32px); }
+.gs-panel { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius-lg); box-shadow: var(--shadow);
+  padding: 8px; max-height: 70vh; overflow-y: auto; }
+.gs-group + .gs-group { margin-top: 6px; border-top: 1px solid var(--line); padding-top: 6px; }
+.gs-label { font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--nav-group); padding: 4px 8px; }
+.gs-hit { display: flex; flex-direction: column; padding: 7px 8px; border-radius: var(--radius-sm); color: var(--ink); text-decoration: none; }
+.gs-hit:hover, .gs-hit:focus { background: var(--card-2); outline: none; }
+.gs-title { font-size: 14px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gs-detail { font-size: 12px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gs-more { display: inline-block; padding: 4px 8px; }
+.gs-empty { padding: 10px 8px; color: var(--muted); font-size: 14px; }
+.gs-list { list-style: none; padding: 0; margin: 6px 0 14px; display: grid; gap: 6px; }
+.gs-page-field input { width: 360px; max-width: 100%; }
+@media (max-width: 640px) { .gs, .gs-box { width: 100%; } .gs { flex: 1 1 100%; } .gs-results { left: 0; right: auto; width: 100%; } }

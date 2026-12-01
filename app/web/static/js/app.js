@@ -173,3 +173,36 @@ document.addEventListener("click", function (event) {
   menu.addEventListener("scroll", save, { passive: true });
   window.addEventListener("pagehide", save);
 })();
+
+// Busca única do topo: Ctrl+K (ou Cmd+K, ou "/") abre; Esc fecha; setas andam pelos resultados.
+document.addEventListener("keydown", function (event) {
+  var box = document.querySelector("[data-busca-global]");
+  if (!box) return;
+  var typing = /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement && document.activeElement.tagName);
+  if (((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") || (event.key === "/" && !typing)) {
+    event.preventDefault();
+    box.focus();
+    box.select();
+    return;
+  }
+  var panel = document.getElementById("gs-resultados");
+  if (!panel) return;
+  if (event.key === "Escape" && panel.contains(document.activeElement) || (event.key === "Escape" && document.activeElement === box)) {
+    panel.innerHTML = "";
+    box.blur();
+    return;
+  }
+  if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
+  var hits = Array.prototype.slice.call(panel.querySelectorAll("a"));
+  if (!hits.length || (document.activeElement !== box && !panel.contains(document.activeElement))) return;
+  event.preventDefault();
+  var at = hits.indexOf(document.activeElement);
+  var next = event.key === "ArrowDown" ? at + 1 : at - 1;
+  if (next < 0) { box.focus(); return; }
+  hits[Math.min(next, hits.length - 1)].focus();
+});
+// Clicar fora fecha a lista de resultados.
+document.addEventListener("click", function (event) {
+  var panel = document.getElementById("gs-resultados");
+  if (panel && !event.target.closest(".gs")) panel.innerHTML = "";
+});
