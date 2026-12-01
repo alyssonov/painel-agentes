@@ -49,11 +49,30 @@
   </article>
 </section>
 
-<section class="attention" aria-labelledby="attention-title">
-  <h2 id="attention-title" class="attention-title"><svg class="icon"><use href="#i-alert"/></svg> O que pede atenção hoje</h2>
-  {% if ov.alerts %}
+<section class="attention" id="atencao" aria-labelledby="attention-title">
+  <div class="attention-head">
+    <h2 id="attention-title" class="attention-title"><svg class="icon"><use href="#i-alert"/></svg> O que pede atenção hoje</h2>
+    <details class="attention-filter"{% if attention.active %} data-active{% endif %}>
+      <summary class="btn btn-ghost btn-sm">Filtrar{% if attention.active %} ({{ attention.choices|selectattr('shown')|list|length }} de {{ attention.choices|length }}){% endif %}</summary>
+      <form method="post" action="/avisos/filtro" class="attention-filter-box">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <p class="small muted">Marque o que você quer ver aqui. Vale só para você; os avisos por e-mail continuam iguais.</p>
+        <ul class="attention-filter-list">
+          {% for c in attention.choices %}
+          <li><label><input type="checkbox" name="tipo" value="{{ c.key }}"{% if c.shown %} checked{% endif %}>
+            {{ c.label }}{% if c.count %} <span class="muted">({{ c.count }})</span>{% endif %}</label></li>
+          {% endfor %}
+        </ul>
+        <div class="attention-filter-actions">
+          <button class="btn btn-primary btn-sm" type="submit">Aplicar</button>
+          <button class="btn btn-ghost btn-sm" type="submit" name="todos" value="1">Mostrar tudo</button>
+        </div>
+      </form>
+    </details>
+  </div>
+  {% if attention.alerts %}
   <ul class="attention-list">
-    {% for alert in ov.alerts %}
+    {% for alert in attention.alerts %}
     <li class="attention-item sev-{{ alert.severity }}">
       <span class="sev-pill">{{ {'critico': 'Urgente', 'atencao': 'Atenção', 'info': 'Aviso'}[alert.severity] }}</span>
       <div>
@@ -63,8 +82,13 @@
     </li>
     {% endfor %}
   </ul>
+  {% elif attention.hidden_count %}
+  <p class="attention-empty">Nada nos tipos que você escolheu.</p>
   {% else %}
   <p class="attention-empty">Tudo em ordem por aqui. Nenhum alerta aberto.</p>
+  {% endif %}
+  {% if attention.hidden_count %}
+  <p class="attention-hidden small muted">{{ attention.hidden_count }} aviso(s) escondido(s) pelo filtro.</p>
   {% endif %}
 </section>
 

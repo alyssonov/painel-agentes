@@ -282,6 +282,18 @@ input[type=checkbox], input[type=radio] { accent-color: var(--accent); width: 16
 .attention-detail { font-size: 13px; color: var(--muted); margin-top: 2px; }
 .attention-empty { color: var(--muted); }
 .attention-empty::before { content: "✓ "; color: var(--ok); font-weight: 700; }
+.attention-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+.attention-head .attention-title { margin-bottom: 0; }
+.attention-filter { position: relative; }
+.attention-filter > summary { list-style: none; cursor: pointer; border: 1px solid var(--line); }
+.attention-filter > summary::-webkit-details-marker { display: none; }
+.attention-filter[data-active] > summary { color: var(--accent); border-color: var(--accent); }
+.attention-filter-box { position: absolute; right: 0; top: calc(100% + 6px); z-index: 20; width: 280px; max-width: calc(100vw - 32px);
+  background: var(--card); border: 1px solid var(--line); border-radius: var(--radius-lg); padding: 14px; box-shadow: var(--shadow); }
+.attention-filter-list { list-style: none; margin: 10px 0; padding: 0; display: grid; gap: 6px; font-size: 14px; }
+.attention-filter-list label { display: flex; align-items: center; gap: 8px; cursor: pointer; }
+.attention-filter-actions { display: flex; gap: 8px; }
+.attention-hidden { margin-top: 10px; }
 .sev-pill { flex: none; font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .03em; padding: 3px 8px;
   border-radius: 999px; background: var(--info-soft); color: var(--info); }
 .sev-critico .sev-pill { background: var(--danger-soft); color: var(--danger); }
