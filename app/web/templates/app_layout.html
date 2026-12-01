@@ -43,7 +43,6 @@
             <svg class="icon"><use href="#i-{{ 'sun' if theme != 'light' else 'moon' }}"/></svg>
           </button>
         </form>
-        {% if user %}<span class="user-chip"><span class="avatar" aria-hidden="true">{{ user.name[:1]|upper }}</span><span>{{ user.name }}</span></span>{% endif %}
         <form method="post" action="/logout">
           <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
           <button class="btn btn-ghost" type="submit" title="Sair">

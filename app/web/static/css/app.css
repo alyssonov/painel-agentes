@@ -147,9 +147,6 @@ details > summary { cursor: pointer; }
 .topbar .muted { margin-top: 2px; }
 .topbar-user { display: flex; align-items: center; gap: 6px; }
 .topbar-user form { margin: 0; }
-.user-chip { display: inline-flex; align-items: center; gap: 8px; color: var(--ink-2); font-size: 13px; font-weight: 600; }
-.avatar { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--accent-soft);
-  color: var(--accent-ink); font-size: 12px; font-weight: 700; }
 .icon-btn { display: grid; place-items: center; width: 36px; height: 36px; border-radius: var(--radius-sm); border: 1px solid var(--line);
   background: var(--card); color: var(--ink-2); cursor: pointer; }
 .icon-btn:hover { color: var(--ink); border-color: var(--accent); }
@@ -547,7 +544,6 @@ form > .card { margin-bottom: 16px; }
   .stats { grid-template-columns: minmax(0, 1fr); }
   .stat-value { font-size: 23px; }
   .topbar { flex-wrap: wrap; }
-  .user-chip span:not(.avatar) { display: none; }
   .agent-grid { grid-template-columns: minmax(0, 1fr); }
 }
 
