@@ -32,7 +32,8 @@ router = APIRouter(prefix="/financeiro")
 def _snapshot(e: Expense) -> dict:
     return {"nome": e.name, "categoria": category_label(e.category), "valor": format_brl(e.amount_cents),
             "repete": "todo mês" if e.recurring else "só uma vez", "desde": month_label(e.start_month),
-            "ate": month_label(e.end_month) if e.end_month else None, "observacoes": e.notes}
+            "ate": month_label(e.end_month) if e.end_month else None, "observacoes": e.notes,
+            "vence_dia": e.due_day}
 
 
 def _month_options(center: date) -> list[tuple[str, str]]:
@@ -66,8 +67,51 @@ def expenses_page(request: Request, mes: str = "", db: Session = Depends(get_db)
     }, db=db)
 
 
-def _read_form(name: str, category: str, amount: str, recurring: str, start: str, end: str, notes: str):
+@router.get("/caixa")
+def cash_page(request: Request, db: Session = Depends(get_db), user: User = Depends(current_user)):
+    """Caixa previsto dos próximos 30 dias."""
+    from app.agents.config import has_real_data
+    from app.core.timeutil import local_today
+    from app.services.cashflow import DEFAULT_DUE_DAY, cash_flow
+
+    flow = cash_flow(db, local_today(), demo=not has_real_data(db))
+    peak = max([abs(d.balance) for d in flow.days] + [1])
+    return render(request, "cashflow.html", {"flow": flow, "peak": peak, "default_due": DEFAULT_DUE_DAY,
+                                             "today": local_today()}, db=db)
+
+
+@router.post("/caixa", dependencies=[Depends(verify_csrf)])
+def save_balance(request: Request, saldo: str = Form(""), db: Session = Depends(get_db),
+                 user: User = Depends(current_user)):
+    """Saldo de hoje (o painel não lê o banco: a pessoa informa)."""
+    from app.core.timeutil import local_today
+    from app.services.cashflow import get_balance, set_balance
+
+    text = saldo.strip().replace("R$", "").replace(" ", "")
+    negative = text.startswith("-")
+    import re
+    if re.fullmatch(r"-?\d{1,3}(\.\d{3})+", text):
+        text = text.replace(".", "")
+    cents = parse_money(text.lstrip("-"))
+    if cents is None:
+        flash(request, "Informe o saldo (ex.: 15.000,00).", "erro")
+        return RedirectResponse("/financeiro/caixa", status_code=303)
+    cents = -cents if negative else cents
+    before, _ = get_balance(db)
+    set_balance(db, cents, local_today())
+    audit.record(db, actor=f"user:{user.id}", event="financeiro.saldo_informado",
+                 details={"antes": format_brl(before) if before is not None else None, "depois": format_brl(cents)})
+    db.commit()
+    flash(request, "Saldo de hoje salvo.")
+    return RedirectResponse("/financeiro/caixa", status_code=303)
+
+
+def _read_form(name: str, category: str, amount: str, recurring: str, start: str, end: str, notes: str,
+               due_day: str = ""):
     errors = []
+    due = int(due_day) if due_day.strip().isdigit() else None
+    if due is not None and not 1 <= due <= 31:
+        errors.append("O dia de vencimento vai de 1 a 31.")
     cents = parse_money(amount)
     if not name.strip():
         errors.append("Dê um nome para a despesa.")
@@ -81,15 +125,16 @@ def _read_form(name: str, category: str, amount: str, recurring: str, start: str
         errors.append("O mês final vem antes do inicial.")
     data = {"name": name.strip()[:120], "category": category if category in CATEGORIES else "outros",
             "amount_cents": cents or 0, "recurring": recurring == "1", "start_month": start_m,
-            "end_month": end_m if recurring == "1" else None, "notes": notes.strip()[:1000] or None}
+            "end_month": end_m if recurring == "1" else None, "notes": notes.strip()[:1000] or None,
+            "due_day": due}
     return data, errors
 
 
 @router.post("/despesas", dependencies=[Depends(verify_csrf)])
 def add_expense(request: Request, name: str = Form(""), category: str = Form("outros"), amount: str = Form(""),
                 recurring: str = Form("1"), start: str = Form(""), end: str = Form(""), notes: str = Form(""),
-                db: Session = Depends(get_db), user: User = Depends(current_user)):
-    data, errors = _read_form(name, category, amount, recurring, start, end, notes)
+                due_day: str = Form(""), db: Session = Depends(get_db), user: User = Depends(current_user)):
+    data, errors = _read_form(name, category, amount, recurring, start, end, notes, due_day)
     if errors:
         flash(request, " ".join(errors), "erro")
         return RedirectResponse("/financeiro/despesas", status_code=303)
@@ -107,12 +152,13 @@ def add_expense(request: Request, name: str = Form(""), category: str = Form("ou
 @router.post("/despesas/{expense_id}", dependencies=[Depends(verify_csrf)])
 def edit_expense(request: Request, expense_id: int, name: str = Form(""), category: str = Form("outros"),
                  amount: str = Form(""), recurring: str = Form("1"), start: str = Form(""), end: str = Form(""),
-                 notes: str = Form(""), db: Session = Depends(get_db), user: User = Depends(current_user)):
+                 notes: str = Form(""), due_day: str = Form(""), db: Session = Depends(get_db),
+                 user: User = Depends(current_user)):
     expense = db.get(Expense, expense_id)
     if expense is None:
         flash(request, "Despesa não encontrada.", "erro")
         return RedirectResponse("/financeiro/despesas", status_code=303)
-    data, errors = _read_form(name, category, amount, recurring, start, end, notes)
+    data, errors = _read_form(name, category, amount, recurring, start, end, notes, due_day)
     if errors:
         flash(request, " ".join(errors), "erro")
         return RedirectResponse("/financeiro/despesas", status_code=303)

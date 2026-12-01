@@ -22,6 +22,7 @@
       <label class="field"><span>Categoria</span><select name="category">{% for k, label in categories.items() %}<option value="{{ k }}">{{ label }}</option>{% endfor %}</select></label>
       <label class="field"><span>Valor (R$)</span><input type="text" inputmode="decimal" name="amount" required placeholder="ex.: 2.500,00"></label>
       <label class="field"><span>Repete</span><select name="recurring"><option value="1">Todo mês</option><option value="0">Só uma vez</option></select></label>
+      <label class="field"><span>Vence dia <span class="muted small">(vazio = 10)</span></span><input type="number" name="due_day" min="1" max="31" placeholder="10"></label>
       <label class="field"><span>A partir de</span><select name="start">{% for v, label in options %}<option value="{{ v }}" {% if v == this_month %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
       <label class="field"><span>Até <span class="muted small">(vazio = sem fim)</span></span><select name="end"><option value="">Sem fim</option>{% for v, label in options %}<option value="{{ v }}">{{ label }}</option>{% endfor %}</select></label>
     </div>
@@ -42,7 +43,7 @@
         <tr>
           <td><span class="t-strong">{{ e.name }}</span>{% if e.notes %}<br><span class="muted small">{{ e.notes }}</span>{% endif %}</td>
           <td class="small">{{ category_label(e.category) }}</td>
-          <td class="num">{{ e.amount_cents|brl }}<br><span class="muted small">{{ 'por mês' if e.recurring else 'uma vez' }}</span></td>
+          <td class="num">{{ e.amount_cents|brl }}<br><span class="muted small">{{ 'por mês' if e.recurring else 'uma vez' }} · vence dia {{ e.due_day or 10 }}</span></td>
           <td class="small">{% if e.recurring %}desde {{ e.start_month.strftime('%m/%Y') }}{% if e.end_month %} até {{ e.end_month.strftime('%m/%Y') }}{% else %} · sem fim{% endif %}{% else %}{{ e.start_month.strftime('%m/%Y') }}{% endif %}</td>
         </tr>
         {% if can('lancar_despesas') %}
@@ -55,6 +56,7 @@
                   <label class="field"><span>Categoria</span><select name="category">{% for k, label in categories.items() %}<option value="{{ k }}" {% if k == e.category %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
                   <label class="field"><span>Valor (R$)</span><input type="text" inputmode="decimal" name="amount" value="{{ ('%.2f'|format(e.amount_cents / 100)).replace('.', ',') }}"></label>
                   <label class="field"><span>Repete</span><select name="recurring"><option value="1" {% if e.recurring %}selected{% endif %}>Todo mês</option><option value="0" {% if not e.recurring %}selected{% endif %}>Só uma vez</option></select></label>
+                  <label class="field"><span>Vence dia</span><input type="number" name="due_day" min="1" max="31" value="{{ e.due_day or '' }}" placeholder="10"></label>
                   <label class="field"><span>A partir de</span><select name="start">{% for v, label in options %}<option value="{{ v }}" {% if v == e.start_month.strftime('%Y-%m') %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
                   <label class="field"><span>Até (para encerrar)</span><select name="end"><option value="">Sem fim</option>{% for v, label in options %}<option value="{{ v }}" {% if e.end_month and v == e.end_month.strftime('%Y-%m') %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
                 </div>

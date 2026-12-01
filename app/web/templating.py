@@ -62,7 +62,7 @@ NAV_GROUPS = [
     ("Atendimento", [("/perguntas", "Perguntas", "chat"), ("/pos-venda", "Pós-venda", "truck"),
                      ("/reputacao", "Reputação", "star")]),
     ("Financeiro", [("/margem", "Lucro real", "coins"), ("/margem/recebimentos", "Recebimentos", "wallet"),
-                    ("/financeiro/dre", "DRE do mês", "file"), ("/financeiro/despesas", "Despesas", "receipt"),
+                    ("/financeiro/dre", "DRE do mês", "file"), ("/financeiro/caixa", "Caixa previsto", "wallet"), ("/financeiro/despesas", "Despesas", "receipt"),
                     ("/publicidade", "Publicidade", "trend"), ("/margem/graficos", "Gráficos", "chart"),
                     ("/margem/curva-abc", "Curva ABC", "star")]),
     ("Inteligência", [("/assistente", "Assistente", "chat"), ("/agentes", "Agentes", "bot"),

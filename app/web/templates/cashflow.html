@@ -1,0 +1,57 @@
+{% extends "app_layout.html" %}
+{% block title %}Caixa previsto{% endblock %}
+{% block page_title %}Caixa previsto{% endblock %}
+{% block page_subtitle %}<p class="muted">Saldo de hoje + o que o Mercado Pago vai liberar − as despesas que vencem, dia a dia, nos próximos 30 dias. Só contas: nada é pago nem alterado.</p>{% endblock %}
+{% block content %}
+<section class="card">
+  <form method="post" action="/financeiro/caixa" class="inline-form">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <label class="field field-inline"><span>Saldo em caixa hoje <span class="muted small">(conta da empresa + Mercado Pago disponível)</span></span>
+      <span class="input-group"><span class="addon">R$</span><input type="text" name="saldo" inputmode="decimal" placeholder="ex.: 15.000,00"
+        value="{% if flow.start_balance is not none and flow.balance_date == today %}{{ ('%.2f'|format(flow.start_balance / 100)).replace('.', ',') }}{% endif %}"></span></label>
+    <button class="btn btn-primary" type="submit">Salvar saldo</button>
+  </form>
+  {% if flow.start_balance is none %}
+  <p class="notice">Informe o saldo de hoje para ver o caixa. O painel não lê o banco: só você sabe quanto tem.</p>
+  {% elif flow.balance_date != today %}
+  <p class="notice">O saldo informado é de {{ flow.balance_date.strftime('%d/%m') }}. Atualize com o de hoje para a conta ficar certa.</p>
+  {% endif %}
+</section>
+
+{% if flow.start_balance is not none %}
+<section class="stats" aria-label="Resumo do caixa">
+  <article class="card stat"><p class="stat-label">Entra (30 dias)</p><p class="stat-value text-ok">{{ flow.total_in|brl }}</p>
+    <p class="stat-foot">vendas do Mercado Livre a liberar</p></article>
+  <article class="card stat"><p class="stat-label">Sai (30 dias)</p><p class="stat-value">{{ flow.total_out|brl }}</p>
+    <p class="stat-foot">despesas lançadas</p></article>
+  <article class="card stat {{ 'tone-bad' if flow.lowest.balance < 0 }}"><p class="stat-label">Menor saldo</p>
+    <p class="stat-value {{ 'text-danger' if flow.lowest.balance < 0 }}">{{ flow.lowest.balance|brl }}</p>
+    <p class="stat-foot">em {{ flow.lowest.day.strftime('%d/%m') }}</p></article>
+  <article class="card stat"><p class="stat-label">Saldo em 30 dias</p><p class="stat-value">{{ flow.days[-1].balance|brl }}</p>
+    <p class="stat-foot">{{ flow.days[-1].day.strftime('%d/%m') }}</p></article>
+</section>
+{% if flow.first_negative %}
+<p class="notice notice-danger">⚠ O caixa fica negativo em <strong>{{ flow.first_negative.day.strftime('%d/%m') }}</strong>
+  ({{ flow.first_negative.balance|brl }}). Vale adiantar recebimentos, segurar compras ou renegociar um vencimento.</p>
+{% endif %}
+<section class="card">
+  <div class="table-wrap">
+    <table class="table">
+      <thead><tr><th>Dia</th><th class="num">Entra</th><th class="num">Sai</th><th class="num">Saldo</th><th></th></tr></thead>
+      <tbody>
+      {% for d in flow.days %}{% if d.inflow or d.outflow or loop.first or loop.last %}
+        <tr><td>{{ d.day.strftime('%d/%m') }} <span class="muted small">{{ ['seg', 'ter', 'qua', 'qui', 'sex', 'sáb', 'dom'][d.day.weekday()] }}</span></td>
+          <td class="num">{{ d.inflow|brl if d.inflow else '—' }}</td>
+          <td class="num">{% if d.outflow %}{{ d.outflow|brl }}<br><span class="muted small">{{ d.outflow_names|join(', ') }}</span>{% else %}—{% endif %}</td>
+          <td class="num t-strong {{ 'text-danger' if d.balance < 0 }}">{{ d.balance|brl }}</td>
+          <td class="cash-bar-cell"><progress class="cash-bar{{ ' is-neg' if d.balance < 0 }}" max="{{ peak }}" value="{{ d.balance|abs }}"></progress></td></tr>
+      {% endif %}{% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <p class="muted small">Mostra só os dias com entrada ou saída. Despesa sem dia de vencimento entra no dia {{ default_due }} (ajuste em Despesas).
+    A Shopee fica de fora: ela não informa a data de liberação do dinheiro no que o painel lê.
+    {% if flow.overdue_in %}Há {{ flow.overdue_in|brl }} com data de liberação já vencida no Mercado Pago (ver Recebimentos), fora desta conta.{% endif %}</p>
+</section>
+{% endif %}
+{% endblock %}

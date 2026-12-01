@@ -83,6 +83,8 @@ PAGE_GUIDE = {
                         "leitor de código de barras; avisa com som se faltar item ou vier produto errado.",
     "/tarefas": "Tarefas (Operação): tarefas do dia de cada pessoa (ex.: imprimir etiquetas até 10h); cada um marca "
                 "o que fez; quem gerencia a equipe cria e vê todas.",
+    "/financeiro/caixa": "Caixa previsto (Financeiro): saldo de hoje (a pessoa informa) + o que o Mercado Pago vai "
+                         "liberar − despesas que vencem, dia a dia por 30 dias; avisa se ficar negativo.",
     "/calendario": "Datas fortes (Inteligência): Black Friday, Natal, Dia dos Pais, 11.11 etc., com o que vendeu na "
                    "mesma época do ano passado e se o estoque de hoje cobre.",
     "/tv": "Modo TV do galpão: envios de hoje em tela cheia (link 'Abrir no modo TV' no quadro da Visão geral).",

@@ -6,7 +6,7 @@ Ficam só no Gerente do Ano (lançadas pela própria loja). Despesa mensal vale 
 
 from datetime import date
 
-from sqlalchemy import BigInteger, Date, String, Text
+from sqlalchemy import BigInteger, Date, Integer, String, Text
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.db import Base, TimestampMixin
@@ -31,6 +31,8 @@ class Expense(CompanyScoped, TimestampMixin, Base):
     start_month: Mapped[date] = mapped_column(Date, index=True)  # sempre dia 1
     end_month: Mapped[date | None] = mapped_column(Date, nullable=True)  # último mês (dia 1); vazio = sem fim
     notes: Mapped[str | None] = mapped_column(Text, nullable=True)
+    # Dia do mês em que a despesa vence (1–31; vazio = dia 10). Usado no caixa previsto.
+    due_day: Mapped[int | None] = mapped_column(Integer, nullable=True)
 
     def applies_to(self, month: date) -> bool:
         """Vale para o mês (dia 1)?"""
