@@ -78,6 +78,16 @@ def test_conexao_completa(logged_client, olist_env, db, monkeypatch):
     from app.fake_data.seed import refresh_demo_if_stale
     assert refresh_demo_if_stale(db) is False
 
+    # "Conectar de novo" (a autorização do Olist vence em 1 dia) NÃO pausa os agentes que a pessoa ligou.
+    for agent in db.scalars(select(Agent)):
+        agent.enabled = True
+    db.commit()
+    r = logged_client.get("/integracoes/olist/conectar", follow_redirects=False)
+    state = parse_qs(urlparse(r.headers["location"]).query)["state"][0]
+    logged_client.get(f"/integracoes/olist/retorno?code=codigo2&state={state}")
+    db.expire_all()
+    assert all(a.enabled for a in db.scalars(select(Agent)))
+
 
 def test_desconectar_apaga_tokens(logged_client, olist_env, db):
     connect_account(db)

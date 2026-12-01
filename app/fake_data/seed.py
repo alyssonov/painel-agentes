@@ -119,8 +119,12 @@ def clear_demo(db: Session, *, pause_agents: bool = False) -> None:
     """Apaga somente o que foi criado pela simulação.
 
     pause_agents: usado ao conectar uma conta real — os agentes voltam a
-    "Pausado" (na simulação eles aparecem ativos só para demonstração).
+    "Pausado" (na simulação eles aparecem ativos só para demonstração). Só pausa
+    quando a loja fictícia ainda existia (a PRIMEIRA conexão): "Conectar de novo"
+    depois não mexe nos agentes que a pessoa ligou.
     """
+    had_demo = db.scalar(select(IntegrationAccount.id).where(IntegrationAccount.is_demo.is_(True)).limit(1)) \
+        is not None
     demo_question_ids = [str(i) for i in db.scalars(select(Question.id).where(Question.is_demo.is_(True)))]
     if demo_question_ids:
         db.execute(delete(Action).where(Action.target_type == "pergunta", Action.target_id.in_(demo_question_ids)))
@@ -150,7 +154,7 @@ def clear_demo(db: Session, *, pause_agents: bool = False) -> None:
     db.execute(delete(Product).where(Product.is_demo.is_(True)))
     for model in (Question, Alert, AgentRun, AiUsage, IntegrationAccount):
         db.execute(delete(model).where(model.is_demo.is_(True)))
-    if pause_agents:
+    if pause_agents and had_demo:
         for agent in db.scalars(select(Agent)):
             agent.enabled = False
         # A alíquota de exemplo da simulação não vale para a loja real.
