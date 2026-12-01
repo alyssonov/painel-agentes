@@ -11,6 +11,7 @@ from app.agents.config import agent_rules
 from app.core.money import format_pct
 from app.integrations.mercadolivre.auth import get_ml_account
 from app.integrations.shopee.auth import get_shopee_account
+from app.models.enums import Provider
 
 ML_METRICS = [("reclamacoes", "Reclamações", "limite_reclamacoes"),
               ("atrasos", "Atrasos no envio", "limite_atrasos"),
@@ -64,6 +65,14 @@ def ml_indicators(metrics: dict, rules: dict) -> list[Indicator]:
     return out
 
 
+def _demo_account(db: Session, provider: str):
+    from sqlalchemy import select
+
+    from app.models import IntegrationAccount
+    return db.scalar(select(IntegrationAccount).where(IntegrationAccount.provider == provider,
+                                                      IntegrationAccount.is_demo.is_(True)))
+
+
 def reputation_view(db: Session) -> dict:
     from sqlalchemy import select
 
@@ -73,13 +82,18 @@ def reputation_view(db: Session) -> dict:
     rules = agent_rules(agent) if agent else {"limite_reclamacoes": 2, "limite_atrasos": 10,
                                                "limite_cancelamentos": 1.5, "aviso_pct": 80}
     ml, shopee = get_ml_account(db), get_shopee_account(db)
+    # Sem conta real: a loja fictícia da simulação (a Visão geral também mostra a dela).
+    ml_demo = None if ml else _demo_account(db, Provider.ML)
+    shopee_demo = None if shopee else _demo_account(db, Provider.SHOPEE)
+    ml, shopee = ml or ml_demo, shopee or shopee_demo
     ml_extra, sp_extra = (ml.extra or {}) if ml else {}, (shopee.extra or {}) if shopee else {}
     return {
-        "ml_connected": bool(ml and ml.access_token_enc),
+        "ml_connected": bool(ml and (ml.access_token_enc or ml.is_demo)),
         "ml_label": ml_extra.get("reputation_label"),
         "ml_period": (ml_extra.get("reputation_metrics") or {}).get("periodo"),
         "ml": ml_indicators(ml_extra.get("reputation_metrics") or {}, rules),
-        "shopee_connected": bool(shopee and shopee.access_token_enc),
+        "shopee_connected": bool(shopee and (shopee.access_token_enc or shopee.is_demo)),
+        "demo": bool(ml_demo or shopee_demo),
         "shopee_rating": sp_extra.get("rating"),
         "shopee_label": sp_extra.get("performance_label"),
         "shopee_level": sp_extra.get("performance_level"),

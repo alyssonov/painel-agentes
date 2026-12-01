@@ -10,6 +10,7 @@
 </div>
 <section class="card pick-sheet">
   {% if p.lines %}
+  <div class="table-wrap">
   <table class="table">
     <thead><tr><th class="pick-check" aria-label="Separado"></th><th class="num">Qtd.</th><th>Produto</th><th>SKU</th><th class="num">Em estoque</th><th>Pedidos</th></tr></thead>
     <tbody>
@@ -25,6 +26,7 @@
     {% endfor %}
     </tbody>
   </table>
+  </div>
   {% else %}
   <p class="muted">Nada para separar agora. 🎉</p>
   {% endif %}

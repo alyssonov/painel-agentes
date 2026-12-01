@@ -326,3 +326,12 @@ def test_busca_vendas_mais_antigas_para_achar_envios(db, ml_env):
     set_cursor(account, "cursor_envios", started - timedelta(minutes=20))
     sync_fees(db, Client(), account, "1", started, {})
     assert seen == [5, 15]
+
+
+def test_reputacao_mostra_a_loja_ficticia_na_simulacao(db, logged_client):
+    from app.fake_data.seed import seed_demo
+    seed_demo(db, rng_seed=1)
+    page = logged_client.get("/reputacao").text
+    assert "Números de exemplo da simulação" in page
+    assert "Conecte o Mercado Livre" not in page and "Conecte a Shopee" not in page
+    assert "Reclamações" in page and "Envio com atraso" in page

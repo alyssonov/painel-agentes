@@ -193,10 +193,19 @@ def seed_demo(db: Session, *, now: datetime | None = None, rng_seed: int | None 
     db.add_all([
         IntegrationAccount(provider=Provider.ML, account_name="Loja Exemplo (ML)", external_id="demo-ml",
                            status=IntegrationStatus.OK, last_ok_at=now, is_demo=True,
-                           extra={"reputation_label": "MercadoLíder Gold", "reputation_color": "verde"}),
+                           extra={"reputation_label": "MercadoLíder Gold", "reputation_color": "verde",
+                                  "reputation_metrics": {"reclamacoes": 0.8, "atrasos": 3.1, "cancelamentos": 1.3,
+                                                         "periodo": "60 days", "vendas": 1180}}),
         IntegrationAccount(provider=Provider.SHOPEE, account_name="Loja Exemplo (Shopee)", external_id="demo-shopee",
                            status=IntegrationStatus.OK, last_ok_at=now, is_demo=True,
-                           extra={"rating": 4.8, "performance_level": 4, "performance_label": "Excelente"}),
+                           extra={"rating": 4.8, "performance_level": 4, "performance_label": "Excelente",
+                                  "performance_metrics": {
+                                      "1": {"nome": "Pedidos não concluídos", "atual": 2.1, "meta": 10,
+                                            "comparador": "<", "unidade": 2},
+                                      "3": {"nome": "Envio com atraso", "atual": 4.5, "meta": 10,
+                                            "comparador": "<", "unidade": 2},
+                                      "25": {"nome": "Taxa de resposta do chat", "atual": 72, "meta": 70,
+                                             "comparador": ">=", "unidade": 2}}}),
         IntegrationAccount(provider=Provider.OLIST, account_name="Olist ERP (exemplo)", external_id="demo-olist",
                            status=IntegrationStatus.OK, last_ok_at=now, is_demo=True),
     ])

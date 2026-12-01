@@ -11,20 +11,21 @@
 </table></div>
 {% endmacro %}
 
+{% if demo %}<p class="notice">Números de exemplo da simulação. Com a conta conectada, aparecem os de verdade.</p>{% endif %}
 <div class="rep-grid">
 <section class="card" aria-labelledby="rep-ml">
   <div class="card-head"><h2 id="rep-ml" class="card-title"><span class="chip chip-ml">Mercado Livre</span> {{ ml_label or '' }}</h2>
     {% if ml_period %}<span class="muted small">últimos {{ ml_period|replace('days', 'dias') }}</span>{% endif %}</div>
   {% if ml_connected %}{{ table(ml) }}
   <p class="muted small">Limites do "verde" configuráveis em Agentes → Termômetro da reputação.</p>
-  {% else %}<p class="muted">Conecte o Mercado Livre em Contas conectadas.</p>{% endif %}
+  {% else %}<p class="muted">Conecte o Mercado Livre em <a class="link" href="/integracoes">Contas conectadas</a>.</p>{% endif %}
 </section>
 
 <section class="card" aria-labelledby="rep-sp">
   <div class="card-head"><h2 id="rep-sp" class="card-title"><span class="chip chip-shopee">Shopee</span>
     {% if shopee_rating %}{{ ('%.1f'|format(shopee_rating))|replace('.', ',') }} ★{% endif %}
     {% if shopee_label %}<span class="badge {{ 'badge-erro' if shopee_level == 1 else 'badge-atencao' if shopee_level == 2 else 'badge-ok' }}">{{ shopee_label }}</span>{% endif %}</h2></div>
-  {% if not shopee_connected %}<p class="muted">Conecte a Shopee em Contas conectadas.</p>
+  {% if not shopee_connected %}<p class="muted">Conecte a Shopee em <a class="link" href="/integracoes">Contas conectadas</a>.</p>
   {% elif shopee_error %}<p class="notice">{{ shopee_error }}</p>
   {% elif shopee %}{{ table(shopee) }}<p class="muted small">Metas da própria Shopee (saúde da conta), atualizadas de hora em hora.</p>
   {% else %}<p class="muted">A primeira leitura da saúde da loja ainda não aconteceu.</p>{% endif %}
