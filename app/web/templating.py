@@ -100,6 +100,17 @@ def flash(request: Request, message: str, kind: str = "ok") -> None:
     request.session["flash"] = {"message": message, "kind": kind}
 
 
+def _store_name(user) -> str | None:
+    if user is None:
+        return None
+    from sqlalchemy.orm import object_session
+
+    from app.models.company import Company
+    session = object_session(user)
+    company = session.get(Company, user.company_id) if session is not None else None
+    return company.name if company else None
+
+
 def render(request: Request, template: str, context: dict[str, Any] | None = None,
            *, db: Session | None = None, status_code: int = 200):
     """Renderiza uma página, incluindo os dados que toda página precisa."""
@@ -114,6 +125,8 @@ def render(request: Request, template: str, context: dict[str, Any] | None = Non
         "active_nav": active_nav(request.url.path),
         "current_path": request.url.path,
         "user": getattr(request.state, "user", None),
+        # Nome da loja de quem está logado (etiqueta no topo de todas as telas).
+        "store_name": _store_name(getattr(request.state, "user", None)),
         # can("ver_financeiro") nos templates: esconde o que a pessoa não pode ver.
         "can": lambda perm: bool(getattr(request.state, "user", None)) and request.state.user.can(perm),
         "integrations": accounts,

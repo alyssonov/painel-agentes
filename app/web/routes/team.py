@@ -94,6 +94,7 @@ def team_page(request: Request, db: Session = Depends(get_db), user: User = Depe
     creator_exists = db.scalar(select(User.id).where(User.is_creator.is_(True))) is not None
     return render(request, "team.html", {"members": members, "roles": ROLES, "permissions": PERMISSIONS,
                                          "handle": company.login_handle if company else None,
+                                         "store_name": company.name if company else "",
                                          "can_become_creator": not creator_exists and user.role == "admin"
                                          and user.company_id == DEFAULT_COMPANY_ID}, db=db)
 
@@ -130,30 +131,38 @@ def become_creator(request: Request, username: str = Form(""), tirar_email: str 
 
 
 @router.post("/loja", dependencies=[Depends(verify_csrf)])
-def save_handle(request: Request, handle: str = Form(""), db: Session = Depends(get_db),
+def save_handle(request: Request, handle: str = Form(""), name: str = Form(""), db: Session = Depends(get_db),
                 user: User = Depends(current_user)):
-    """O "@" da loja no login (alysson@atacadao)."""
+    """Nome da loja (aparece no topo de todas as telas) e o "@" do login (alysson@atacadao)."""
     from app.models.company import Company
-    from app.services.login_names import clean, valid
-
-    from app.services.login_names import CREATOR_HANDLE
+    from app.services.login_names import CREATOR_HANDLE, clean, valid
 
     company = db.get(Company, company_of(db))
-    new = clean(handle.lstrip("@"))
-    if new == CREATOR_HANDLE:
-        flash(request, f"O @{CREATOR_HANDLE} é reservado. Escolha outro (ex.: atacadao).", "erro")
+    new_name = " ".join(name.split())[:60]
+    new = clean(handle.lstrip("@")) if handle.strip() else (company.login_handle or "")
+    if name.strip() and len(new_name) < 2:
+        flash(request, "Nome da loja: pelo menos 2 letras.", "erro")
         return RedirectResponse("/equipe", status_code=303)
-    if not valid(new):
-        flash(request, "Use de 3 a 40 letras ou números, sem espaço (ex.: atacadao).", "erro")
+    if new:
+        if new == CREATOR_HANDLE:
+            flash(request, f"O @{CREATOR_HANDLE} é reservado. Escolha outro (ex.: atacadao).", "erro")
+            return RedirectResponse("/equipe", status_code=303)
+        if not valid(new):
+            flash(request, "Use de 3 a 40 letras ou números, sem espaço (ex.: atacadao).", "erro")
+            return RedirectResponse("/equipe", status_code=303)
+        if db.scalar(select(Company).where(Company.login_handle == new, Company.id != company.id)):
+            flash(request, f"O @{new} já está em uso por outra loja.", "erro")
+            return RedirectResponse("/equipe", status_code=303)
+    before = {"nome": company.name, "arroba": company.login_handle}
+    company.login_handle = new or None
+    company.name = new_name or company.name
+    after = {"nome": company.name, "arroba": company.login_handle}
+    if before == after:
+        flash(request, "Nada mudou.")
         return RedirectResponse("/equipe", status_code=303)
-    if db.scalar(select(Company).where(Company.login_handle == new, Company.id != company.id)):
-        flash(request, f"O @{new} já está em uso por outra loja.", "erro")
-        return RedirectResponse("/equipe", status_code=303)
-    before = company.login_handle
-    company.login_handle = new
-    audit.record(db, actor=f"user:{user.id}", event="equipe.loja_login", details={"antes": before, "depois": new})
+    audit.record(db, actor=f"user:{user.id}", event="equipe.loja_login", details={"antes": before, "depois": after})
     db.commit()
-    flash(request, f"Pronto: agora o login da equipe é usuario@{new}.")
+    flash(request, f"Pronto: {company.name}" + (f" — login da equipe: usuario@{new}." if new else "."))
     return RedirectResponse("/equipe", status_code=303)
 
 

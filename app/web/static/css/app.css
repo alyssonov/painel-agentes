@@ -79,6 +79,11 @@ details > summary { cursor: pointer; }
 .sim-chip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px;
   background: var(--warn-soft); color: var(--warn); font-size: 12px; font-weight: 700; white-space: nowrap; cursor: help; }
 .sim-chip .icon { width: 14px; height: 14px; }
+/* Nome da loja de quem está logado (topo de todas as telas). */
+.store-chip { display: inline-flex; align-items: center; gap: 7px; padding: 5px 12px; border-radius: 999px;
+  border: 1px solid var(--line); background: var(--card); color: var(--ink-2); font-size: 13px; font-weight: 600;
+  max-width: 260px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.store-chip .icon { width: 15px; height: 15px; flex: none; color: var(--accent); }
 
 /* --- Estrutura: menu lateral + conteúdo ------------------------------------- */
 .shell { display: grid; grid-template-columns: 248px minmax(0, 1fr); min-height: 100vh; }
@@ -114,7 +119,7 @@ details > summary { cursor: pointer; }
 .topbar { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; }
 .page-title { font-size: 24px; font-weight: 700; letter-spacing: -.01em; color: var(--ink); }
 .topbar .muted { margin-top: 2px; }
-.topbar-user { display: flex; align-items: center; gap: 6px; }
+.topbar-user { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .topbar-user form { margin: 0; }
 .icon-btn { display: grid; place-items: center; width: 36px; height: 36px; border-radius: var(--radius-sm); border: 1px solid var(--line);
   background: var(--card); color: var(--ink-2); cursor: pointer; }
@@ -172,6 +177,7 @@ input::placeholder, textarea::placeholder { color: var(--muted); opacity: .8; }
   font-size: 13.5px; font-weight: 500; }
 .inline-form { display: flex; gap: 10px; align-items: flex-end; flex-wrap: wrap; }
 .field-inline input { width: 160px; }
+.field-inline input[name="name"] { width: 230px; max-width: 100%; }
 .check { display: flex; gap: 8px; align-items: center; font-size: 14px; font-weight: 500; }
 .check .muted { white-space: nowrap; }
 input[type=checkbox], input[type=radio] { accent-color: var(--accent); width: 16px; height: 16px; }
@@ -783,8 +789,6 @@ form > .card { margin-bottom: 16px; }
   font-size: 14px; }
 
 /* Topo: botão de tema do mesmo tamanho do círculo com a inicial da pessoa (30 px). */
-.topbar-user .icon-btn { width: 30px; height: 30px; }
-.topbar-user .icon-btn .icon { width: 16px; height: 16px; }
 
 /* Custos que faltam: campo de valor na tabela */
 .cost-input { width: 130px; text-align: right; }

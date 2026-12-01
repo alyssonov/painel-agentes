@@ -5,14 +5,16 @@
 {% block content %}
 
 <section class="card" aria-labelledby="handle-title">
-  <h2 id="handle-title" class="card-title">Login da loja</h2>
+  <h2 id="handle-title" class="card-title">Loja e login</h2>
   <form method="post" action="/equipe/loja" class="inline-form" data-salvar>
     <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <label class="field field-inline"><span>Nome da loja</span>
+      <input type="text" name="name" value="{{ store_name or '' }}" placeholder="Atacadão Motopeças" maxlength="60"></label>
     <label class="field field-inline"><span>@ da loja</span>
       <span class="input-group"><span class="addon">@</span><input type="text" name="handle" value="{{ handle or '' }}" placeholder="atacadao" maxlength="40" autocapitalize="none" spellcheck="false"></span></label>
     <button class="btn btn-primary" type="submit">Salvar</button>
   </form>
-  <p class="muted small">{% if handle %}Cada pessoa entra com <strong>usuário@{{ handle }}</strong> (ex.: {{ user.username or 'alysson' }}@{{ handle }}) e a senha. O e-mail também continua valendo.{% else %}Defina o @ da loja para a equipe entrar com usuário@loja, como no Olist. Enquanto isso, o login é pelo e-mail.{% endif %}</p>
+  <p class="muted small">{% if handle %}O nome aparece no topo de todas as telas. Cada pessoa entra com <strong>usuário@{{ handle }}</strong> (ex.: {{ user.username or 'alysson' }}@{{ handle }}) e a senha. O e-mail também continua valendo.{% else %}O nome aparece no topo de todas as telas. Defina o @ da loja para a equipe entrar com usuário@loja, como no Olist. Enquanto isso, o login é pelo e-mail.{% endif %}</p>
 </section>
 
 {% if can_become_creator %}

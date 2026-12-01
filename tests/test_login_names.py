@@ -29,7 +29,7 @@ def test_entrar_com_usuario_arroba_loja(client, db, user):
 
 def test_equipe_define_o_arroba_e_o_usuario(logged_client, db, user):
     page = logged_client.get("/equipe")
-    assert "Login da loja" in page.text
+    assert "Loja e login" in page.text
     r = logged_client.post("/equipe/loja", data={"csrf_token": csrf_from(page.text), "handle": "@Atacadão"},
                            follow_redirects=True)
     db.expire_all()
@@ -97,3 +97,20 @@ def test_pessoa_sem_email_precisa_de_usuario_e_arroba(logged_client, db, user):
     logged_client.post("/equipe/novo", data=data)
     joao = db.scalar(select(User).where(User.name == "João"))
     assert joao is not None and joao.email is None and find_user(db, "joao@atacadao").id == joao.id
+
+
+def test_nome_da_loja_no_topo_editado_em_equipe(logged_client, db, user):
+    page = logged_client.get("/equipe")
+    assert "Nome da loja" in page.text
+    r = logged_client.post("/equipe/loja", data={"csrf_token": csrf_from(page.text), "name": "  Atacadão   Motopeças ",
+                                                 "handle": "atacadao"}, follow_redirects=False)
+    assert r.status_code == 303
+    db.expire_all()
+    company = db.get(Company, user.company_id)
+    assert (company.name, company.login_handle) == ("Atacadão Motopeças", "atacadao")
+    html = logged_client.get("/").text
+    assert 'class="store-chip"' in html and "Atacadão Motopeças" in html
+    # só o nome, sem mexer no @
+    logged_client.post("/equipe/loja", data={"csrf_token": csrf_from(html), "name": "Atacadão", "handle": ""})
+    db.expire_all()
+    assert (db.get(Company, user.company_id).name, db.get(Company, user.company_id).login_handle) == ("Atacadão", "atacadao")
