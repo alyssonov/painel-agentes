@@ -15,6 +15,21 @@
   <p class="muted small">{% if handle %}Cada pessoa entra com <strong>usuário@{{ handle }}</strong> (ex.: {{ user.username or 'alysson' }}@{{ handle }}) e a senha. O e-mail também continua valendo.{% else %}Defina o @ da loja para a equipe entrar com usuário@loja, como no Olist. Enquanto isso, o login é pelo e-mail.{% endif %}</p>
 </section>
 
+{% if can_become_creator %}
+<section class="card" aria-labelledby="creator-title">
+  <h2 id="creator-title" class="card-title">Login de criador do sistema</h2>
+  <p class="muted small">Para quem criou o Gerente do Ano: o login fica <strong>seu-nome@criador</strong>, acima das lojas.
+    A equipe continua entrando com nome@{{ handle or 'loja' }}, e só você pode mudar a sua conta. Isso só pode ser feito uma vez.</p>
+  <form method="post" action="/equipe/criador" class="inline-form">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <label class="field field-inline"><span>Seu usuário</span>
+      <span class="input-group"><input type="text" name="username" value="{{ user.username or '' }}" maxlength="40" autocapitalize="none" spellcheck="false"><span class="addon">@criador</span></span></label>
+    <label class="check"><input type="checkbox" name="tirar_email" value="1" checked> Tirar meu e-mail (entrar só com o usuário)</label>
+    <button class="btn btn-primary" type="submit">Usar este login</button>
+  </form>
+</section>
+{% endif %}
+
 <section class="card" aria-labelledby="team-title">
   <div class="card-head"><h2 id="team-title" class="card-title">Pessoas ({{ members|length }})</h2></div>
   <div class="table-wrap">
@@ -23,14 +38,17 @@
       <tbody>
       {% for row in members %}{% set m = row.m %}
         <tr>
-          <td><span class="t-strong">{{ m.name }}</span>{% if m.id == user.id %} <span class="muted small">(você)</span>{% endif %}<br>
-            <span class="muted small">{% if m.username and handle %}{{ m.username }}@{{ handle }} · {% endif %}{{ m.email }}</span></td>
+          <td><span class="t-strong">{{ m.name }}</span>{% if m.id == user.id %} <span class="muted small">(você)</span>{% endif %}{% if m.is_creator %} <span class="badge badge-info">Criador do sistema</span>{% endif %}<br>
+            <span class="muted small">{% if m.is_creator and m.username %}{{ m.username }}@criador{% elif m.username and handle %}{{ m.username }}@{{ handle }}{% endif %}{% if m.email %}{% if m.username and (handle or m.is_creator) %} · {% endif %}{{ m.email }}{% endif %}</span></td>
           <td>{{ row.role }}{% if row.custom %} <span class="badge badge-info">personalizado</span>{% endif %}</td>
           <td>{% if m.is_active %}<span class="badge badge-ok">Ativo</span>{% else %}<span class="badge badge-pausado">Desativado</span>{% endif %}</td>
           <td class="small">{{ row.last_login }}</td>
         </tr>
         <tr>
           <td colspan="4">
+            {% if m.is_creator and m.id != user.id %}
+            <p class="muted small">Conta do criador do sistema: só ele mesmo altera.</p>
+            {% else %}
             <details class="team-edit">
               <summary class="link">Editar {{ m.name.split(' ')[0] }}</summary>
               {% if can('ver_historico') %}<p class="small"><a class="link" href="/historico?dias=365&registro=user:{{ m.id }}">Ver o histórico de alterações de {{ m.name.split(' ')[0] }}</a></p>{% endif %}
@@ -39,6 +57,7 @@
                 <div class="team-fields">
                   <label class="field"><span>Nome</span><input type="text" name="name" value="{{ m.name }}" maxlength="120"></label>
                   <label class="field"><span>Usuário (antes do @)</span><input type="text" name="username" value="{{ m.username or '' }}" maxlength="40" autocapitalize="none" spellcheck="false"></label>
+                  <label class="field"><span>E-mail (opcional)</span><input type="email" name="email" value="{{ m.email or '' }}" maxlength="255" autocomplete="off" placeholder="vazio = entra só com o usuário"></label>
                   <label class="field"><span>Papel</span>
                     <select name="role">
                       {% for key, (label, desc, _p) in roles.items() %}
@@ -69,6 +88,7 @@
                 <button class="btn btn-secondary" type="submit">Redefinir senha</button>
               </form>
             </details>
+            {% endif %}
           </td>
         </tr>
       {% endfor %}
@@ -84,7 +104,7 @@
     <div class="team-fields">
       <label class="field"><span>Nome</span><input type="text" name="name" maxlength="120" required></label>
       <label class="field"><span>Usuário (antes do @)</span><input type="text" name="username" maxlength="40" placeholder="vazio = primeiro nome" autocapitalize="none" spellcheck="false"></label>
-      <label class="field"><span>E-mail (também serve de login)</span><input type="email" name="email" autocomplete="off" required></label>
+      <label class="field"><span>E-mail (opcional)</span><input type="email" name="email" autocomplete="off" placeholder="vazio = entra só com usuário@{{ handle or 'loja' }}"></label>
       <label class="field"><span>Papel</span>
         <select name="role">
           {% for key, (label, desc, _p) in roles.items() %}

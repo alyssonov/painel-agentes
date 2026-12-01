@@ -42,7 +42,33 @@ def _member(db: Session, user_id: int) -> User | None:
 def _snapshot(member: User) -> dict:
     """Como a pessoa está agora (para o histórico "antes → depois")."""
     return {"nome": member.name, "usuario": member.username, "papel": role_label(member.role), "ativo": member.is_active,
+            "email": mask_email(member.email) if member.email else None, "criador": member.is_creator,
             "permissoes": sorted(LABELS[p] for p in member.effective_permissions)}
+
+
+def _protected(member: User, user: User) -> bool:
+    """A conta do criador do sistema só é alterada por ele mesmo."""
+    return member.is_creator and member.id != user.id
+
+
+def _handle(db: Session) -> str | None:
+    from app.models.company import Company
+    company = db.get(Company, company_of(db))
+    return company.login_handle if company else None
+
+
+def _email_error(db: Session, email: str, member: User | None, username: str | None) -> str | None:
+    """E-mail é opcional, mas sem ele a pessoa precisa de um login usuario@loja."""
+    if not email:
+        if not username or not (_handle(db) or (member and member.is_creator)):
+            return "Sem e-mail, a pessoa precisa de um usuário e de o @ da loja estar definido."
+        return None
+    if not _EMAIL.match(email):
+        return "E-mail inválido."
+    stmt = select(User).where(func.lower(User.email) == email)
+    if member is not None:
+        stmt = stmt.where(User.id != member.id)
+    return "Esse e-mail já tem acesso ao painel." if db.scalar(stmt) else None
 
 
 def _managers_left(db: Session, without: User, after: frozenset[str] | None = None, active: bool = True) -> int:
@@ -64,8 +90,43 @@ def team_page(request: Request, db: Session = Depends(get_db), user: User = Depe
                for m in _team(db)]
     from app.models.company import Company
     company = db.get(Company, company_of(db))
+    from app.models.company import DEFAULT_COMPANY_ID
+    creator_exists = db.scalar(select(User.id).where(User.is_creator.is_(True))) is not None
     return render(request, "team.html", {"members": members, "roles": ROLES, "permissions": PERMISSIONS,
-                                         "handle": company.login_handle if company else None}, db=db)
+                                         "handle": company.login_handle if company else None,
+                                         "can_become_creator": not creator_exists and user.role == "admin"
+                                         and user.company_id == DEFAULT_COMPANY_ID}, db=db)
+
+
+@router.post("/criador", dependencies=[Depends(verify_csrf)])
+def become_creator(request: Request, username: str = Form(""), tirar_email: str = Form(""),
+                   db: Session = Depends(get_db), user: User = Depends(current_user)):
+    """Quem criou o sistema passa a entrar com nome@criador. Só uma vez, enquanto não há criador,
+    e só um administrador da primeira loja (a do próprio criador)."""
+    from app.models.company import DEFAULT_COMPANY_ID
+    from app.services.login_names import CREATOR_HANDLE, clean, valid
+
+    if db.scalar(select(User.id).where(User.is_creator.is_(True))) is not None or user.role != "admin" \
+            or user.company_id != DEFAULT_COMPANY_ID:
+        flash(request, "O criador do sistema já foi definido.", "erro")
+        return RedirectResponse("/equipe", status_code=303)
+    username = clean(username) or user.username or ""
+    if not valid(username):
+        flash(request, "Usuário: de 3 a 40 letras ou números, sem espaço (ex.: alysson).", "erro")
+        return RedirectResponse("/equipe", status_code=303)
+    if db.scalar(select(User).where(User.company_id == user.company_id, User.username == username,
+                                    User.id != user.id)):
+        flash(request, f"O usuário {username} já existe nesta loja.", "erro")
+        return RedirectResponse("/equipe", status_code=303)
+    before = _snapshot(user)
+    user.is_creator, user.username = True, username
+    if tirar_email:
+        user.email = None
+    audit.record(db, actor=f"user:{user.id}", event="equipe.criador_definido", target_type="user",
+                 target_id=user.id, details={"antes": before, "depois": _snapshot(user)})
+    db.commit()
+    flash(request, f"Pronto: agora você entra com {username}@{CREATOR_HANDLE}.")
+    return RedirectResponse("/equipe", status_code=303)
 
 
 @router.post("/loja", dependencies=[Depends(verify_csrf)])
@@ -75,8 +136,13 @@ def save_handle(request: Request, handle: str = Form(""), db: Session = Depends(
     from app.models.company import Company
     from app.services.login_names import clean, valid
 
+    from app.services.login_names import CREATOR_HANDLE
+
     company = db.get(Company, company_of(db))
     new = clean(handle.lstrip("@"))
+    if new == CREATOR_HANDLE:
+        flash(request, f"O @{CREATOR_HANDLE} é reservado. Escolha outro (ex.: atacadao).", "erro")
+        return RedirectResponse("/equipe", status_code=303)
     if not valid(new):
         flash(request, "Use de 3 a 40 letras ou números, sem espaço (ex.: atacadao).", "erro")
         return RedirectResponse("/equipe", status_code=303)
@@ -112,25 +178,23 @@ def add_member(request: Request, name: str = Form(""), email: str = Form(""), ro
     name, email = name.strip(), email.strip().lower()
     username = clean(username) or suggest_username(db, company_of(db), name)
     error = None
-    if not name or not _EMAIL.match(email):
-        error = "Informe o nome e um e-mail válido."
+    if not name:
+        error = "Informe o nome."
     elif role not in ROLES:
         error = "Escolha um papel da lista."
     elif problem := password_problem(password):
         error = problem
-    elif db.scalar(select(User).where(func.lower(User.email) == email)):
-        error = "Esse e-mail já tem acesso ao painel."
     else:
-        error = _username_error(db, username, None)
+        error = _email_error(db, email, None, username) or _username_error(db, username, None)
     if error:
         flash(request, error, "erro")
         return RedirectResponse("/equipe", status_code=303)
-    member = User(name=name, email=email, role=role, company_id=company_of(db), password_hash=hash_password(password),
+    member = User(name=name, email=email or None, role=role, company_id=company_of(db), password_hash=hash_password(password),
                   username=username)
     db.add(member)
     db.flush()
     audit.record(db, actor=f"user:{user.id}", event="equipe.pessoa_adicionada", target_type="user",
-                 target_id=member.id, details={"email": mask_email(email), "depois": _snapshot(member)})
+                 target_id=member.id, details={"depois": _snapshot(member)})
     db.commit()
     flash(request, f"{name} foi adicionado(a) como {role_label(role)}. Passe a senha provisória pessoalmente.")
     return RedirectResponse("/equipe", status_code=303)
@@ -141,8 +205,9 @@ async def update_member(user_id: int, request: Request, db: Session = Depends(ge
                         user: User = Depends(current_user)):
     form = await request.form()
     member = _member(db, user_id)
-    if member is None:
-        flash(request, "Pessoa não encontrada.", "erro")
+    if member is None or _protected(member, user):
+        flash(request, "Pessoa não encontrada." if member is None else "Só o criador do sistema altera a própria conta.",
+              "erro")
         return RedirectResponse("/equipe", status_code=303)
     role = str(form.get("role") or member.role)
     if role not in ROLES:
@@ -166,8 +231,13 @@ async def update_member(user_id: int, request: Request, db: Session = Depends(ge
     if username and username != member.username and (problem := _username_error(db, username, member.id)):
         flash(request, problem, "erro")
         return RedirectResponse("/equipe", status_code=303)
+    email = str(form.get("email") or "").strip().lower() if "email" in form else (member.email or "")
+    if email != (member.email or "") and (problem := _email_error(db, email, member, username)):
+        flash(request, problem, "erro")
+        return RedirectResponse("/equipe", status_code=303)
     before = _snapshot(member)
     member.username = username
+    member.email = email or None
     member.name = str(form.get("name") or member.name).strip()[:120] or member.name
     member.role, member.permissions, member.is_active = role, custom, active
     after = _snapshot(member)
@@ -183,8 +253,9 @@ async def update_member(user_id: int, request: Request, db: Session = Depends(ge
 def reset_password(user_id: int, request: Request, password: str = Form(""), db: Session = Depends(get_db),
                    user: User = Depends(current_user)):
     member = _member(db, user_id)
-    if member is None:
-        flash(request, "Pessoa não encontrada.", "erro")
+    if member is None or _protected(member, user):
+        flash(request, "Pessoa não encontrada." if member is None else "Só o criador do sistema altera a própria conta.",
+              "erro")
         return RedirectResponse("/equipe", status_code=303)
     if problem := password_problem(password):
         flash(request, problem, "erro")

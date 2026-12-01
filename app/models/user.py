@@ -18,7 +18,8 @@ class User(TimestampMixin, Base):
     # todas as empresas (o e-mail é único no sistema) e daí define a empresa da sessão.
     company_id: Mapped[int] = mapped_column(Integer, ForeignKey("companies.id", ondelete="CASCADE"), index=True,
                                             default=1, server_default="1")
-    email: Mapped[str] = mapped_column(String(255), unique=True, index=True)
+    # Opcional: quem entra com usuario@loja pode ficar sem e-mail.
+    email: Mapped[str | None] = mapped_column(String(255), unique=True, index=True, nullable=True)
     name: Mapped[str] = mapped_column(String(120))
     # Usuário dentro da loja (o que vem antes do @ no login: alysson@atacadao).
     username: Mapped[str | None] = mapped_column(String(40), nullable=True)
@@ -28,6 +29,8 @@ class User(TimestampMixin, Base):
     # Permissões marcadas à mão na tela Equipe. Vazio (None) = valem as do papel.
     permissions: Mapped[list[str] | None] = mapped_column(JSON, nullable=True, default=None)
     is_active: Mapped[bool] = mapped_column(default=True)
+    # Criador do sistema: entra com nome@criador (acima das lojas). Só ele mexe na própria conta.
+    is_creator: Mapped[bool] = mapped_column(default=False, server_default="0")
     # Proteção contra tentativas de adivinhar a senha.
     failed_logins: Mapped[int] = mapped_column(Integer, default=0)
     locked_until: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)

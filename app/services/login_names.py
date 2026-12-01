@@ -2,6 +2,8 @@
 
 O que vem depois do @ é o "@" da loja (companies.login_handle); o que vem antes é o usuário
 dentro da loja (users.username). O e-mail continua valendo como login.
+
+``@criador`` é reservado: é o login de quem criou o sistema (users.is_creator), acima das lojas.
 """
 
 import re
@@ -13,6 +15,7 @@ from sqlalchemy.orm import Session
 from app.models.company import Company
 from app.models.user import User
 
+CREATOR_HANDLE = "criador"
 HANDLE_RE = re.compile(r"^[a-z0-9][a-z0-9._-]{1,38}[a-z0-9]$")
 
 
@@ -42,6 +45,8 @@ def find_user(db: Session, login: str) -> User | None:
     login = (login or "").strip().lower()
     if "@" in login:
         username, _, handle = login.rpartition("@")
+        if handle == CREATOR_HANDLE:
+            return db.scalar(select(User).where(User.is_creator.is_(True), User.username == username))
         company = db.scalar(select(Company).where(Company.login_handle == handle))
         if company is not None:
             user = db.scalar(select(User).where(User.company_id == company.id, User.username == username))
