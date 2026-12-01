@@ -218,3 +218,80 @@ document.addEventListener("click", function (event) {
   tick();
   setInterval(tick, 10000);
 })();
+
+// Avisos com som (sino no topo): pergunta nova, venda nova e problema urgente.
+// Ligado/desligado fica guardado neste navegador. Várias abas abertas: só uma consulta por minuto.
+(function () {
+  var bell = document.querySelector("[data-avisos]");
+  var box = document.querySelector("[data-toasts]");
+  if (!bell || !box) return;
+  var KEY_ON = "gda_avisos", KEY_SINCE = "gda_avisos_desde", KEY_LAST = "gda_avisos_ultima";
+  var audio = null;
+  function store(k, v) { try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) {} }
+  function read(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function isOn() { return read(KEY_ON) === "1"; }
+  function paint() {
+    var on = isOn();
+    bell.classList.toggle("is-on", on);
+    bell.setAttribute("aria-pressed", on ? "true" : "false");
+    bell.title = on ? "Avisos com som ligados (clique para desligar)" : "Ligar avisos com som";
+  }
+  function beep(urgent) {
+    try {
+      audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+      var notes = urgent ? [880, 660, 880] : [660, 880];
+      notes.forEach(function (freq, i) {
+        var osc = audio.createOscillator(), gain = audio.createGain();
+        osc.frequency.value = freq; osc.type = "sine";
+        gain.gain.setValueAtTime(0.0001, audio.currentTime + i * 0.18);
+        gain.gain.exponentialRampToValueAtTime(0.25, audio.currentTime + i * 0.18 + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.0001, audio.currentTime + i * 0.18 + 0.16);
+        osc.connect(gain); gain.connect(audio.destination);
+        osc.start(audio.currentTime + i * 0.18); osc.stop(audio.currentTime + i * 0.18 + 0.17);
+      });
+    } catch (e) {}
+  }
+  function toast(item) {
+    var a = document.createElement("a");
+    a.className = "toast toast-" + item.tipo;
+    a.href = item.url;
+    a.textContent = item.titulo;
+    box.appendChild(a);
+    setTimeout(function () { a.remove(); }, 15000);
+    if (document.hidden && window.Notification && Notification.permission === "granted") {
+      try {
+        var n = new Notification("Gerente do Ano", { body: item.titulo, tag: "gda-" + item.tipo, icon: "/static/img/favicon-64.png" });
+        n.onclick = function () { window.focus(); window.location.href = item.url; };
+      } catch (e) {}
+    }
+  }
+  function poll() {
+    if (!isOn()) return;
+    var last = parseInt(read(KEY_LAST) || "0", 10);
+    if (Date.now() - last < 50000) return; // outra aba consultou há pouco
+    store(KEY_LAST, String(Date.now()));
+    var since = read(KEY_SINCE) || "";
+    fetch("/avisos/novidades?desde=" + encodeURIComponent(since), { credentials: "same-origin" })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (data) {
+        if (!data) return;
+        store(KEY_SINCE, data.agora);
+        if (!data.itens.length) return;
+        data.itens.forEach(toast);
+        beep(data.itens.some(function (i) { return i.tipo === "urgente"; }));
+      })
+      .catch(function () {});
+  }
+  bell.addEventListener("click", function () {
+    if (isOn()) { store(KEY_ON, null); store(KEY_SINCE, null); paint(); return; }
+    store(KEY_ON, "1"); store(KEY_SINCE, null); store(KEY_LAST, "0");
+    if (window.Notification && Notification.permission === "default") { try { Notification.requestPermission(); } catch (e) {} }
+    beep(false); // o clique libera o som no navegador; serve também de teste
+    toast({ tipo: "info", titulo: "Avisos com som ligados neste navegador.", url: "#" });
+    paint();
+    poll();
+  });
+  paint();
+  if (isOn()) { store(KEY_LAST, "0"); poll(); }
+  setInterval(poll, 60000);
+})();

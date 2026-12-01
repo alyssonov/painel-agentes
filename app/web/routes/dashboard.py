@@ -107,6 +107,23 @@ def tv_partial(request: Request, db: Session = Depends(get_db), _user: User = De
     return render(request, "partials/tv_board.html", _tv_context(db))
 
 
+@router.get("/avisos/novidades")
+def live_news(desde: str = "", db: Session = Depends(get_db), _user: User = Depends(current_user)):
+    """O que chegou desde a última consulta (avisos com som no navegador)."""
+    from datetime import datetime
+
+    from fastapi.responses import JSONResponse
+
+    from app.services.live_news import news_since
+
+    try:
+        since = datetime.fromisoformat(desde) if desde else None
+    except ValueError:
+        since = None
+    news = news_since(db, since)
+    return JSONResponse({"agora": news.now, "itens": news.items}, headers={"Cache-Control": "no-store"})
+
+
 @router.get("/parciais/pedidos")
 def orders_partial(request: Request, canal: str = "", db: Session = Depends(get_db),
                    _user: User = Depends(current_user)):

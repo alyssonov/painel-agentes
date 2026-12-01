@@ -892,3 +892,14 @@ form > .card { margin-bottom: 16px; }
 .tv-updated, .tv-foot { margin-top: 12px; font-size: 16px; color: var(--muted); }
 @media (max-width: 900px) { .tv { padding: 16px; } .tv-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .tv-list { grid-template-columns: 1fr; } .tv-stat-value { font-size: 56px; } .tv-clock { font-size: 36px; } .tv-title { font-size: 28px; } }
+
+/* Sino dos avisos com som + avisos no canto da tela. */
+.icon-btn .icon { width: 16px; height: 16px; }
+.bell.is-on { color: var(--accent); border-color: var(--accent); background: var(--accent-soft); }
+.toasts { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); z-index: 60; display: grid; gap: 8px;
+  width: min(420px, calc(100vw - 32px)); }
+.toast { display: block; padding: 12px 16px; border-radius: var(--radius-lg); background: var(--card); border: 1px solid var(--line);
+  border-left: 4px solid var(--info-bar); box-shadow: var(--shadow); color: var(--ink); font-weight: 600; text-decoration: none; }
+.toast-venda { border-left-color: var(--ok-bar); }
+.toast-pergunta { border-left-color: var(--warn-bar); }
+.toast-urgente { border-left-color: var(--danger-bar); }
