@@ -1,0 +1,27 @@
+{% extends "app_layout.html" %}
+{% block title %}Produtividade da equipe{% endblock %}
+{% block page_title %}Produtividade da equipe{% endblock %}
+{% block page_subtitle %}<p class="muted">O que cada pessoa fez no painel. Vem do Histórico e das sugestões aprovadas ou descartadas. <a class="link-light" href="/equipe">← Voltar para Equipe</a></p>{% endblock %}
+{% block content %}
+<div class="toolbar">
+  <div class="segmented segmented-light" role="group" aria-label="Período">
+    {% for d, label in [(1, '24 horas'), (7, '7 dias'), (30, '30 dias')] %}
+    <a class="seg{% if dias == d %} is-active{% endif %}" href="/equipe/produtividade?dias={{ d }}"{% if dias == d %} aria-current="true"{% endif %}>{{ label }}</a>
+    {% endfor %}
+  </div>
+</div>
+<section class="card">
+  <div class="table-wrap">
+    <table class="table">
+      <thead><tr><th>Pessoa</th>{% for key, (label, help) in columns.items() %}<th class="num" title="{{ help }}">{{ label }}</th>{% endfor %}</tr></thead>
+      <tbody>
+      {% for p in rows %}
+        <tr><td class="t-strong">{{ p.name }}</td>
+          {% for key in columns %}<td class="num">{% if p.counts[key] %}{{ p.counts[key] }}{% else %}<span class="muted">—</span>{% endif %}</td>{% endfor %}</tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <p class="muted small">{% if dias == 1 %}Últimas 24 horas{% else %}Últimos {{ dias }} dias{% endif %}. Passe o mouse no título de cada coluna para ver o que ela conta. Os números servem para acompanhar o ritmo — não medem a qualidade do trabalho.</p>
+</section>
+{% endblock %}

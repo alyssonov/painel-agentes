@@ -99,6 +99,17 @@ def team_page(request: Request, db: Session = Depends(get_db), user: User = Depe
                                          and user.company_id == DEFAULT_COMPANY_ID}, db=db)
 
 
+@router.get("/produtividade")
+def productivity_page(request: Request, dias: int = 7, db: Session = Depends(get_db),
+                      user: User = Depends(current_user)):
+    """O que cada pessoa fez no período (do Histórico e das Ações propostas)."""
+    from app.services.team_stats import COLUMNS, team_stats
+
+    dias = dias if dias in (1, 7, 30) else 7
+    return render(request, "productivity.html", {"rows": team_stats(db, dias), "columns": COLUMNS, "dias": dias},
+                  db=db)
+
+
 @router.post("/criador", dependencies=[Depends(verify_csrf)])
 def become_creator(request: Request, username: str = Form(""), tirar_email: str = Form(""),
                    db: Session = Depends(get_db), user: User = Depends(current_user)):
