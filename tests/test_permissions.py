@@ -25,7 +25,7 @@ def test_regras_de_permissao():
     assert required_permission("POST", "/perguntas/acao/1/enviar") == SUPPORT
     assert required_permission("GET", "/perguntas") == VIEW
     assert required_permission("POST", "/equipe/2") == TEAM
-    assert required_permission("POST", "/tema") is None
+    assert required_permission("POST", "/logout") is None
     assert required_permission("POST", "/rota-nova-sem-regra") == VIEW  # padrão: no mínimo ver o painel
     assert permissions_of("admin", []) == ALL  # administrador sempre tem tudo
     assert permissions_of("atendimento", None) == {VIEW, SUPPORT, "usar_assistente"}
@@ -43,7 +43,7 @@ def test_toda_rota_tem_regra(client):
             perm = required_permission(method, path)
             assert perm is None or perm in ALL, (method, route.path)
             if perm is None:
-                assert path in ("/tema", "/logout"), route.path
+                assert path == "/logout", route.path
     assert ROUTE_RULES[-1][2] == VIEW
 
 

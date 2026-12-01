@@ -135,8 +135,7 @@ compras, Precificação), **Atendimento** (Perguntas, Pós-venda),
 comparado com o mês passado, o gráfico dos últimos 30 dias, a divisão por
 marketplace, os envios de hoje e os agentes.
 
-O painel abre no **tema escuro**. O botão de sol/lua no topo troca para o
-**tema claro** (a escolha fica guardada no navegador).
+O painel tem um tema só, o **escuro** — a identidade do Gerente do Ano.
 
 ## Assistente de IA
 

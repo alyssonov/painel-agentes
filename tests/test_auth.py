@@ -89,7 +89,7 @@ def test_login_com_token_vencido_volta_a_tela_pronta(client, user):
 
 
 def test_formulario_vencido_mostra_pagina_simples(logged_client):
-    r = logged_client.post("/tema", data={}, headers={"referer": "http://testserver/margem?periodo=30"})
+    r = logged_client.post("/equipe/loja", data={}, headers={"referer": "http://testserver/margem?periodo=30"})
     assert r.status_code == 403 and 'href="/margem?periodo=30"' in r.text
-    r = logged_client.post("/tema", data={}, headers={"referer": "http://testserver//fora.com/x"})
+    r = logged_client.post("/equipe/loja", data={}, headers={"referer": "http://testserver//fora.com/x"})
     assert 'href="/"' in r.text

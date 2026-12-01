@@ -70,10 +70,8 @@ NAV_GROUPS = [
                        ("/integracoes", "Contas conectadas", "plug")]),
 ]
 NAV_ITEMS = [item for _title, items in NAV_GROUPS for item in items]
-THEMES = ("dark", "light")
 # Sugestões que aparecem no chat flutuante do Assistente.
 ASSISTANT_SUGGESTIONS = ["Quanto vendi hoje?", "O que está esperando por mim?", "Onde vejo o lucro de uma venda?"]
-THEME_COOKIE = "tema"
 
 
 def active_nav(path: str) -> str:
@@ -114,7 +112,6 @@ def render(request: Request, template: str, context: dict[str, Any] | None = Non
         "nav_items": NAV_ITEMS,
         "nav_groups": nav_for(getattr(request.state, "user", None)),
         "active_nav": active_nav(request.url.path),
-        "theme": request.cookies.get(THEME_COOKIE) if request.cookies.get(THEME_COOKIE) in THEMES else "dark",
         "current_path": request.url.path,
         "user": getattr(request.state, "user", None),
         # can("ver_financeiro") nos templates: esconde o que a pessoa não pode ver.

@@ -182,14 +182,14 @@ automáticas, nada manual).
 
 ## Visual do painel
 
-- Identidade visual (decisão de 26/11/2026, etapa 2): **tema escuro** como
-  padrão (estrutura da referência "Qo_Shop" + cores da referência "Pi ERP") e
-  **tema claro opcional** (botão sol/lua no topo; rota `POST /tema`, cookie
-  `tema`). Fundo `--bg #0A101C`, cards `--card #111A2B` com borda `--line`,
-  destaque azul `--accent #3B82F6`, cantos 12px (cards) / 8px (botões), fonte do
-  sistema (Segoe UI no Windows). Todas as cores são variáveis em
-  `:root, :root[data-theme="dark"]` e `:root[data-theme="light"]` no
-  `app/web/static/css/app.css` — **nunca usar cor fixa** fora delas.
+- Identidade visual (decisão de 26/11/2026, etapa 2): **tema escuro**
+  (estrutura da referência "Qo_Shop" + cores da referência "Pi ERP"). **Tema
+  único:** o tema claro foi removido em 01/12/2026 (decisão do dono, para
+  reforçar a identidade) — não criar outro tema. Fundo `--bg #0A101C`, cards
+  `--card #111A2B` com borda `--line`, destaque azul `--accent #3B82F6`, cantos
+  12px (cards) / 8px (botões), fonte do sistema (Segoe UI no Windows). Todas as
+  cores são variáveis em `:root` no `app/web/static/css/app.css` — **nunca usar
+  cor fixa** fora delas (impressão é a exceção: preto no branco).
 - Precificação: calculadora "Saia do Prejuízo" (do dono), em
   `app/web/static/js/calculadora.js` — ver `docs/ARQUITETURA.md` §34.
 - Menu lateral em **grupos** (`NAV_GROUPS` em `app/web/templating.py`): Visão
@@ -204,7 +204,7 @@ automáticas, nada manual).
   `--danger`, `--info` e versões `-soft`): verde = tudo certo; âmbar = atenção
   / precisa de você; vermelho = problema / urgente; azul = informação / em
   andamento. Usar pouco, só para sinalizar; sempre junto com texto ou ícone
-  (nunca só a cor); texto colorido com contraste ≥ 4,5:1 nos dois temas. Cores ficam como
+  (nunca só a cor); texto colorido com contraste ≥ 4,5:1. Cores ficam como
   variáveis em `:root` no `app/web/static/css/app.css`.
 - Visão geral: saudação; 4 cards de hoje (faturamento, margem média real,
   perguntas respondidas, reputação, com faixa superior na cor da situação e

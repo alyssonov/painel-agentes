@@ -36,13 +36,6 @@
           <span class="sr-only">: {{ sim_text }}. Nada é enviado aos clientes nem alterado nas lojas.</span>
         </span>
         {% endif %}
-        <form method="post" action="/tema">
-          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-          <button class="icon-btn" type="submit" title="{{ 'Usar tema claro' if theme != 'light' else 'Usar tema escuro' }}"
-                  aria-label="{{ 'Usar tema claro' if theme != 'light' else 'Usar tema escuro' }}">
-            <svg class="icon"><use href="#i-{{ 'sun' if theme != 'light' else 'moon' }}"/></svg>
-          </button>
-        </form>
         <form method="post" action="/logout">
           <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
           <button class="btn btn-ghost" type="submit" title="Sair">
