@@ -76,6 +76,37 @@ async def save_alert_filter(request: Request, db: Session = Depends(get_db), use
     return RedirectResponse("/#atencao", status_code=303)
 
 
+def _tv_context(db: Session) -> dict:
+    """Números do modo TV: só operação (sem valores nem nomes de clientes — a TV fica à vista)."""
+    from app.core.db import utcnow
+    from app.core.timeutil import to_local
+    from app.models.enums import KanbanStatus
+
+    columns = dashboard.kanban(db)
+    by = {c.status: c for c in columns}
+    pending = by[KanbanStatus.TO_PICK].orders + by[KanbanStatus.PACKED].orders
+    late = [o for o in by[KanbanStatus.PROBLEM].orders if o.time_label == "atrasado"]
+    problems = [o for o in by[KanbanStatus.PROBLEM].orders if o.time_label != "atrasado"]
+    shipped = len(by[KanbanStatus.SHIPPED].orders)
+    total = shipped + len(pending) + len(by[KanbanStatus.PROBLEM].orders)
+    return {
+        "columns": columns, "next": (late + pending)[:12], "late": len(late), "problems": len(problems),
+        "shipped": shipped, "total": total, "pct": round(shipped / total * 100) if total else 100,
+        "updated": to_local(utcnow()).strftime("%H:%M"), "real": dashboard.has_real_data(db),
+    }
+
+
+@router.get("/tv")
+def tv_page(request: Request, db: Session = Depends(get_db), _user: User = Depends(current_user)):
+    """Modo TV do galpão: tela cheia com os envios de hoje; atualiza sozinha a cada minuto."""
+    return render(request, "tv.html", _tv_context(db), db=db)
+
+
+@router.get("/tv/parcial")
+def tv_partial(request: Request, db: Session = Depends(get_db), _user: User = Depends(current_user)):
+    return render(request, "partials/tv_board.html", _tv_context(db))
+
+
 @router.get("/parciais/pedidos")
 def orders_partial(request: Request, canal: str = "", db: Session = Depends(get_db),
                    _user: User = Depends(current_user)):

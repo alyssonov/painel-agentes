@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}Envios de hoje · TV{% endblock %}
+{% block body_class %}page-tv{% endblock %}
+{% block body %}
+<main class="tv">
+  <header class="tv-head">
+    <div class="tv-brand">
+      <img src="/static/img/robo.svg?v={{ asset_v }}" width="56" height="56" alt="">
+      <div><h1 class="tv-title">Envios de hoje</h1>
+        <p class="tv-sub">{{ store_name or '' }}{% if not real %} · simulação{% endif %}</p></div>
+    </div>
+    <div class="tv-clock" data-relogio aria-live="off">{{ updated }}</div>
+  </header>
+  <div hx-get="/tv/parcial" hx-trigger="every 60s" hx-swap="innerHTML">
+    {% include "partials/tv_board.html" %}
+  </div>
+  <p class="tv-foot">Atualiza sozinho a cada minuto · <a class="link" href="/">voltar ao painel</a></p>
+</main>
+{% endblock %}

@@ -190,6 +190,7 @@
 <section class="card" aria-labelledby="orders-title">
   <div class="card-head">
     <h2 id="orders-title" class="card-title">{{ 'Envios de hoje' if ov.dispatch else 'Pedidos de hoje' }}</h2>
+    <a class="link small" href="/tv" target="_blank" rel="noopener">Abrir no modo TV ↗</a>
     {% if ov.dispatch %}<span class="muted small">{{ ov.dispatch.to_ship }} para enviar hoje{% if ov.dispatch.late %} · <span class="text-danger">{{ ov.dispatch.late }} atrasado(s)</span>{% endif %} · pelo prazo de despacho do Mercado Livre e da Shopee</span>{% endif %}
   </div>
   {% include "partials/kanban.html" %}

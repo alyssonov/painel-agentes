@@ -1,0 +1,32 @@
+<section class="tv-stats" aria-label="Resumo dos envios">
+  {% for col in columns %}
+  <div class="tv-stat tv-{{ col.status }}">
+    <p class="tv-stat-label">{{ col.label }}</p>
+    <p class="tv-stat-value">{{ col.orders|length }}</p>
+  </div>
+  {% endfor %}
+</section>
+<section class="tv-progress" aria-label="Andamento do dia">
+  <div class="tv-progress-head">
+    <span><strong>{{ shipped }}</strong> de {{ total }} já saíram</span>
+    {% if late %}<span class="tv-late">⚠ {{ late }} atrasado(s)</span>{% elif total and shipped == total %}<span class="tv-done">✓ Tudo enviado</span>{% endif %}
+  </div>
+  <progress class="tv-bar" max="100" value="{{ pct }}">{{ pct }}%</progress>
+</section>
+<section class="tv-next" aria-label="Próximos a sair">
+  <h2 class="tv-next-title">Próximos a sair</h2>
+  {% if next %}
+  <ol class="tv-list">
+    {% for o in next %}
+    <li class="tv-item{% if o.time_label == 'atrasado' %} is-late{% endif %}">
+      <span class="chip chip-{{ o.channel }}">{{ o.channel_label }}</span>
+      <span class="tv-item-title">{{ o.summary }}</span>
+      <span class="tv-item-time">{{ 'ATRASADO' if o.time_label == 'atrasado' else o.time_label }}</span>
+    </li>
+    {% endfor %}
+  </ol>
+  {% else %}
+  <p class="tv-empty">Nada esperando para sair agora. ✓</p>
+  {% endif %}
+  <p class="tv-updated">Atualizado às {{ updated }}</p>
+</section>

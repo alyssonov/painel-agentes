@@ -206,3 +206,15 @@ document.addEventListener("click", function (event) {
   var panel = document.getElementById("gs-resultados");
   if (panel && !event.target.closest(".gs")) panel.innerHTML = "";
 });
+
+// Relógio do modo TV (atualiza a cada 10 s, no horário do computador).
+(function () {
+  var clock = document.querySelector("[data-relogio]");
+  if (!clock) return;
+  function tick() {
+    var d = new Date();
+    clock.textContent = String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0");
+  }
+  tick();
+  setInterval(tick, 10000);
+})();
