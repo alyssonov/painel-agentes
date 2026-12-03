@@ -163,6 +163,8 @@ def run_onix_sync(session_factory: sessionmaker[Session], *, client: OnixClient 
                         set_cost(extra, info.cost_cents)
                     extra.cost_manual = False  # o Onix achou o SKU exato: o custo dele vale
                 extra.onix_brand = info.brand
+                if not kit:
+                    extra.onix_factory_code = (info.factory_code or "")[:64] or None
                 # Estoque mínimo, código de fábrica e local do item avulso não valem para o kit.
                 if not kit and extra.min_stock is None and info.min_qty:
                     extra.min_stock = info.min_qty

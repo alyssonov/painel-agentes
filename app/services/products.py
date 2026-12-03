@@ -95,6 +95,14 @@ class ProductRow:
             or (self.extra.onix_brand if self.extra else None) or self.listing_brand
 
     @property
+    def factory_code(self) -> str | None:
+        """Código de fábrica: o do Onix ("Cód. Fábrica"); antes da próxima leitura do Onix, o código
+        no fornecedor (que veio do mesmo campo)."""
+        if not self.extra:
+            return None
+        return self.extra.onix_factory_code or self.extra.supplier_code
+
+    @property
     def brand_source(self) -> str | None:
         if self.extra and self.extra.brand:
             return "escrita no painel"
@@ -156,7 +164,7 @@ def list_products(db: Session, q: str = "", flt: str = "", brand: str = "") -> l
     rows = [ProductRow(p, extras.get(p.id), stock.get(p.id), by_listing.get(p.id)) for p in db.scalars(stmt)]
     wanted = terms(q)
     if wanted:
-        rows = [r for r in rows if matches(wanted, r.product.name, r.product.sku, r.brand, *(
+        rows = [r for r in rows if matches(wanted, r.product.name, r.product.sku, r.brand, r.factory_code, *(
             (format_compatibility(r.extra.compatibility), r.extra.supplier, r.extra.location) if r.extra else ()))]
     if brand == NO_BRAND:
         rows = [r for r in rows if not r.brand]

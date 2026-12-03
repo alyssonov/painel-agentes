@@ -143,3 +143,15 @@ def test_marca_do_olist_do_anuncio_ou_escrita(logged_client, db):
     db.refresh(olist)
     assert olist.brand == "Cofap"  # o que veio do Olist continua guardado, sem mexer no Olist
     assert "Sabó" in logged_client.get("/produtos?marca=sabo").text
+
+
+def test_coluna_codigo_em_produtos(logged_client, db):
+    from app.models import Product, ProductExtra
+    p = Product(sku="RET-9", name="Retentor de bengala", cost_cents=100)
+    db.add(p)
+    db.flush()
+    db.add(ProductExtra(product_id=p.id, onix_factory_code="BX-4471", compatibility=[]))
+    db.commit()
+    html = logged_client.get("/produtos").text
+    assert ">Código<" in html and "BX-4471" in html and "Compatível com" not in html
+    assert "Retentor de bengala" in logged_client.get("/produtos?busca=bx-4471").text  # busca pelo código

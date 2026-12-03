@@ -76,6 +76,8 @@ def test_sincronizacao_preenche_sem_sobrescrever(db, onix_env):
     e1, e2 = extras[semi.id], extras[manual.id]
     assert (e1.onix_cost_cents, e1.onix_brand, e1.min_stock, e1.supplier_code) == (2470, "ALLEN", 20, "81730")
     assert (e2.onix_cost_cents, e2.min_stock, e2.supplier_code) == (510, 3, "X-1")  # o que já existia ficou
+    # "Cód. Fábrica" do Onix fica guardado à parte, sempre atualizado (coluna "Código" em Produtos)
+    assert e1.onix_factory_code == "81730"
     db.refresh(semi)
     assert semi.cost_cents == 2200  # o Olist nunca é alterado (o lucro passa a usar o custo do Onix)
     rows = {r.product.sku: r for r in list_products(db)}

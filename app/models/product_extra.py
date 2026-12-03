@@ -27,6 +27,8 @@ class ProductExtra(CompanyScoped, TimestampMixin, Base):
     # Marca escrita à mão (vale mais que a do Olist e a do anúncio).
     brand: Mapped[str | None] = mapped_column(String(80), nullable=True)
     onix_brand: Mapped[str | None] = mapped_column(String(80), nullable=True)  # marca no Onix (só leitura)
+    # "Cód. Fábrica" do Onix (só leitura; coluna "Código" em Produtos). Atualizado a cada leitura do Onix.
+    onix_factory_code: Mapped[str | None] = mapped_column(String(64), nullable=True)
     supplier: Mapped[str | None] = mapped_column(String(120), nullable=True)
     supplier_code: Mapped[str | None] = mapped_column(String(64), nullable=True)  # código do item no fornecedor
     # Custo informado pelo Onix (loja física) ou pela planilha. É o custo usado no lucro (app/services/costs.py);
