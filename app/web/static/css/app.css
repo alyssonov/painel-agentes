@@ -858,10 +858,9 @@ form > .card { margin-bottom: 16px; }
 .goal-edit { margin-top: 8px; }
 .goal-edit form { margin-top: 8px; }
 .goal-empty form { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
-/* Meta + ponto de equilíbrio no mesmo cartão (lado a lado; um embaixo do outro no celular). */
-.goals-card { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); padding: 0; margin-bottom: 14px; overflow: hidden; }
-.goal-pane { padding: 16px 20px; border-top: 3px solid var(--line); min-width: 0; }
-.goal-pane + .goal-pane { border-left: 1px solid var(--line); }
+/* Meta do mês e ponto de equilíbrio: dois cartões separados, lado a lado (um embaixo do outro em tela estreita). */
+.goals-card { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; }
+.goal-pane { border-top: 3px solid var(--line); min-width: 0; }
 .goal-pane.goal-ok { border-top-color: var(--ok-bar); }
 .goal-pane.goal-warn { border-top-color: var(--warn-bar); }
 .goal-pane .goal-pct { font-size: 20px; }
@@ -872,7 +871,6 @@ form > .card { margin-bottom: 16px; }
 .pill-ok { background: var(--ok-soft); color: var(--ok); }
 .pill-warn { background: var(--warn-soft); color: var(--warn); }
 .pill-danger { background: var(--danger-soft); color: var(--danger); }
-@media (max-width: 700px) { .goal-pane + .goal-pane { border-left: 0; } }
 
 
 /* Modo TV do galpão (/tv): letras grandes, leitura de longe. */

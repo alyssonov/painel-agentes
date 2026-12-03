@@ -1016,7 +1016,7 @@ Decisão do dono: aplicar os pacotes de layout de leitura e dinâmico.
   (Concorrentes, Catálogo do ML), Promoções e Impostos e taxas. As **Sugestões de
   preço** saíram do Estoque para `/precificacao/sugestoes` (o Estoque só mostra um
   aviso com link). As rotas de aprovar/descartar continuam em `/estoque-precos/preco/...`.
-- **Visão geral:** meta + ponto de equilíbrio num cartão (`.goals-card`);
+- **Visão geral:** meta e ponto de equilíbrio em dois cartões lado a lado (`.goals-card`; separados a pedido do dono);
   cartões do mês sem "—"/"R$ 0,00" quando não há comparação; "Agentes agora" com
   resumo e só os agentes que pedem algo (`AgentView.pending` = ações pendentes;
   `needs_you` = pendente ou com erro).
