@@ -7,7 +7,7 @@ ou chaves no chat**: quando for preciso, o passo a passo diz onde colocar
 
 Situações: 🔴 bloqueia algo · 🟡 em andamento · ⚪ ainda não necessário · ✅ resolvido
 
-Última atualização: 01/12/2026
+Última atualização: 03/12/2026
 
 ---
 
@@ -28,6 +28,7 @@ Situações: 🔴 bloqueia algo · 🟡 em andamento · ⚪ ainda não necessár
 | T11 | Testar a **conferência de embalagem** com o leitor (o painel aprende os códigos na primeira vez) | Pedidos → Conferir embalagem | 🟡 |
 | T13 | **Correção de preço**: escolher a margem desejada, seguir o plano da semana e marcar as caixinhas | Precificação → Correção de preço | 🟡 |
 | T12 | Abrir o **modo TV** no monitor do galpão | Visão geral → Abrir no modo TV | ⚪ quando quiser |
+| T14 | **Colar a documentação oficial do Mercado Livre** (o site bloqueia leitura automática): página "Visitas" (developers.mercadolivre.com.br/pt-br/recurso-visits) para a conversão do ML, e "Gerenciar ofertas" (…/pt-br/gerenciar-ofertas, com as páginas de cada tipo de campanha) para as promoções com margem | No chat: abrir a página, Ctrl+A, Ctrl+C e colar | 🔴 bloqueia conversão do ML e promoções |
 
 ## A. Decisões (preciso da sua resposta antes de mexer)
 

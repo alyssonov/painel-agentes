@@ -1,0 +1,48 @@
+{% extends "app_layout.html" %}
+{% block title %}Conversão dos anúncios{% endblock %}
+{% block page_title %}Conversão dos anúncios{% endblock %}
+{% block page_subtitle %}<p class="muted">De cada 100 visitas, quantas viram venda — por marketplace e por anúncio — e quanto das vendas vem da publicidade. Anúncio com muita visita e pouca venda costuma ter problema de preço, foto, título ou compatibilidade.</p>{% endblock %}
+{% block content %}
+<div class="toolbar">
+  <div class="segmented segmented-light" role="group" aria-label="Marketplace">
+    {% for value, label in [('', 'Todos'), ('ml', 'Mercado Livre'), ('shopee', 'Shopee')] %}<a class="seg{% if canal == value %} is-active{% endif %}" href="?canal={{ value }}&aba={{ aba }}">{{ label }}</a>{% endfor %}
+  </div>
+  <div class="toolbar-actions"><a class="btn btn-secondary" href="/anuncios">← Anúncios</a></div>
+</div>
+
+<section class="stats" aria-label="Conversão por marketplace">
+  {% for c in v.channels %}
+  <article class="card stat tone-info">
+    <p class="stat-label">{{ c.label }}: conversão</p>
+    <p class="stat-value">{{ c.conversion|pct if c.conversion is not none else '—' }}</p>
+    <p class="stat-foot muted">{% if c.since %}{{ c.orders }} pedido(s) em {{ '{:,}'.format(c.views).replace(',', '.') }} visita(s){% if c.partial %} · desde {{ c.since.strftime('%d/%m') }}{% else %} · 30 dias{% endif %}{% else %}Juntando as visitas: a conta aparece a partir do segundo dia de leitura.{% endif %}</p>
+  </article>
+  <article class="card stat tone-info">
+    <p class="stat-label">{{ c.label }}: vendas pela publicidade</p>
+    <p class="stat-value">{{ c.paid_pct|pct if c.paid_pct is not none else '—' }}</p>
+    <p class="stat-foot muted">{% if c.all_orders %}{{ c.ads_sales }} de {{ c.all_orders }} pedido(s) vieram de anúncio pago; o resto é orgânico{% else %}sem pedidos no período{% endif %}</p>
+  </article>
+  {% endfor %}
+</section>
+
+<section class="card" aria-labelledby="conv-lista">
+  <div class="card-head"><h2 id="conv-lista" class="card-title">Por anúncio</h2><span class="muted small">mais visitados primeiro</span></div>
+  <nav class="segmented segmented-light seg-wrap" aria-label="Filtro">
+    {% for key, label in tabs.items() %}<a class="seg{% if aba == key %} is-active{% endif %}" href="?canal={{ canal }}&aba={{ key }}">{{ label }}{% if key == 'pouca_venda' %} ({{ low_count }}){% else %} ({{ v.items|length }}){% endif %}</a>{% endfor %}
+  </nav>
+  {% if items %}
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th>Anúncio</th><th class="num">Visitas</th><th class="num">Pedidos</th><th class="num">Conversão</th><th class="num">Unidades</th><th class="num">Pela publicidade</th></tr></thead>
+    <tbody>{% for i in items %}
+      <tr><td><span class="t-strong">{{ i.title }}</span><br><span class="muted small">{{ 'Mercado Livre' if i.channel == 'ml' else 'Shopee' }} · {{ i.item_id }}</span>
+          {% if i.low %}<br><span class="badge badge-atencao">Muita visita, pouca venda</span>{% endif %}</td>
+        <td class="num">{{ i.views }}</td><td class="num">{{ i.orders }}</td>
+        <td class="num">{{ i.conversion|pct if i.conversion is not none else '—' }}</td>
+        <td class="num">{{ i.units }}</td>
+        <td class="num">{{ i.paid_pct|pct if i.paid_pct is not none else '—' }}</td></tr>
+    {% endfor %}</tbody>
+  </table></div>
+  {% else %}<p class="muted">Ainda sem visitas lidas. O painel guarda as visitas uma vez por dia; a conversão aparece a partir do segundo dia.</p>{% endif %}
+  <p class="muted small">"Muita visita, pouca venda": {{ 50 }} visitas ou mais e conversão abaixo da metade da média do marketplace. "Pela publicidade": unidades vendidas pelo Mercado Ads ÷ unidades vendidas do anúncio (na Shopee, só existe o total da loja, no cartão acima). Vendas ligadas ao anúncio pelo SKU.</p>
+</section>
+{% endblock %}

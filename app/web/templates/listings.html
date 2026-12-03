@@ -3,7 +3,7 @@
 {% block page_title %}Anúncios{% endblock %}
 {% block page_subtitle %}<p class="muted">Nota de qualidade de cada anúncio no Mercado Livre e sugestões de texto do agente. Nada é publicado sem a sua aprovação.</p>{% endblock %}
 {% block content %}
-{% if can('aprovar_precos_anuncios') %}<div class="toolbar"><span></span><div class="toolbar-actions"><a class="btn btn-primary" href="/anuncios/massa">Ações em massa (Mercado Livre e Shopee) →</a></div></div>{% endif %}
+<div class="toolbar"><span></span><div class="toolbar-actions"><a class="btn btn-secondary" href="/anuncios/conversao">Conversão (visitas → vendas) →</a>{% if can('aprovar_precos_anuncios') %}<a class="btn btn-primary" href="/anuncios/massa">Ações em massa (Mercado Livre e Shopee) →</a>{% endif %}</div></div>
 <section class="stats" aria-label="Qualidade dos anúncios">
   <article class="card stat tone-ok"><p class="stat-label">Profissional</p><p class="stat-value">{{ counts['Profissional'] }}</p><p class="stat-foot muted">Boa qualidade</p></article>
   <article class="card stat {{ 'tone-warn' if counts['Satisfatória'] else 'tone-ok' }}"><p class="stat-label">Satisfatória</p><p class="stat-value">{{ counts['Satisfatória'] }}</p><p class="stat-foot muted">Dá para melhorar</p></article>

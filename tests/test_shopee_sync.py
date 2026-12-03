@@ -53,6 +53,8 @@ def _shopee_api(router, details, escrow=ESCROW, comments=None, ads=None, items=N
         router.get(f"{HOST}/product/get_model_list").mock(return_value=ok({"response": {"model": []}}))
     router.get(f"{HOST}/product/get_comment").mock(return_value=ok({"response": {
         "item_comment_list": comments or [], "more": False, "next_cursor": ""}}))
+    router.get(f"{HOST}/product/get_item_extra_info").mock(return_value=ok({"response": {"item_list": [
+        {"item_id": int(i["item_id"]), "views": int(i.get("views", 0)), "sale": 0} for i in items or []]}}))
     router.get(f"{HOST}/returns/get_return_list").mock(return_value=ok({"response": {
         "more": False, "return": returns or []}}))
 
@@ -118,7 +120,7 @@ def test_sincronizacao_le_envios_e_taxas_e_liga_ao_pedido_do_olist(db, shopee_ac
     run = run_shopee_sync(get_sessionmaker(), client_factory=_factory)
     assert run.status == SyncStatus.OK, run.error
     assert run.counts == {"pedidos": 3, "envios": 3, "taxas": 1, "avaliacoes": 0, "publicidade": 0, "anuncios": 0,
-                          "documentos": 0, "devolucoes": 0}
+                          "documentos": 0, "devolucoes": 0, "visitas": 0}
     # só os campos necessários: nada de endereço/telefone do comprador
     fields = detail_route.calls[0].request.url.params["response_optional_fields"]
     assert "recipient_address" not in fields and "buyer_username" not in fields

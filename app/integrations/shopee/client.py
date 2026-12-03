@@ -90,6 +90,11 @@ VEHICLE_PATH = "/api/v2/product/get_vehicle_list_by_compatibility_detail"
 #   "more" e "return" [{return_sn, order_sn, status, reason, text_reason, refund_amount,
 #   create_time, update_time, item: [{item_id, model_id, name, amount, item_sku, variation_sku}]}].
 RETURN_LIST_PATH = "/api/v2/returns/get_return_list"
+# Visitas. Doc. oficial consultada em 04/12/2026 (página aberta no navegador):
+#   https://open.shopee.com/documents/v2/v2.product.get_item_extra_info?module=89&type=1
+#   item_id_list (até 50) → item_list [{item_id, sale, views, likes, rating_star, comment_count}];
+#   "views" = visitas acumuladas do anúncio.
+ITEM_EXTRA_PATH = "/api/v2/product/get_item_extra_info"
 RETURN_PAGE = 100
 ITEM_PAGE = 100
 ITEM_INFO_BATCH = 50
@@ -274,6 +279,15 @@ class ShopeeClient(ReadOnlyApiClient):
         data = self._get(ADS_DAILY_PATH, {"start_date": start.strftime("%d-%m-%Y"),
                                           "end_date": end.strftime("%d-%m-%Y")})
         return data if isinstance(data, list) else []
+
+    def get_items_extra(self, item_ids: list[int]) -> list[dict]:
+        """Visitas e vendas acumuladas dos anúncios (até 50 por consulta; listas maiores são divididas)."""
+        out = []
+        for i in range(0, len(item_ids), ITEM_INFO_BATCH):
+            chunk = item_ids[i:i + ITEM_INFO_BATCH]
+            page = self._get(ITEM_EXTRA_PATH, {"item_id_list": ",".join(str(x) for x in chunk)})
+            out += [row for row in page.get("item_list") or [] if isinstance(row, dict)]
+        return out
 
     def iter_returns(self, since_utc: datetime, until_utc: datetime) -> Iterator[dict]:
         """Devoluções/reembolsos criados no período (fatias de 15 dias, como a Shopee exige)."""

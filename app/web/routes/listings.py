@@ -62,6 +62,28 @@ def listings_page(request: Request, busca: str = "", db: Session = Depends(get_d
                                              "search_limit": SEARCH_LIMIT}, db=db)
 
 
+CONVERSION_TABS = {"pouca_venda": "Muita visita, pouca venda", "todos": "Todos"}
+
+
+@router.get("/conversao")
+def conversion_page(request: Request, canal: str = "", aba: str = "pouca_venda", db: Session = Depends(get_db),
+                    user: User = Depends(current_user)):
+    """Visitas → vendas de cada anúncio, e quanto das vendas vem da publicidade (só leitura)."""
+    from app.agents.config import has_real_data
+    from app.services.conversion import conversion_view
+
+    canal = canal if canal in ("", "ml", "shopee") else ""
+    view = conversion_view(db, channel=canal, demo=not has_real_data(db))
+    low = [i for i in view.items if i.low]
+    aba = aba if aba in CONVERSION_TABS else "pouca_venda"
+    if aba == "pouca_venda" and not low:
+        aba = "todos"
+    return render(request, "conversion.html", {
+        "v": view, "items": (low if aba == "pouca_venda" else view.items)[:200], "low_count": len(low),
+        "canal": canal, "aba": aba, "tabs": CONVERSION_TABS,
+    }, db=db)
+
+
 @router.post("/acao/{action_id}/aprovar", dependencies=[Depends(verify_csrf)])
 def approve(request: Request, action_id: int, descricao: str = Form(""), titulo: str = Form(""),
             db: Session = Depends(get_db), user: User = Depends(current_user)):
