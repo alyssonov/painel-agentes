@@ -16,9 +16,24 @@
   </div>
 </div>
 
-{% if can("usar_precificacao") %}
-<p class="notice small"><span class="badge badge-info">Imposto</span> Cada estado tem um imposto diferente. Veja a % certa para a sua precificação, pesada pelos estados para onde você vende: <a href="/precificacao/impostos">Imposto por estado →</a></p>
-{% endif %}
+{% set editable = can('configurar_loja') %}
+<form class="card" method="post" action="/precificacao/impostos" aria-labelledby="uf-imposto">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="voltar" value="/margem/estados">
+  <div class="card-head"><h2 id="uf-imposto" class="card-title">Imposto por estado</h2>
+    <span class="muted small">{% if company.cnpj %}Olist: CNPJ {{ company.cnpj }} · {{ company.uf or 'estado não informado' }}{% else %}Os dados da empresa chegam do Olist na próxima leitura.{% endif %}</span></div>
+  <p class="muted small">Cada estado do comprador tem um imposto diferente (ICMS do seu estado + DIFAL do estado do comprador + PIS/Cofins). Informe a sua empresa e o painel calcula a % de cada estado e a média pelas suas vendas dos últimos 90 dias — o número para a precificação.</p>
+  {% include "partials/tax_company_form.html" %}
+  <div class="uf-tax-foot">
+    <p class="uf-tax-avg"><span class="muted small">Imposto médio pelas suas vendas</span><br>
+      <strong class="stat-value">{{ (fmt_pct(tax.average|round(2)) ~ '%') if tax.average is not none else '—' }}</strong>
+      <span class="muted small">· usado hoje na precificação: {{ fmt_pct(current_tax) or '0' }}%</span></p>
+    <div class="actions">
+      {% if editable %}<button class="btn" type="submit">Salvar e recalcular</button>{% endif %}
+      {% if editable and tax.average is not none and (tax.average - current_tax)|abs >= 0.01 %}<button class="btn btn-primary" type="submit" formaction="/precificacao/impostos/usar">Usar {{ fmt_pct(tax.average|round(2)) }}% na precificação</button>{% endif %}
+      {% if can("usar_precificacao") %}<a class="btn btn-ghost" href="/precificacao/impostos">Ver a conta de cada estado →</a>{% endif %}
+    </div>
+  </div>
+</form>
 {% if v.unknown_orders %}
 <p class="notice small"><span class="badge badge-info">Aviso</span> {{ v.unknown_orders }} de {{ v.total_orders }} pedido(s) ainda sem estado ({{ v.unknown_revenue|brl }}). O painel está lendo o estado dos pedidos antigos no Olist, aos poucos; os novos já chegam com o estado.</p>
 {% endif %}
@@ -30,7 +45,7 @@
       <svg class="uf-map" viewBox="{{ viewbox }}" role="img" aria-label="Mapa do Brasil com as vendas de cada estado">
         {% for s, path, lx, ly, small in v.shapes %}
         <g class="uf-state uf-l{{ s.level }}" data-uf="{{ s.uf }}" tabindex="0"
-           data-tip="{{ s.name }}: {{ s.revenue|brl }} · {{ s.orders }} pedido(s){% if s.share %} · {{ s.share|pct }}{% endif %}">
+           data-tip="{{ s.name }}: {{ s.revenue|brl }} · {{ s.orders }} pedido(s){% if s.share %} · {{ s.share|pct }}{% endif %}{% if tax.average is not none and tax_by_uf.get(s.uf) is not none %} · imposto {{ fmt_pct(tax_by_uf[s.uf]|round(2)) }}%{% endif %}">
           <title>{{ s.name }}: {{ s.revenue|brl }} · {{ s.orders }} pedido(s){% if s.share %} · {{ s.share|pct }}{% endif %}</title>
           <path d="{{ path }}"/>
           <text x="{{ lx }}" y="{{ ly }}" class="uf-code{% if small %} uf-code-sm{% endif %}">{{ s.uf }}</text>
@@ -55,7 +70,7 @@
           <div class="uf-rank-body">
             <div class="uf-rank-line"><span class="t-strong">{{ s.name }}</span><span class="t-strong">{{ s.revenue|brl if criterio != 'pedidos' else s.orders ~ ' pedido(s)' }}</span></div>
             <progress class="goal-bar" max="{{ top or 1 }}" value="{{ s.revenue if criterio != 'pedidos' else s.orders }}"></progress>
-            <div class="uf-rank-line muted small"><span>{{ s.orders ~ ' pedido(s)' if criterio != 'pedidos' else s.revenue|brl }} · ticket {{ s.ticket|brl }}</span><span>{{ s.share|pct }}</span></div>
+            <div class="uf-rank-line muted small"><span>{{ s.orders ~ ' pedido(s)' if criterio != 'pedidos' else s.revenue|brl }} · ticket {{ s.ticket|brl }}{% if tax.average is not none and tax_by_uf.get(s.uf) is not none %} · imposto {{ fmt_pct(tax_by_uf[s.uf]|round(2)) }}%{% endif %}</span><span>{{ s.share|pct }}</span></div>
           </div>
         </li>
         {% endfor %}

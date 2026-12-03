@@ -127,7 +127,7 @@ def test_pagina_salvar_e_usar(logged_client, db):
     token = csrf_from(page.text)
     r = logged_client.post("/precificacao/impostos", data={
         "csrf_token": token, "regime": "real", "origem": "go", "beneficio": "1", "carga_inter": "3",
-        "carga_intra": "", "pis_cofins": "0", "interna_BA": "20,5", "fcp_BA": "1"}, follow_redirects=False)
+        "carga_intra": "", "pis_cofins": "0", "tabela": "1", "interna_BA": "20,5", "fcp_BA": "1"}, follow_redirects=False)
     assert r.status_code == 303
     cfg = st.load_config(db)
     assert (cfg.origin, cfg.benefit, cfg.benefit_inter, cfg.benefit_intra, cfg.pis_cofins) == ("GO", True, 3.0, None, 0.0)
@@ -143,3 +143,29 @@ def test_pagina_salvar_e_usar(logged_client, db):
 def test_simulacao_mostra_a_tabela(logged_client):
     html = logged_client.get("/precificacao/impostos").text
     assert "São Paulo" in html and "DIFAL" in html
+
+
+def test_formulario_em_vendas_por_estado(logged_client, db):
+    connect_account(db)
+    set_setting(db, "empresa_fiscal", {"cnpj": "11.222.333/0001-44", "uf": "GO", "regime": "normal"})
+    set_setting(db, st.KEY, {"regime": "real", "origin": "GO", "rates": {"BA": [21.0, 0.0]}})
+    p = product(db, "IMP-3", price=10000)
+    sale(db, p, hours_ago=1).state_uf = "BA"
+    db.commit()
+    page = logged_client.get("/margem/estados")
+    assert "Imposto por estado" in page.text and "11.222.333/0001-44" in page.text and "imposto 9" not in page.text
+    assert "· imposto " in page.text  # % de cada estado no ranking
+    r = logged_client.post("/precificacao/impostos", data={
+        "csrf_token": csrf_from(page.text), "voltar": "/margem/estados", "regime": "real", "origem": "GO",
+        "cnpj": "99888777000166", "beneficio": "1", "carga_inter": "7,24", "carga_intra": "7,24", "pis_cofins": "0"},
+        follow_redirects=False)
+    assert r.status_code == 303 and r.headers["location"] == "/margem/estados"
+    cfg = st.load_config(db)
+    assert cfg.cnpj == "99.888.777/0001-66" and cfg.benefit_inter == 7.24 and cfg.rates == {"BA": [21.0, 0.0]}
+    # Endereço de volta fora da lista: vai para a página do imposto.
+    r = logged_client.post("/precificacao/impostos/usar", data={
+        "csrf_token": csrf_from(page.text), "voltar": "https://exemplo.com"}, follow_redirects=False)
+    assert r.headers["location"] == "/precificacao/impostos"
+    db.expire_all()
+    assert get_setting(db, "tax_rate_pct") == pytest.approx(7.24 + (21 - 12))
+    assert st.format_cnpj("123") == ""

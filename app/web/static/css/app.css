@@ -1033,3 +1033,8 @@ form > .card { margin-bottom: 16px; }
 .tax-form .check { padding-bottom: 8px; }
 .tax-rate input { width: 4.5em; text-align: right; padding: 4px 6px; background: var(--field); color: var(--ink);
   border: 1px solid var(--line); border-radius: 6px; font: inherit; }
+
+/* Vendas por estado: rodapé do bloco "Imposto por estado" (média + botões). */
+.uf-tax-foot { display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: center; justify-content: space-between; margin-top: 12px; }
+.uf-tax-avg { margin: 0; }
+.uf-tax-foot .actions { margin: 0; }

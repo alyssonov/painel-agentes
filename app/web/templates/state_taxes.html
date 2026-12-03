@@ -18,7 +18,7 @@
     <p class="stat-value">{{ fmt_pct(current_tax) or '0' }}%</p>
     <p class="stat-foot muted">{% if v.average is not none and (v.average - current_tax)|abs >= 0.1 %}{{ 'Abaixo' if current_tax < v.average else 'Acima' }} da média em {{ fmt_pct((v.average - current_tax)|abs|round(2)) }} ponto(s).{% else %}Igual à média.{% endif %}</p>
     {% if editable and v.average is not none %}
-    <form method="post" action="/precificacao/impostos/usar"><input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <form method="post" action="/precificacao/impostos/usar"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="voltar" value="/precificacao/impostos">
       <button class="btn btn-primary" type="submit">Usar {{ fmt_pct(v.average|round(2)) }}% na precificação</button></form>
     {% endif %}
   </article>
@@ -30,23 +30,10 @@
 </section>
 
 <form class="card" method="post" action="/precificacao/impostos">
-  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="voltar" value="/precificacao/impostos"><input type="hidden" name="tabela" value="1">
   <div class="card-head"><h2 class="card-title">Sua empresa</h2>
     <span class="muted small">{% if v.company.cnpj %}Olist: CNPJ {{ v.company.cnpj }} · {{ v.company.uf or 'estado não informado' }}{% else %}Os dados da empresa chegam do Olist na próxima leitura.{% endif %}</span></div>
-  <div class="hist-filters tax-form">
-    <label class="field"><span>Regime tributário</span><select name="regime"{% if not editable %} disabled{% endif %}>
-      {% for value, label in regimes %}<option value="{{ value }}"{% if cfg.regime == value %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
-    <label class="field"><span>Estado de onde sai a mercadoria</span><select name="origem"{% if not editable %} disabled{% endif %}>
-      <option value="">—</option>{% for uf in ufs %}<option value="{{ uf }}"{% if cfg.origin == uf %} selected{% endif %}>{{ uf }} · {{ names[uf] }}</option>{% endfor %}</select></label>
-    {% if cfg.regime != 'simples' %}
-    <label class="field"><span>PIS/Cofins (%)</span><input name="pis_cofins" inputmode="decimal" size="6" value="{{ fmt_pct(cfg.pis_cofins) }}"{% if not editable %} disabled{% endif %}></label>
-    <label class="check"><input type="checkbox" name="beneficio" value="1"{% if cfg.benefit %} checked{% endif %}{% if not editable %} disabled{% endif %}> Tenho benefício fiscal (TARE, TTD…) ou a carga efetiva do contador</label>
-    <label class="field"><span>Carga efetiva do ICMS nas vendas para outros estados (%) <span class="muted small">do termo ou do contador, já com os créditos</span></span><input name="carga_inter" inputmode="decimal" size="6" value="{{ fmt_pct(cfg.benefit_inter) if cfg.benefit else '' }}"{% if not editable %} disabled{% endif %}></label>
-    <label class="field"><span>Carga efetiva do ICMS dentro do estado (%) <span class="muted small">vazio = alíquota cheia</span></span><input name="carga_intra" inputmode="decimal" size="6" value="{{ fmt_pct(cfg.benefit_intra) if cfg.benefit_intra is not none else '' }}"{% if not editable %} disabled{% endif %}></label>
-    <label class="check"><input type="checkbox" name="importado" value="1"{% if cfg.imported %} checked{% endif %}{% if not editable %} disabled{% endif %}> Produtos importados (interestadual de 4%)</label>
-    {% endif %}
-  </div>
-  {% if not cfg.origin and cfg.regime != 'simples' %}<p class="notice small"><span class="badge badge-atencao">Atenção</span> Escolha o estado de onde sai a mercadoria (o Olist informa na próxima leitura) e salve: sem ele não dá para saber o que é venda para outro estado.</p>{% endif %}
+  {% set company = v.company %}{% include "partials/tax_company_form.html" %}
   {% if cfg.regime == 'simples' %}
   <p class="muted small">Simples Nacional: a mesma % para todos os estados — alíquota efetiva do Anexo I (comércio) pelo faturamento dos últimos 12 meses ({{ v.rbt12_cents|brl }}): <strong>{{ fmt_pct(v.simples_rate|round(2)) }}%</strong>. Em geral não há DIFAL na venda para pessoa física de outro estado (decisão do STF, ADI 5464); alguns estados cobram mesmo assim — confirme com a contabilidade.</p>
   {% else %}

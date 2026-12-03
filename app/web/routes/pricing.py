@@ -148,6 +148,15 @@ def taxes_page(request: Request, db: Session = Depends(get_db), user: User = Dep
         "current_tax": current, "fmt_pct": _fmt_pct, "min_invoices": st.MIN_INVOICES}, db=db)
 
 
+# Páginas para onde os formulários de imposto podem voltar (lista fixa: sem redirecionamento aberto).
+TAX_BACK = ("/precificacao/impostos", "/margem/estados")
+
+
+def _tax_back(form) -> str:
+    back = str(form.get("voltar") or "")
+    return back if back in TAX_BACK else TAX_BACK[0]
+
+
 @router.post("/impostos", dependencies=[Depends(verify_csrf)])
 async def taxes_save(request: Request, db: Session = Depends(get_db), user: User = Depends(current_user)):
     from app.services import state_taxes as st
@@ -166,6 +175,17 @@ async def taxes_save(request: Request, db: Session = Depends(get_db), user: User
     pis = parse_percent(str(form.get("pis_cofins") or ""))
     cfg.pis_cofins = max(0.0, pis) if pis is not None else st.PIS_COFINS_DEFAULT[cfg.regime]
     cfg.imported = form.get("importado") == "1"
+    if "cnpj" in form:
+        cfg.cnpj = st.format_cnpj(str(form.get("cnpj") or ""))
+    back = _tax_back(form)
+    if form.get("tabela") != "1":  # formulário curto (Vendas por estado): mantém os ajustes da tabela
+        st.save_config(db, cfg)
+        audit.record(db, actor=f"user:{user.id}", event="precificacao.imposto_estado",
+                     details={"antes": {k: v for k, v in vars(before).items() if k != "rates"},
+                              "depois": {k: v for k, v in vars(cfg).items() if k != "rates"}})
+        db.commit()
+        flash(request, "Dados da empresa salvos. O imposto de cada estado foi recalculado.")
+        return RedirectResponse(back, status_code=303)
     rates = {}
     for uf, (internal, fcp) in st.RATES.items():
         new_internal = parse_percent(str(form.get(f"interna_{uf}") or ""))
@@ -181,20 +201,21 @@ async def taxes_save(request: Request, db: Session = Depends(get_db), user: User
                           "ajustes_tabela": sorted(rates)})
     db.commit()
     flash(request, "Regras de imposto salvas.")
-    return RedirectResponse("/precificacao/impostos", status_code=303)
+    return RedirectResponse(back, status_code=303)
 
 
 @router.post("/impostos/usar", dependencies=[Depends(verify_csrf)])
-def taxes_use(request: Request, db: Session = Depends(get_db), user: User = Depends(current_user)):
+async def taxes_use(request: Request, db: Session = Depends(get_db), user: User = Depends(current_user)):
     """Grava a média ponderada como alíquota de impostos da loja (usada no lucro e na precificação)."""
     from app.agents.config import has_real_data
     from app.services import state_taxes as st
     from app.services.store_settings import set_setting
 
+    back = _tax_back(await request.form())
     view = st.tax_view(db, demo=not has_real_data(db))
     if view.average is None:
         flash(request, "Ainda não há vendas com estado para calcular a média.", "erro")
-        return RedirectResponse("/precificacao/impostos", status_code=303)
+        return RedirectResponse(back, status_code=303)
     before = float(get_setting(db, "tax_rate_pct") or 0)
     value = round(view.average, 2)
     set_setting(db, "tax_rate_pct", value)
@@ -203,7 +224,7 @@ def taxes_use(request: Request, db: Session = Depends(get_db), user: User = Depe
                  details={"antes": before, "depois": value, "origem": "imposto_por_estado"})
     db.commit()
     flash(request, f"Pronto: a alíquota de impostos da loja agora é {_fmt_pct(value)}%.")
-    return RedirectResponse("/precificacao/impostos", status_code=303)
+    return RedirectResponse(back, status_code=303)
 
 
 @router.get("/calculadora")

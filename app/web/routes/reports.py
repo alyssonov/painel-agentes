@@ -241,10 +241,20 @@ def states_page(request: Request, periodo: str = "mes", criterio: str = "faturam
     criterio = criterio if criterio in dict(STATE_CRITERIA) else "faturamento"
     canal = canal if canal in dict(STATE_CHANNELS) else ""
     start, end = _margin_period(periodo)
-    view = states_view(db, start, end, by=criterio, channel=canal, demo=not has_real_data(db))
+    demo = not has_real_data(db)
+    view = states_view(db, start, end, by=criterio, channel=canal, demo=demo)
+    # Imposto por estado (a função principal desta página): dados da empresa + % de cada estado.
+    from app.services import state_taxes as st
+    from app.services.store_settings import get_setting
+    from app.web.routes.pricing import _fmt_pct
+
+    tax = st.tax_view(db, demo=demo)
     return render(request, "states.html", {
         "v": view, "periodo": periodo, "periods": MARGIN_PERIODS, "criterio": criterio, "criteria": STATE_CRITERIA,
         "canal": canal, "channels": STATE_CHANNELS, "viewbox": VIEWBOX, "credit": CREDIT,
+        "tax": tax, "cfg": tax.cfg, "company": tax.company, "tax_by_uf": {r.uf: r.used for r in tax.rows},
+        "regimes": st.REGIMES, "ufs": sorted(st.RATES), "names": st.NAMES, "fmt_pct": _fmt_pct,
+        "current_tax": float(get_setting(db, "tax_rate_pct") or 0),
     }, db=db)
 
 

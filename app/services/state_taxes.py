@@ -64,6 +64,7 @@ class TaxConfig:
     pis_cofins: float = 9.25
     imported: bool = False  # produtos importados: interestadual de 4%
     rates: dict[str, list[float]] = field(default_factory=dict)  # ajustes da tabela {UF: [interna, fcp]}
+    cnpj: str = ""  # CNPJ da empresa (do Olist ou digitado), para conferir com o contador o benefício
 
     def rate(self, uf: str) -> tuple[float, float]:
         custom = self.rates.get(uf)
@@ -75,7 +76,8 @@ def load_config(db: Session) -> TaxConfig:
     company = get_setting(db, "empresa_fiscal") or {}
     regime = raw.get("regime") or {"simples": "simples", "simples_excesso": "simples", "mei": "simples"}.get(
         company.get("regime") or "", "real")
-    cfg = TaxConfig(regime=regime, origin=raw.get("origin") or company.get("uf") or "")
+    cfg = TaxConfig(regime=regime, origin=raw.get("origin") or company.get("uf") or "",
+                    cnpj=raw.get("cnpj") or company.get("cnpj") or "")
     cfg.benefit = bool(raw.get("benefit"))
     cfg.benefit_inter = float(raw.get("benefit_inter") or 0)
     cfg.benefit_intra = float(raw["benefit_intra"]) if raw.get("benefit_intra") not in (None, "") else None
@@ -88,7 +90,16 @@ def load_config(db: Session) -> TaxConfig:
 def save_config(db: Session, cfg: TaxConfig) -> None:
     set_setting(db, KEY, {"regime": cfg.regime, "origin": cfg.origin, "benefit": cfg.benefit,
                           "benefit_inter": cfg.benefit_inter, "benefit_intra": cfg.benefit_intra,
-                          "pis_cofins": cfg.pis_cofins, "imported": cfg.imported, "rates": cfg.rates})
+                          "pis_cofins": cfg.pis_cofins, "imported": cfg.imported, "rates": cfg.rates,
+                          "cnpj": cfg.cnpj})
+
+
+def format_cnpj(text: str) -> str:
+    """Só números, no formato 00.000.000/0000-00 (14 dígitos); senão, vazio."""
+    digits = "".join(ch for ch in text or "" if ch.isdigit())
+    if len(digits) != 14:
+        return ""
+    return f"{digits[:2]}.{digits[2:5]}.{digits[5:8]}/{digits[8:12]}-{digits[12:]}"
 
 
 def interstate_rate(origin: str, dest: str, imported: bool = False) -> float:

@@ -1,0 +1,16 @@
+{# Dados da empresa para o imposto por estado (Precificação → Imposto por estado e Vendas por estado). #}
+  <div class="hist-filters tax-form">
+    <label class="field"><span>Regime tributário</span><select name="regime"{% if not editable %} disabled{% endif %}>
+      {% for value, label in regimes %}<option value="{{ value }}"{% if cfg.regime == value %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+    <label class="field"><span>Estado de onde sai a mercadoria</span><select name="origem"{% if not editable %} disabled{% endif %}>
+      <option value="">—</option>{% for uf in ufs %}<option value="{{ uf }}"{% if cfg.origin == uf %} selected{% endif %}>{{ uf }} · {{ names[uf] }}</option>{% endfor %}</select></label>
+    <label class="field"><span>CNPJ <span class="muted small">{{ 'do Olist' if company.cnpj and company.cnpj == cfg.cnpj else 'para conferir o benefício com o contador' }}</span></span><input name="cnpj" inputmode="numeric" maxlength="18" placeholder="00.000.000/0000-00" value="{{ cfg.cnpj }}"{% if not editable %} disabled{% endif %}></label>
+    {% if cfg.regime != 'simples' %}
+    <label class="field"><span>PIS/Cofins (%)</span><input name="pis_cofins" inputmode="decimal" size="6" value="{{ fmt_pct(cfg.pis_cofins) }}"{% if not editable %} disabled{% endif %}></label>
+    <label class="check"><input type="checkbox" name="beneficio" value="1"{% if cfg.benefit %} checked{% endif %}{% if not editable %} disabled{% endif %}> Tenho benefício fiscal (TARE, TTD…) ou a carga efetiva do contador</label>
+    <label class="field"><span>Carga efetiva do ICMS nas vendas para outros estados (%) <span class="muted small">do termo ou do contador, já com os créditos</span></span><input name="carga_inter" inputmode="decimal" size="6" value="{{ fmt_pct(cfg.benefit_inter) if cfg.benefit else '' }}"{% if not editable %} disabled{% endif %}></label>
+    <label class="field"><span>Carga efetiva do ICMS dentro do estado (%) <span class="muted small">vazio = alíquota cheia</span></span><input name="carga_intra" inputmode="decimal" size="6" value="{{ fmt_pct(cfg.benefit_intra) if cfg.benefit_intra is not none else '' }}"{% if not editable %} disabled{% endif %}></label>
+    <label class="check"><input type="checkbox" name="importado" value="1"{% if cfg.imported %} checked{% endif %}{% if not editable %} disabled{% endif %}> Produtos importados (interestadual de 4%)</label>
+    {% endif %}
+  </div>
+  {% if not cfg.origin and cfg.regime != 'simples' %}<p class="notice small"><span class="badge badge-atencao">Atenção</span> Escolha o estado de onde sai a mercadoria (o Olist informa na próxima leitura) e salve: sem ele não dá para saber o que é venda para outro estado.</p>{% endif %}
