@@ -60,6 +60,29 @@
         <div><dt>Preço ideal</dt><dd>{{ r.ideal_cents|brl if r.ideal_cents else '—' }}</dd></div>
         <div><dt>Falta</dt><dd>{% if r.below %}{{ r.gap_cents|brl }} <span class="muted small">(+{{ '%.0f'|format(r.gap_pct) }}%)</span>{% elif r.ideal_cents %}<span class="text-ok">✓ ok</span>{% else %}—{% endif %}</dd></div>
       </dl>
+      {% if r.suspicious %}
+      <p class="pf-zone"><strong>Confira antes de seguir:</strong> o preço ideal ficou mais que o dobro do atual. Abra "Ver a conta" e veja se o custo do produto e as taxas estão certos (custo errado no Onix/Olist é o motivo mais comum).</p>
+      {% endif %}
+      {% if r.now_calc %}
+      <details class="pf-calc"><summary class="link small">Ver a conta</summary>
+        <table class="table pf-calc-table">
+          <thead><tr><th></th><th class="num">Preço de hoje</th>{% if r.ideal_calc %}<th class="num">Preço ideal</th>{% endif %}</tr></thead>
+          <tbody>
+          {% set rows_calc = [('Preço', 'price_cents'), ('Taxa do marketplace (comissão + fixa)', 'marketplace_cents'),
+                              ('Frete e outras tarifas', 'freight'), ('Custo do produto', 'cost_cents'), ('Imposto', 'tax_cents'),
+                              ('Outros custos por venda', 'other_cents'), ('Publicidade', 'ads_cents'), ('Lucro', 'profit_cents')] %}
+          {% for label, key in rows_calc %}
+            <tr{% if key == 'profit_cents' %} class="t-strong"{% endif %}><td>{{ label }}</td>
+              {% for c in [r.now_calc, r.ideal_calc] if c %}
+              <td class="num">{% if key == 'freight' %}−{{ (c.shipping_cents + c.extra_cents)|brl }}{% elif key == 'price_cents' %}{{ c.price_cents|brl }}{% else %}{{ ('−' if key != 'profit_cents' else '') }}{{ c[key]|brl if key != 'marketplace_cents' else c.marketplace_cents|brl }}{% endif %}</td>
+              {% endfor %}</tr>
+          {% endfor %}
+            <tr><td>Margem</td>{% for c in [r.now_calc, r.ideal_calc] if c %}<td class="num">{{ c.margin_pct|pct }}</td>{% endfor %}</tr>
+          </tbody>
+        </table>
+        <p class="muted small">Comissão de {{ r.now_calc.commission_pct|pct }} no preço de hoje{% if r.ideal_calc %} e {{ r.ideal_calc.commission_pct|pct }} no ideal{% endif %}{% if r.real_fee_pct is not none %} (já com a diferença das vendas reais){% endif %}. Custo: {{ 'Onix' if r.product and r.cost_cents != r.product.cost_cents else 'Olist' }}.</p>
+      </details>
+      {% endif %}
       {% if r.zone_warning %}
       <p class="pf-zone"><strong>Faixa de taxa da Shopee:</strong> a {{ r.current_cents|brl }} sobra menos do que a {{ r.zone_warning.ceiling|brl }}
         (acima de {{ r.zone_warning.ceiling|brl }} a taxa fixa da Shopee sobe). Baixar para {{ r.zone_warning.ceiling|brl }} dá mais lucro e fica mais barato para o cliente — ou subir para {{ r.zone_warning.end|brl }} ou mais.</p>

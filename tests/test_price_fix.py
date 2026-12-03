@@ -167,3 +167,43 @@ def test_publicidade_entra_na_margem(logged_client, db):
                                                               "ads": "8", "final90": "1"})
     assert pf.get_ads_pct(db) == 8
     assert pf.build(db, target_pct=20, ending_90=True)[0].ideal_cents == com.ideal_cents
+
+
+def _ml_setup(db, price=18000, cost=9000):
+    p = Product(sku="CAP-01", name="Capacete", cost_cents=cost)
+    db.add(p)
+    db.flush()
+    listing = Listing(channel=Channel.ML, external_id="MLB1", item_id="MLB1", title="Capacete Fechado",
+                      price_cents=price, status="active", product_id=p.id, synced_at=utcnow())
+    db.add(listing)
+    db.commit()
+    return listing, p
+
+
+def _ml_sale(db, p, i, price, net):
+    o = Order(channel=Channel.ML, external_id=f"M{i}", customer_short_name="A.", items_total_cents=price,
+              ordered_at=utcnow() - timedelta(days=3), net_received_cents=net, fees_known=True)
+    o.items.append(OrderItem(sku=p.sku, title=p.name, quantity=1, unit_price_cents=price, product_id=p.id))
+    db.add(o)
+
+
+def test_devolucao_nao_entra_e_frete_do_ml_fica_em_reais(db):
+    listing, p = _ml_setup(db)
+    for i in range(3):   # ML descontou R$ 60 (R$ 21,60 de comissão + ~R$ 38 de frete) em R$ 180
+        _ml_sale(db, p, i, 18000, 12000)
+    _ml_sale(db, p, 9, 18000, 0)  # devolução: recebeu zero — tem que ficar de fora
+    db.commit()
+    r = pf.build(db, target_pct=20, ending_90=True)[0]
+    assert r.fee_sales == 3                       # a devolução não entrou
+    assert round(r.real_fee_pct) == 33
+    # O frete virou R$ por venda (não cresce com o preço): no ideal, frete + outras tarifas ≈ R$ 38
+    freight_ideal = r.ideal_calc.shipping_cents + r.ideal_calc.extra_cents
+    assert 3500 <= freight_ideal <= 4000
+    assert r.ideal_cents < 25000 and not r.suspicious  # nada de preço absurdo
+    assert r.ideal_calc.margin_pct >= 20
+
+
+def test_aviso_quando_o_ideal_passa_do_dobro(db):
+    listing, p = _ml_setup(db, price=5000, cost=9000)  # custo maior que o preço
+    r = pf.build(db, target_pct=20, ending_90=True)[0]
+    assert r.suspicious and r.now_calc is not None and r.ideal_calc is not None

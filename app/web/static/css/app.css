@@ -963,6 +963,8 @@ form > .card { margin-bottom: 16px; }
 .pf-box.is-checked { background: var(--ok-bar); border-color: var(--ok-bar); }
 .pf-fee { display: flex; flex-wrap: wrap; gap: 4px 10px; margin-top: 2px; }
 .pf-fee-real { color: var(--ink-2); }
+.pf-calc { grid-column: 1 / -1; }
+.pf-calc-table { max-width: 560px; margin-top: 6px; font-size: 13px; }
 .pf-zone { grid-column: 1 / -1; margin: 0; padding: 8px 12px; border-radius: var(--radius-sm); background: var(--warn-soft);
   border-left: 3px solid var(--warn-bar); font-size: 13px; color: var(--ink); }
 .pf-zone.is-info { background: var(--info-soft); border-left-color: var(--info-bar); }

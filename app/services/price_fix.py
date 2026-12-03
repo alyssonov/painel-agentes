@@ -16,8 +16,10 @@ Conta da margem (a mesma da calculadora, ``app/services/pricing_calc.py``):
 - Taxa REAL (regra do dono, 04/12/2026): o marketplace divulga uma taxa padrão, mas cobra diferente
   (principalmente a Shopee). Se o anúncio vendeu nos últimos 30 dias com o valor recebido já
   conferido, o painel compara o que foi descontado de verdade (preço − valor recebido) com o que a
-  tabela daria nas mesmas vendas e soma a diferença à taxa, em % do preço. Sem venda conferida:
-  fica a taxa da tabela.
+  tabela daria nas mesmas vendas e soma a diferença (mediana das vendas, para uma venda estranha não
+  puxar tudo): Mercado Livre em R$ por venda (é quase sempre frete, que não cresce com o preço);
+  Shopee em % do preço (comissões de programas e campanhas). Vendas com devolução/reembolso (o
+  marketplace "ficou" com mais de 60% ou devolveu dinheiro) ficam de fora. Sem venda: tabela.
 - Custo: Onix (sem ele, Olist). Imposto e "outros custos por venda": Contas conectadas.
 Publicidade: a pessoa informa um % do preço (campo "Publicidade" na tela); vazio = 0.
 Só leitura: nada muda nos anúncios.
@@ -200,10 +202,17 @@ class FixRow:
     steps: list[Step] = field(default_factory=list)         # passos a fazer
     done: list[PriceFix] = field(default_factory=list)      # passos já feitos (mais antigos primeiro)
     fee_sales: int = 0                # vendas conferidas usadas na taxa real
+    now_calc: object | None = None    # conta no preço atual (pricing_calc.Result)
+    ideal_calc: object | None = None  # conta no preço ideal
     real_fee_pct: float | None = None   # o que o marketplace descontou de verdade (% do preço)
     table_fee_pct: float | None = None  # o que a tabela daria nas mesmas vendas (% do preço)
     zone_warning: Zone | None = None  # o preço de hoje está numa zona ruim da Shopee
     ideal_at_ceiling: bool = False    # o ideal virou o teto de uma faixa (rende mais que acima dela)
+
+    @property
+    def suspicious(self) -> bool:
+        """Preço ideal mais que o dobro do atual: vale conferir custo e taxas antes de seguir."""
+        return bool(self.ideal_cents and self.current_cents and self.ideal_cents > 2 * self.current_cents)
 
     @property
     def gap_cents(self) -> int:
@@ -290,11 +299,16 @@ class SoldLine:
     withheld: int  # parte do que o marketplace descontou que cabe a esta linha
 
 
+OUTLIER_MAX = 0.60   # descontou mais de 60% do pedido: devolução/reembolso — fora da conta
+OUTLIER_MIN = -0.05  # o marketplace "pagou" mais que o preço: ajuste/bônus — fora da conta
+
+
 def _real_fees(db: Session, demo: bool) -> dict[tuple[str, int], list[SoldLine]]:
     """(canal, produto) → linhas vendidas nos últimos 30 dias com o desconto REAL do marketplace.
 
     Só vendas com o dinheiro conferido (ML: valor recebido do Mercado Pago; Shopee: taxa da venda).
-    Pedido com vários produtos: o desconto é dividido pelo valor de cada item.
+    Pedido com vários produtos: o desconto é dividido pelo valor de cada item. Pedidos com devolução
+    ou reembolso (desconto acima de 60% do valor, ou negativo) ficam de fora.
     """
     from sqlalchemy.orm import selectinload
 
@@ -312,6 +326,9 @@ def _real_fees(db: Session, demo: bool) -> dict[tuple[str, int], list[SoldLine]]
             withheld = order.items_total_cents - order.net_received_cents
         else:
             withheld = (order.marketplace_fee_cents or 0) + (order.shipping_cost_cents or 0)
+        rate = withheld / order.items_total_cents
+        if rate > OUTLIER_MAX or rate < OUTLIER_MIN:
+            continue
         total = sum(i.quantity * i.unit_price_cents for i in order.items) or order.items_total_cents
         for item in order.items:
             if not item.product_id or not total:
@@ -322,24 +339,44 @@ def _real_fees(db: Session, demo: bool) -> dict[tuple[str, int], list[SoldLine]]
     return out
 
 
-def _with_real_fee(channel: PriceChannel, lines: list[SoldLine]) -> tuple[PriceChannel, float, float]:
-    """Ajusta a taxa da tabela pelo que foi cobrado de verdade. Devolve (canal ajustado, real %, tabela %)."""
+def _median(values: list[float]) -> float:
+    ordered = sorted(values)
+    n = len(ordered)
+    return (ordered[n // 2] if n % 2 else (ordered[n // 2 - 1] + ordered[n // 2]) / 2) if n else 0.0
+
+
+def _with_real_fee(channel: PriceChannel, lines: list[SoldLine], *, per_sale: bool
+                   ) -> tuple[PriceChannel, float, float]:
+    """Ajusta a taxa da tabela pelo que foi cobrado de verdade. Devolve (canal ajustado, real %, tabela %).
+
+    ``per_sale`` (Mercado Livre): a diferença vira R$ por unidade vendida (frete); senão (Shopee),
+    vira % do preço. Usa a mediana das vendas, para uma venda fora da curva não distorcer.
+    """
     revenue = sum(l.unit_price * l.quantity for l in lines)
     actual = sum(l.withheld for l in lines)
-    modeled = 0
+    modeled_total, diffs = 0, []
     for l in lines:
         pct, fixed = channel.fee(l.unit_price)
-        modeled += round(l.unit_price * l.quantity * pct / 100) + fixed * l.quantity + channel.shipping_cents
-    extra = max(-20.0, min(30.0, (actual - modeled) / revenue * 100)) if revenue else 0.0
+        modeled = round(l.unit_price * l.quantity * pct / 100) + fixed * l.quantity + channel.shipping_cents
+        modeled_total += modeled
+        diff = l.withheld - modeled
+        diffs.append(diff / l.quantity if per_sale else diff / (l.unit_price * l.quantity) * 100)
+    extra = _median(diffs)
     base_fee = channel.fee
+    if per_sale:
+        extra_cents = int(max(-5000, min(15000, round(extra))))
+        adjusted = PriceChannel(channel.name, base_fee, shipping_cents=channel.shipping_cents,
+                                extra_cents=channel.extra_cents + extra_cents, source="real")
+    else:
+        extra_pct = max(-10.0, min(15.0, extra))
 
-    def fee(price: int) -> tuple[float, int]:
-        pct, fixed = base_fee(price)
-        return max(0.0, pct + extra), fixed
+        def fee(price: int) -> tuple[float, int]:
+            pct, fixed = base_fee(price)
+            return max(0.0, pct + extra_pct), fixed
 
-    adjusted = PriceChannel(channel.name, fee, shipping_cents=channel.shipping_cents, extra_cents=channel.extra_cents,
-                            source="real")
-    return adjusted, actual / revenue * 100, modeled / revenue * 100
+        adjusted = PriceChannel(channel.name, fee, shipping_cents=channel.shipping_cents,
+                                extra_cents=channel.extra_cents, source="real")
+    return adjusted, actual / revenue * 100, modeled_total / revenue * 100
 
 
 def _stock(db: Session) -> dict[int, int]:
@@ -382,7 +419,7 @@ def build(db: Session, *, target_pct: float, ending_90: bool, demo: bool = False
         lines = [l for pid in pids for l in real.get((channel, pid), [])]
         real_pct = table_pct = None
         if lines:
-            pchannel, real_pct, table_pct = _with_real_fee(pchannel, lines)
+            pchannel, real_pct, table_pct = _with_real_fee(pchannel, lines, per_sale=channel == Channel.ML)
             estimated = False
         if not cost or not price:
             rows.append(FixRow(main, product, price, cost, None, None, units, revenue, qty, estimated))
@@ -404,6 +441,8 @@ def build(db: Session, *, target_pct: float, ending_90: bool, demo: bool = False
                 ideal, at_ceiling = zone.ceiling, True
         row = FixRow(main, product, price, cost, margin, ideal, units, revenue, qty, estimated)
         row.fee_sales, row.real_fee_pct, row.table_fee_pct = len(lines), real_pct, table_pct
+        row.now_calc = evaluate(costs, pchannel, price)
+        row.ideal_calc = evaluate(costs, pchannel, ideal) if ideal else None
         row.ideal_at_ceiling = at_ceiling
         row.zone_warning = _zone_of(price, zones)
         done = fixes.get(main.id, [])
