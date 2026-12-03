@@ -81,6 +81,9 @@ def listing_rows(item: dict) -> list[dict]:
         "permalink": item.get("permalink"),
         "fulfillment": shipping.get("logistic_type") == "fulfillment",
         "brand": brand_from(item),
+        "catalog_listing": bool(item.get("catalog_listing")),
+        "category_id": item.get("category_id") or None,
+        "inventory_id": item.get("inventory_id") or None,
     }
     variations = item.get("variations") or []
     if not variations:
@@ -93,6 +96,8 @@ def listing_rows(item: dict) -> list[dict]:
         rows.append({**base, "external_id": f"{item['id']}-{var.get('id')}", "sku": _sku_from(var) or _sku_from(item),
                      "variation_label": label or None,
                      "price_cents": to_cents(var.get("price")) or base["price_cents"],
+                     # No Full, cada variação tem o seu inventory_id (doc. "Envios Fulfillment").
+                     "inventory_id": var.get("inventory_id") or base["inventory_id"],
                      "available_quantity": int(var.get("available_quantity") or 0)})
     return rows
 

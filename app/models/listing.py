@@ -6,7 +6,7 @@ uma com o seu SKU e estoque, para comparar com o produto certo do Olist.
 
 from datetime import datetime
 
-from sqlalchemy import BigInteger, DateTime, ForeignKey, Integer, String, UniqueConstraint
+from sqlalchemy import BigInteger, DateTime, ForeignKey, Integer, String, UniqueConstraint, false
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.db import Base, TimestampMixin
@@ -33,5 +33,8 @@ class Listing(CompanyScoped, TimestampMixin, Base):
     status: Mapped[str] = mapped_column(String(20))  # active | paused | closed...
     # Estoque no armazém do marketplace (ex.: Mercado Livre Full): não é comparado com o Olist.
     fulfillment: Mapped[bool] = mapped_column(default=False)
+    catalog_listing: Mapped[bool] = mapped_column(default=False, server_default=false())  # anúncio de catálogo (ML)
+    category_id: Mapped[str | None] = mapped_column(String(32), nullable=True)  # categoria do ML (para tendências)
+    inventory_id: Mapped[str | None] = mapped_column(String(32), nullable=True)  # código do estoque no Full (ML)
     permalink: Mapped[str | None] = mapped_column(String(255), nullable=True)
     synced_at: Mapped[datetime] = mapped_column(DateTime)

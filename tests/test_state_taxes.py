@@ -122,32 +122,32 @@ def test_pagina_salvar_e_usar(logged_client, db):
     p = product(db, "IMP-2", price=10000)
     sale(db, p, hours_ago=1).state_uf = "BA"
     db.commit()
-    # Um lugar só: o endereço antigo da Precificação leva para Vendas por estado.
-    old = logged_client.get("/precificacao/impostos", follow_redirects=False)
-    assert old.status_code == 303 and old.headers["location"].startswith("/margem/estados")
-    page = logged_client.get("/margem/estados")
+    # Um lugar só: o endereço antigo (Vendas por estado) leva para Precificação → Impostos e custos.
+    old = logged_client.get("/margem/estados?periodo=7", follow_redirects=False)
+    assert old.status_code == 303 and old.headers["location"] == "/precificacao/impostos?periodo=7"
+    page = logged_client.get("/precificacao/impostos")
     assert "Imposto por estado" in page.text and "Escolha o estado de onde sai" in page.text
-    assert "Imposto por estado" not in logged_client.get("/precificacao").text
+    assert "Vendas por estado" in page.text and "Embalagem e outros custos" in page.text
     token = csrf_from(page.text)
-    r = logged_client.post("/margem/estados/imposto", data={
+    r = logged_client.post("/precificacao/impostos", data={
         "csrf_token": token, "regime": "real", "origem": "go", "cnpj": "99888777000166", "beneficio": "1",
         "carga_inter": "3", "carga_intra": "", "pis_cofins": "0", "interna_BA": "20,5", "fcp_BA": "1"},
         follow_redirects=False)
-    assert r.status_code == 303 and r.headers["location"].startswith("/margem/estados")
+    assert r.status_code == 303 and r.headers["location"].startswith("/precificacao/impostos")
     cfg = st.load_config(db)
     assert (cfg.origin, cfg.benefit, cfg.benefit_inter, cfg.benefit_intra, cfg.pis_cofins) == ("GO", True, 3.0, None, 0.0)
     assert cfg.rates == {"BA": [20.5, 1.0]} and cfg.cnpj == "99.888.777/0001-66"
-    html = logged_client.get("/margem/estados").text
+    html = logged_client.get("/precificacao/impostos").text
     assert "99.888.777/0001-66" in html and "· imposto " in html
-    r = logged_client.post("/margem/estados/imposto/usar", data={"csrf_token": token}, follow_redirects=False)
+    r = logged_client.post("/precificacao/impostos/usar", data={"csrf_token": token}, follow_redirects=False)
     assert r.status_code == 303
     db.expire_all()
     assert get_setting(db, "tax_rate_pct") == pytest.approx(3 + (21.5 - 12))
     # Sem CSRF: recusado.
-    assert logged_client.post("/margem/estados/imposto/usar", data={}).status_code in (400, 403)
+    assert logged_client.post("/precificacao/impostos/usar", data={}).status_code in (400, 403)
     assert st.format_cnpj("123") == ""
 
 
 def test_simulacao_mostra_a_tabela(logged_client):
-    html = logged_client.get("/margem/estados").text
+    html = logged_client.get("/precificacao/impostos").text
     assert "São Paulo" in html and "DIFAL" in html

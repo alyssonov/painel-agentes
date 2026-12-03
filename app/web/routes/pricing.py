@@ -196,12 +196,6 @@ def competitors_remove(watch_id: int, request: Request, db: Session = Depends(ge
     return RedirectResponse("/precificacao/concorrentes", status_code=303)
 
 
-@router.get("/impostos")
-def taxes_page():
-    """Endereço antigo: o imposto por estado fica só em Vendas por estado (um lugar só)."""
-    return RedirectResponse("/margem/estados#uf-imposto", status_code=303)
-
-
 @router.get("/calculadora")
 def calculator(request: Request, db: Session = Depends(get_db), user: User = Depends(current_user)):
     values = dict(DEFAULTS)
@@ -253,3 +247,43 @@ async def save_fees_page(request: Request, db: Session = Depends(get_db), user: 
     db.commit()
     flash(request, "Tabela de taxas salva.")
     return RedirectResponse("/precificacao/taxas", status_code=303)
+
+
+# --- Catálogo do Mercado Livre (preço para ganhar) ---------------------------------------
+
+@router.get("/catalogo")
+def catalog_page(request: Request, db: Session = Depends(get_db), user: User = Depends(current_user)):
+    """Disputa do catálogo: quem ganha, o preço para ganhar e a minha margem nesse preço."""
+    from app.agents.config import has_real_data
+    from app.services.catalog import BOOST_STATUS, VISITS, catalog_view, reason_text
+
+    view = catalog_view(db, demo=not has_real_data(db))
+    return render(request, "catalog.html", {"v": view, "fmt_pct": _fmt_pct, "visits": VISITS,
+                                            "reason_text": reason_text, "boost_status": BOOST_STATUS}, db=db)
+
+
+@router.post("/catalogo/{row_id}/propor", dependencies=[Depends(verify_csrf)])
+def catalog_propose(request: Request, row_id: int, db: Session = Depends(get_db), user: User = Depends(current_user)):
+    """Cria a Ação proposta de mudar o preço para o "preço para ganhar" (aprovação em Estoque e preços)."""
+    from sqlalchemy import select
+
+    from app.core import actions
+    from app.models import Action, CatalogCompetition
+    from app.models.enums import ActionStatus, ActionType, Channel
+    from app.services.catalog import catalog_view
+
+    row = next((r for r in catalog_view(db, demo=False).rows if r.c.id == row_id), None)
+    if row is None or row.can_propose:
+        flash(request, f"Não dá para propor este preço: {row.can_propose if row else 'anúncio não encontrado'}.", "erro")
+        return RedirectResponse("/precificacao/catalogo", status_code=303)
+    for old in db.scalars(select(Action).where(Action.type == ActionType.UPDATE_PRICE, Action.target_id == str(row.ref.id),
+                                               Action.status.in_([ActionStatus.PENDING, ActionStatus.FAILED]))):
+        actions.reject(db, old, actor=f"user:{user.id}", reason="Substituída pelo preço para ganhar o catálogo")
+    c: CatalogCompetition = row.c
+    actions.propose(db, agent_slug=None, type=ActionType.UPDATE_PRICE, channel=Channel.ML, target_type="anuncio",
+                    target_id=row.ref.id, topic="catalogo",
+                    payload={"price_cents": c.price_to_win_cents, "old_cents": row.ref.current_cents, "item_id": c.item_id},
+                    reason="Preço para ganhar o catálogo do Mercado Livre.")
+    db.commit()
+    flash(request, "Proposta criada. Aprove em Estoque e preços para mudar o preço no Mercado Livre.")
+    return RedirectResponse("/precificacao/catalogo", status_code=303)

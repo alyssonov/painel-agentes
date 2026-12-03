@@ -1,7 +1,9 @@
-"""Imposto por estado (fica em Vendas por estado): salvar os dados da empresa e a tabela de
-alíquotas, e usar a média na precificação. Só muda regras da própria loja (nada externo)."""
+"""Precificação → Impostos e custos: o imposto e o custo por venda usados nas contas, os dados da
+empresa e a tabela de alíquotas por estado (com a média pelas vendas). Só muda regras da própria
+loja (nada externo). Antes ficava em Vendas por estado e em Contas conectadas (mudado em 03/12/2026,
+a pedido do dono: "a principal função é saber o imposto da precificação")."""
 
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, Depends, Form, Request
 from fastapi.responses import RedirectResponse
 from sqlalchemy.orm import Session
 
@@ -15,9 +17,9 @@ from app.services.store_settings import get_setting, set_setting
 from app.web.auth import current_user, verify_csrf
 from app.web.templating import flash
 
-router = APIRouter(prefix="/margem/estados/imposto")
+router = APIRouter(prefix="/precificacao/impostos")
 
-BACK = "/margem/estados#uf-imposto"
+BACK = "/precificacao/impostos"
 
 
 def fmt_pct(value: float | None) -> str:
@@ -79,4 +81,37 @@ def taxes_use(request: Request, db: Session = Depends(get_db), user: User = Depe
                  details={"antes": before, "depois": value, "origem": "imposto_por_estado"})
     db.commit()
     flash(request, f"Pronto: a alíquota de impostos da loja agora é {fmt_pct(value)}%.")
+    return RedirectResponse(BACK, status_code=303)
+
+
+@router.post("/custos", dependencies=[Depends(verify_csrf)])
+def costs_save(request: Request, tax_rate_pct: str = Form(...), other_costs: str = Form(""),
+               db: Session = Depends(get_db), user: User = Depends(current_user)):
+    """Imposto sobre a venda (%) e outros custos por venda (embalagem, etiqueta…) usados nas contas."""
+    try:
+        value = float(tax_rate_pct.replace(",", ".").replace("%", "").strip())
+    except ValueError:
+        value = -1
+    if not 0 <= value <= 60:
+        flash(request, "Informe o imposto como um número entre 0 e 60 (ex.: 14,25).", "erro")
+        return RedirectResponse(BACK, status_code=303)
+    text = other_costs.replace("R$", "").replace(" ", "").strip()
+    if "," in text:  # formato brasileiro: 1.234,56
+        text = text.replace(".", "").replace(",", ".")
+    try:
+        other_cents = round(float(text) * 100) if text else 0
+    except ValueError:
+        other_cents = -1
+    if not 0 <= other_cents <= 100_000:
+        flash(request, "Informe os outros custos por venda em reais, entre 0 e 1.000 (ex.: 2,50).", "erro")
+        return RedirectResponse(BACK, status_code=303)
+    before = {"aliquota_pct": get_setting(db, "tax_rate_pct"), "outros_custos": get_setting(db, "other_costs_cents")}
+    set_setting(db, "tax_rate_pct", value)
+    set_setting(db, "tax_rate_is_demo", False)
+    set_setting(db, "other_costs_cents", other_cents)
+    audit.record(db, actor=f"user:{user.id}", event="loja.aliquota_alterada",
+                 details=audit.changes(before, {"aliquota_pct": value, "outros_custos": other_cents}))
+    db.commit()
+    flash(request, f"Salvo: impostos {str(value).replace('.', ',')}% e outros custos de "
+                   f"R$ {other_cents / 100:.2f}".replace(".", ",") + " por venda.")
     return RedirectResponse(BACK, status_code=303)

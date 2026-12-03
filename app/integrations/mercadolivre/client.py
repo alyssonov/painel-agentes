@@ -129,6 +129,24 @@ class MLClient(ReadOnlyApiClient):
         data = self._get(f"/items/{item_id}/description") or {}
         return data.get("plain_text") or ""
 
+    def get_price_to_win(self, item_id: str) -> dict | None:
+        """GET /items/{id}/price_to_win?version=v2 — disputa do catálogo: situação, preço para ganhar,
+        vencedor e motivos (doc. "Competição", .../pt-br/concorrencia-em-catalogo, colada em 03/12/2026)."""
+        return self._get(f"/items/{item_id}/price_to_win", {"version": "v2"})
+
+    def get_full_stock(self, inventory_id: str) -> dict | None:
+        """GET /inventories/{id}/stock/fulfillment — estoque no Full: disponível e não disponível com
+        o motivo (doc. "Envios Fulfillment", .../pt-br/envios-fulfillment, colada em 03/12/2026)."""
+        return self._get(f"/inventories/{inventory_id}/stock/fulfillment", {"include_attributes": "conditions"})
+
+    def get_trends(self, category_id: str | None = None) -> list[dict]:
+        """GET /trends/MLB[/{categoria}] — 50 buscas em alta (doc. "Tendências",
+        https://developers.mercadolivre.com.br/pt-br/tendencias, colada em 03/12/2026): as 10 primeiras
+        crescem mais, as 20 seguintes são as mais buscadas, as 20 últimas as mais populares."""
+        path = f"/trends/MLB/{category_id}" if category_id else "/trends/MLB"
+        data = self._get(path)
+        return data if isinstance(data, list) else []
+
     def get_compat_domains(self, site_id: str = "MLB") -> list[dict]:
         """GET /catalog/dumps/domains/{site}/compatibilities — que domínio de veículos vale para cada
         domínio de peça (doc. "Compatibilidades entre itens e produtos de Autopeças", 30/11/2026)."""
@@ -183,7 +201,8 @@ class MLClient(ReadOnlyApiClient):
     def get_items_full(self, item_ids: list[str]) -> list[dict]:
         """GET /items?ids=... — anúncios com estoque, preço, SKU e variações (lotes de 20)."""
         items: list[dict] = []
-        attrs = "id,title,price,available_quantity,status,permalink,seller_custom_field,attributes,variations,shipping"
+        attrs = ("id,title,price,available_quantity,status,permalink,seller_custom_field,attributes,variations,shipping,"
+                 "catalog_listing,inventory_id,category_id")
         for start in range(0, len(item_ids), ITEMS_BATCH):
             batch = item_ids[start:start + ITEMS_BATCH]
             try:

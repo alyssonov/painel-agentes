@@ -1,0 +1,34 @@
+{% extends "app_layout.html" %}
+{% block title %}Estoque no Full{% endblock %}
+{% block page_title %}Estoque{% endblock %}
+{% block page_subtitle %}<p class="muted">Estoque no Full: o que está no armazém do Mercado Livre, o que está preso (danificado, sem nota, em retirada…) e quando acaba no ritmo de venda dos últimos {{ sales_days }} dias. Lido a cada hora. O painel não mexe nesse estoque: mandar ou retirar continua no Mercado Livre.</p>{% endblock %}
+{% block content %}
+<div class="toolbar"><a class="btn btn-ghost" href="/estoque-precos">← Estoque</a><span></span></div>
+<section class="stats" aria-label="Resumo do Full">
+  <article class="card stat tone-info"><p class="stat-label">Disponível no Full</p><p class="stat-value">{{ v.available }}</p><p class="stat-foot muted">unidades à venda</p></article>
+  <article class="card stat {{ 'tone-warn' if v.blocked else 'tone-ok' }}"><p class="stat-label">Presas no Full</p><p class="stat-value">{{ v.blocked }}</p><p class="stat-foot muted">não podem ser vendidas</p></article>
+  {% set urgent = v.rows|selectattr('situation', 'equalto', ('Acabou no Full', 'erro'))|list %}
+  {% set send = v.rows|selectattr('situation', 'equalto', ('Mandar mais', 'atencao'))|list %}
+  <article class="card stat {{ 'tone-bad' if urgent else 'tone-ok' }}"><p class="stat-label">Acabou</p><p class="stat-value">{{ urgent|length }}</p><p class="stat-foot muted">vendia e zerou</p></article>
+  <article class="card stat {{ 'tone-warn' if send else 'tone-ok' }}"><p class="stat-label">Mandar mais</p><p class="stat-value">{{ send|length }}</p><p class="stat-foot muted">menos de {{ send_days }} dias</p></article>
+</section>
+<section class="card">
+  <div class="card-head"><h2 class="card-title">Anúncios no Full</h2>{% if v.checked_at %}<span class="muted small">lido em {{ v.checked_at|localdate }} às {{ v.checked_at|localtime }}</span>{% endif %}</div>
+  {% if v.rows %}
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th>Anúncio</th><th class="num">Disponível</th><th class="num">Vende por dia</th><th class="num">Dura</th><th>Preso no Full</th><th>Situação</th></tr></thead>
+    <tbody>{% for r in v.rows %}{% set s = r.s %}{% set sit = r.situation %}<tr>
+      <td><span class="t-strong">{{ s.title or s.item_id }}</span><br><span class="muted small">{{ s.item_id }} · estoque {{ s.inventory_id }}</span></td>
+      <td class="num">{{ s.available }}</td>
+      <td class="num">{{ ('%.1f'|format(r.avg_daily))|replace('.', ',') if r.avg_daily else '—' }}</td>
+      <td class="num">{{ (r.days_left|round|int ~ ' dias') if r.days_left is not none else '—' }}</td>
+      <td class="small">{% if r.blocked %}{{ r.blocked|join('; ') }}{% else %}<span class="muted">—</span>{% endif %}</td>
+      <td><span class="badge badge-{{ sit[1] }}">{{ sit[0] }}</span>{% if s.error %}<br><span class="small">{{ s.error }}</span>{% endif %}</td>
+    </tr>{% endfor %}</tbody>
+  </table></div>
+  <p class="muted small">"Mandar mais": o estoque no Full dura menos de {{ send_days }} dias — o envio ao armazém leva alguns dias. "Sem venda em 30 dias": o Full cobra armazenagem de produto parado.</p>
+  {% else %}
+  <p class="muted">Nenhum anúncio no Full lido ainda.</p>
+  {% endif %}
+</section>
+{% endblock %}

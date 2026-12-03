@@ -36,7 +36,7 @@ def test_ranking_e_estados_pendentes(logged_client, db):
     sp = next(t for t in v.shapes if t[0].uf == "SP")[0]
     assert sp.level == 5 and next(t for t in v.shapes if t[0].uf == "BA")[0].level == 2
     assert v.regions[0][0] == "Sudeste"
-    html = logged_client.get("/margem/estados?periodo=7").text
+    html = logged_client.get("/precificacao/impostos?periodo=7").text
     assert "Ranking dos estados" in html and "São Paulo" in html and "ainda sem estado" in html
 
 
@@ -62,5 +62,5 @@ def test_preenche_o_estado_dos_pedidos_antigos(db):
 
 
 def test_pagina_na_simulacao(logged_client):
-    html = logged_client.get("/margem/estados").text
+    html = logged_client.get("/precificacao/impostos").text
     assert "uf-map" in html and "Ranking dos estados" in html

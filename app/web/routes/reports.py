@@ -235,9 +235,17 @@ STATE_CHANNELS = [("", "Todos"), ("ml", "Mercado Livre"), ("shopee", "Shopee")]
 
 
 @router.get("/margem/estados")
+def states_old(request: Request):
+    """Endereço antigo: Vendas por estado virou Precificação → Impostos e custos."""
+    query = request.url.query
+    return RedirectResponse("/precificacao/impostos" + (f"?{query}" if query else ""), status_code=303)
+
+
+@router.get("/precificacao/impostos")
 def states_page(request: Request, periodo: str = "mes", criterio: str = "faturamento", canal: str = "",
                 db: Session = Depends(get_db), user: User = Depends(current_user)):
-    """Vendas por estado: mapa do Brasil + ranking (estado de entrega lido do Olist)."""
+    """Impostos e custos (Precificação): imposto e custo por venda usados nas contas, imposto por
+    estado e — para quem vê o financeiro — o mapa das vendas por estado que pesa a média."""
     from app.services.brazil_map import CREDIT, VIEWBOX
     from app.services.states import states_view
 
@@ -260,6 +268,9 @@ def states_page(request: Request, periodo: str = "mes", criterio: str = "faturam
         "regimes": st.REGIMES, "ufs": sorted(st.RATES), "names": st.NAMES, "fmt_pct": fmt_pct,
         "current_tax": float(get_setting(db, "tax_rate_pct") or 0),
         "min_invoices": st.MIN_INVOICES, "source": st.SOURCE,
+        "other_costs_cents": int(get_setting(db, "other_costs_cents") or 0),
+        "tax_rate_is_demo": bool(get_setting(db, "tax_rate_is_demo")),
+        "pricing_tab": "impostos",
     }, db=db)
 
 
@@ -410,3 +421,13 @@ def reject_price(request: Request, action_id: int, db: Session = Depends(get_db)
         except actions.ActionNotAllowed as exc:
             flash(request, str(exc), "erro")
     return RedirectResponse("/estoque-precos#precos", status_code=303)
+
+
+@router.get("/estoque-precos/full")
+def full_page(request: Request, db: Session = Depends(get_db), user: User = Depends(current_user)):
+    """Estoque no Full do Mercado Livre: disponível, preso (com motivo) e quando acaba. Só leitura."""
+    from app.agents.config import has_real_data
+    from app.services.full_stock import SALES_DAYS, SEND_MORE_DAYS, full_view
+
+    return render(request, "full_stock.html", {"v": full_view(db, demo=not has_real_data(db)),
+                                               "sales_days": SALES_DAYS, "send_days": SEND_MORE_DAYS}, db=db)

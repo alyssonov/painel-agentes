@@ -176,39 +176,6 @@ def olist_disconnect(request: Request, db: Session = Depends(get_db), user: User
     return RedirectResponse("/integracoes", status_code=303)
 
 
-@router.post("/imposto", dependencies=[Depends(verify_csrf)])
-def save_tax_rate(request: Request, tax_rate_pct: str = Form(...), other_costs: str = Form(""),
-                  db: Session = Depends(get_db), user: User = Depends(current_user)):
-    """Alíquota efetiva de impostos sobre a venda (contabilidade) e outros custos por venda (embalagem etc.)."""
-    try:
-        value = float(tax_rate_pct.replace(",", ".").replace("%", "").strip())
-    except ValueError:
-        value = -1
-    if not 0 <= value <= 60:
-        flash(request, "Informe a alíquota como um número entre 0 e 60 (ex.: 14,25).", "erro")
-        return RedirectResponse("/integracoes", status_code=303)
-    text = other_costs.replace("R$", "").replace(" ", "").strip()
-    if "," in text:  # formato brasileiro: 1.234,56
-        text = text.replace(".", "").replace(",", ".")
-    try:
-        other_cents = round(float(text) * 100) if text else 0
-    except ValueError:
-        other_cents = -1
-    if not 0 <= other_cents <= 100_000:
-        flash(request, "Informe os outros custos por venda em reais, entre 0 e 1.000 (ex.: 2,50).", "erro")
-        return RedirectResponse("/integracoes", status_code=303)
-    before = {"aliquota_pct": get_setting(db, "tax_rate_pct"), "outros_custos": get_setting(db, "other_costs_cents")}
-    set_setting(db, "tax_rate_pct", value)
-    set_setting(db, "tax_rate_is_demo", False)
-    set_setting(db, "other_costs_cents", other_cents)
-    audit.record(db, actor=f"user:{user.id}", event="loja.aliquota_alterada",
-                 details=audit.changes(before, {"aliquota_pct": value, "outros_custos": other_cents}))
-    db.commit()
-    flash(request, f"Salvo: impostos {str(value).replace('.', ',')}% e outros custos de "
-                   f"R$ {other_cents / 100:.2f}".replace(".", ",") + " por venda.")
-    return RedirectResponse("/integracoes", status_code=303)
-
-
 # --- Mercado Livre ---------------------------------------------------------------
 
 def _ml_context(db: Session) -> dict:

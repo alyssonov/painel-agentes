@@ -102,7 +102,7 @@ def test_botoes_exigem_csrf(logged_client, olist_env, db):
     connect_account(db)
     assert logged_client.post("/integracoes/olist/desconectar").status_code == 403
     assert logged_client.post("/integracoes/olist/sincronizar").status_code == 403
-    assert logged_client.post("/integracoes/imposto", data={"tax_rate_pct": "10"}).status_code == 403
+    assert logged_client.post("/precificacao/impostos/custos", data={"tax_rate_pct": "10"}).status_code == 403
 
 
 def test_atualizar_agora(logged_client, olist_env, db, monkeypatch):
@@ -115,25 +115,25 @@ def test_atualizar_agora(logged_client, olist_env, db, monkeypatch):
 
 
 def test_salvar_aliquota(logged_client, db):
-    token = csrf_from(logged_client.get("/integracoes").text)
-    r = logged_client.post("/integracoes/imposto", data={"csrf_token": token, "tax_rate_pct": "14,25"})
+    token = csrf_from(logged_client.get("/precificacao/impostos").text)
+    r = logged_client.post("/precificacao/impostos/custos", data={"csrf_token": token, "tax_rate_pct": "14,25"})
     assert "14,25%" in r.text
     db.expire_all()
     assert get_setting(db, "tax_rate_pct") == 14.25
-    r = logged_client.post("/integracoes/imposto", data={"csrf_token": token, "tax_rate_pct": "abc"})
+    r = logged_client.post("/precificacao/impostos/custos", data={"csrf_token": token, "tax_rate_pct": "abc"})
     assert "entre 0 e 60" in r.text
     assert get_setting(db, "tax_rate_pct") == 14.25
 
 
 def test_salva_aliquota_e_outros_custos_por_venda(logged_client, db):
     from app.services.store_settings import get_setting
-    page = logged_client.get("/integracoes").text
-    assert "Outros custos por venda (R$)" in page
+    page = logged_client.get("/precificacao/impostos").text
+    assert "Embalagem e outros custos por venda (R$)" in page
     csrf = csrf_from(page)
-    logged_client.post("/integracoes/imposto", data={"csrf_token": csrf, "tax_rate_pct": "13,5", "other_costs": "2,50"})
+    logged_client.post("/precificacao/impostos/custos", data={"csrf_token": csrf, "tax_rate_pct": "13,5", "other_costs": "2,50"})
     db.expire_all()
     assert get_setting(db, "other_costs_cents") == 250 and get_setting(db, "tax_rate_pct") == 13.5
-    assert 'value="2,50"' in logged_client.get("/integracoes").text
-    logged_client.post("/integracoes/imposto", data={"csrf_token": csrf, "tax_rate_pct": "13,5", "other_costs": "abc"})
+    assert 'value="2,50"' in logged_client.get("/precificacao/impostos").text
+    logged_client.post("/precificacao/impostos/custos", data={"csrf_token": csrf, "tax_rate_pct": "13,5", "other_costs": "abc"})
     db.expire_all()
     assert get_setting(db, "other_costs_cents") == 250  # valor inválido não muda nada

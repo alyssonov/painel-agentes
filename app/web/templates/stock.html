@@ -3,6 +3,7 @@
 {% block page_title %}Estoque e preços{% endblock %}
 {% block page_subtitle %}<p class="muted">Estoque do Olist (somente leitura) e ritmo de vendas dos últimos {{ window }} dias. </p>{% endblock %}
 {% block content %}
+<div class="toolbar"><span></span><div class="toolbar-actions"><a class="btn btn-secondary" href="/estoque-precos/full">Estoque no Full (Mercado Livre) →</a></div></div>
 <section class="stats" aria-label="Resumo do estoque">
   <article class="card stat {{ 'tone-bad' if counts.esgotado else 'tone-ok' }}">
     <p class="stat-label">Esgotados</p><p class="stat-value">{{ counts.esgotado }}</p>

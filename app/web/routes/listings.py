@@ -191,3 +191,12 @@ def boost_reject(request: Request, action_id: int, db: Session = Depends(get_db)
         except actions.ActionNotAllowed as exc:
             flash(request, str(exc), "erro")
     return RedirectResponse(BOOST_URL, status_code=303)
+
+
+@router.get("/tendencias")
+def trends_page(request: Request, db: Session = Depends(get_db), user: User = Depends(current_user)):
+    """Buscas em alta no Mercado Livre e se a loja tem anúncio para cada uma (só leitura)."""
+    from app.agents.config import has_real_data
+    from app.services.trends import trends_view
+
+    return render(request, "trends.html", {"v": trends_view(db, demo=not has_real_data(db))}, db=db)

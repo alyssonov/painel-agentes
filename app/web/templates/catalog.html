@@ -1,0 +1,45 @@
+{% extends "app_layout.html" %}
+{% block title %}Catálogo do ML{% endblock %}
+{% block page_title %}Precificação{% endblock %}
+{% block page_subtitle %}<p class="muted">Catálogo do Mercado Livre: nos anúncios de catálogo, só um vendedor aparece no botão "Comprar". Aqui está quem ganha cada disputa, o preço para ganhar e a sua margem nesse preço. Lido a cada 3 horas; o preço só muda com a sua aprovação.</p>{% endblock %}
+{% block content %}
+{% set pricing_tab = 'catalogo' %}{% include "partials/pricing_tabs.html" %}
+
+<section class="stats" aria-label="Situação no catálogo">
+  <article class="card stat tone-ok"><p class="stat-label">Ganhando</p><p class="stat-value">{{ v.counts.get('winning', 0) }}</p><p class="stat-foot muted">Você aparece no "Comprar"</p></article>
+  <article class="card stat tone-info"><p class="stat-label">Dividindo o 1º lugar</p><p class="stat-value">{{ v.counts.get('sharing_first_place', 0) }}</p><p class="stat-foot muted">Revezando com outras lojas</p></article>
+  <article class="card stat {{ 'tone-warn' if v.counts.get('competing') else 'tone-ok' }}"><p class="stat-label">Perdendo</p><p class="stat-value">{{ v.counts.get('competing', 0) }}</p><p class="stat-foot muted">Outra loja aparece no "Comprar"</p></article>
+  <article class="card stat"><p class="stat-label">Só listado</p><p class="stat-value">{{ v.counts.get('listed', 0) }}</p><p class="stat-foot muted">Fora da disputa</p></article>
+</section>
+
+<section class="card">
+  <div class="card-head"><h2 class="card-title">Seus anúncios de catálogo</h2>
+    {% if v.checked_at %}<span class="muted small">lido em {{ v.checked_at|localdate }} às {{ v.checked_at|localtime }}</span>{% endif %}</div>
+  {% if v.rows %}
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th>Anúncio</th><th>Situação</th><th class="num">Meu preço</th><th class="num">Preço para ganhar</th><th class="num">Vencedor</th><th>O que pesa</th><th></th></tr></thead>
+    <tbody>{% for r in v.rows %}{% set c = r.c %}{% set lab = r.label %}<tr>
+      <td><span class="t-strong">{{ c.title or c.item_id }}</span><br><span class="muted small">{{ c.item_id }}{% if r.product %} · {{ r.product.sku }}{% endif %}</span>
+        {% if c.error %}<br><span class="badge badge-erro">Erro</span> <span class="small">{{ c.error }}</span>{% endif %}</td>
+      <td><span class="badge badge-{{ lab[1] }}">{{ lab[0] }}</span>
+        {% if c.visit_share %}<br><span class="muted small">recebe {{ visits.get(c.visit_share, c.visit_share) }}</span>{% endif %}
+        {% if c.previous_status and c.status_changed_at %}<br><span class="muted small">mudou em {{ c.status_changed_at|localdate }}</span>{% endif %}</td>
+      <td class="num">{{ c.price_cents|brl if c.price_cents else '—' }}{% if r.margin_now is not none %}<br><span class="muted small">margem {{ r.margin_now|pct }}</span>{% endif %}</td>
+      <td class="num">{% if c.price_to_win_cents %}<span class="t-strong">{{ c.price_to_win_cents|brl }}</span>
+        {% if r.margin_to_win is not none %}<br><span class="small {{ 'text-danger' if r.margin_to_win < v.floor else '' }}">margem {{ r.margin_to_win|pct }} · {{ r.profit_to_win|brl }}</span>{% endif %}
+        {% else %}<span class="muted small">—</span>{% endif %}</td>
+      <td class="num">{{ c.winner_price_cents|brl if c.winner_price_cents else '—' }}{% if c.winner_item_id and c.winner_item_id == c.item_id %}<br><span class="muted small">é você</span>{% endif %}</td>
+      <td class="small">{% for code in c.reasons or [] %}{{ reason_text(code) }}<br>{% endfor %}
+        {% if r.opportunities %}<span class="badge badge-info">Ajuda a ganhar</span> {{ r.opportunities|join(', ') }}<br>{% endif %}
+        {% if r.has %}<span class="muted">Você já tem: {{ r.has|join(', ') }}</span>{% endif %}</td>
+      <td>{% if c.status in ('competing', 'sharing_first_place') and c.price_to_win_cents %}
+        {% if v.rows and not r.can_propose and can('aprovar_precos_anuncios') %}<form method="post" action="/precificacao/catalogo/{{ c.id }}/propor"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="btn btn-secondary btn-sm" type="submit">Propor {{ c.price_to_win_cents|brl }}</button></form>
+        {% elif r.can_propose %}<span class="muted small">{{ r.can_propose }}</span>{% endif %}{% endif %}</td>
+    </tr>{% endfor %}</tbody>
+  </table></div>
+  <p class="muted small">"Preço para ganhar": o preço com que o Mercado Livre diz que você passaria a ganhar, mantidas as outras condições. A margem usa a mesma conta da Correção de preço (custo, tarifa, frete, imposto e publicidade); em vermelho, abaixo da sua margem mínima ({{ fmt_pct(v.floor) }}%). "Ajuda a ganhar": vantagens que você ainda não tem e que contam na disputa.</p>
+  {% else %}
+  <p class="muted">Nenhum anúncio de catálogo lido ainda. Quando a loja tiver anúncios no catálogo do Mercado Livre, eles aparecem aqui depois da próxima leitura.</p>
+  {% endif %}
+</section>
+{% endblock %}

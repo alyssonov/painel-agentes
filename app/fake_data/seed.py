@@ -41,6 +41,8 @@ from app.models import (
     Promotion,
     PromotionItem,
     CompetitorWatch,
+    CatalogCompetition,
+    FullStock,
     Question,
     StockSnapshot,
 )
@@ -156,7 +158,7 @@ def clear_demo(db: Session, *, pause_agents: bool = False) -> None:
     db.execute(delete(StockSnapshot).where(StockSnapshot.product_id.in_(demo_product_ids)))
     db.execute(delete(Product).where(Product.is_demo.is_(True)))
     for model in (Question, Alert, AgentRun, AiUsage, IntegrationAccount, Promotion, PromotionItem,
-                  CompetitorWatch):
+                  CompetitorWatch, CatalogCompetition, FullStock):
         db.execute(delete(model).where(model.is_demo.is_(True)))
     if pause_agents and had_demo:
         for agent in db.scalars(select(Agent)):
@@ -538,6 +540,26 @@ def seed_demo(db: Session, *, now: datetime | None = None, rng_seed: int | None 
                                price_changed_at=now - timedelta(hours=5) if n == 0 else None,
                                free_shipping=ship, full=n == 2, status="active", available=20,
                                checked_at=now, is_demo=True))
+
+    # --- Catálogo do ML e estoque no Full (fictícios) -------------------------
+    for n, (prod, status, delta) in enumerate(zip(products[:4], ("winning", "competing", "sharing_first_place",
+                                                                "competing"), (0, -0.06, 0, -0.03))):
+        price = prod.price_cents or 0
+        to_win = round(price * (1 + delta)) if status == "competing" else None
+        db.add(CatalogCompetition(
+            item_id=f"MLB77700000{n}", title=prod.name, status=status, price_cents=price, price_to_win_cents=to_win,
+            previous_status="winning" if n == 1 else None, status_changed_at=now - timedelta(hours=6) if n == 1 else None,
+            winner_price_cents=price if status != "competing" else round(price * (1 + delta)), visit_share=
+            {"winning": "maximum", "competing": "minimum", "sharing_first_place": "medium"}[status],
+            reasons=["winner_has_better_reputation"] if n == 3 else [],
+            boosts=[{"id": "free_shipping", "status": "boosted"},
+                    {"id": "fulfillment", "status": "opportunity" if n % 2 else "boosted"}],
+            checked_at=now, is_demo=True))
+    for n, (prod, avail, blocked) in enumerate(zip(products[:4], (0, 6, 40, 15), (0, 2, 0, 5))):
+        detail = [{"status": "damaged", "quantity": blocked, "conditions": [{"condition": "arrived_damaged",
+                                                                             "quantity": blocked}]}] if blocked else []
+        db.add(FullStock(inventory_id=f"DEMO{n:05d}", item_id=f"MLB88800000{n}", title=prod.name, total=avail + blocked,
+                         available=avail, not_available=blocked, detail=detail, checked_at=now, is_demo=True))
 
     # --- Uso de IA (fictício) ------------------------------------------------
     for _ in range(18):

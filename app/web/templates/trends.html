@@ -1,0 +1,22 @@
+{% extends "app_layout.html" %}
+{% block title %}Tendências{% endblock %}
+{% block page_title %}Anúncios{% endblock %}
+{% block page_subtitle %}<p class="muted">Tendências: o que os compradores mais estão buscando no Mercado Livre, nas categorias em que você vende, e se você já tem anúncio para cada busca. Atualizado uma vez por semana. {% if v.demo %}<strong>Exemplo</strong> — com a conta do Mercado Livre ligada, aparecem as buscas reais.{% endif %}</p>{% endblock %}
+{% block content %}
+<div class="toolbar"><a class="btn btn-ghost" href="/anuncios">← Anúncios</a>{% if v.read_at %}<span class="muted small">lido em {{ v.read_at|localdate }}</span>{% endif %}</div>
+{% for b in v.blocks %}
+<section class="card">
+  <div class="card-head"><h2 class="card-title">{{ b.title }}</h2><span class="muted small">{{ b.subtitle }}{% if b.missing %} · <strong>{{ b.missing }} sem anúncio seu</strong>{% endif %}</span></div>
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th>Busca</th><th>Tipo</th><th>Você tem?</th></tr></thead>
+    <tbody>{% for w in b.words %}<tr>
+      <td class="t-strong">{{ w.keyword }}</td>
+      <td class="small">{{ w.group }}</td>
+      <td class="small">{% if w.listings %}<span class="badge badge-ok">Tem</span> {{ w.listings|join('; ') }}{% else %}<span class="badge badge-atencao">Não tem</span> <span class="muted">oportunidade: anunciar ou pôr essas palavras no título</span>{% endif %}</td>
+    </tr>{% endfor %}</tbody>
+  </table></div>
+</section>
+{% else %}
+<section class="card"><p class="muted">Ainda sem tendências lidas. A primeira leitura acontece na próxima sincronização do Mercado Livre.</p></section>
+{% endfor %}
+{% endblock %}

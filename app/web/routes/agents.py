@@ -23,9 +23,9 @@ from app.web.templating import flash, render
 router = APIRouter(prefix="/agentes")
 
 # Agentes que já têm lógica pronta (os outros chegam nas próximas fases).
-IMPLEMENTED = {"perguntas", "estoque", "nfe", "margem", "relatorio", "despacho", "reputacao", "posvenda", "precos", "avaliacoes", "anuncios"}
+IMPLEMENTED = {"perguntas", "estoque", "nfe", "margem", "relatorio", "despacho", "reputacao", "posvenda", "precos", "avaliacoes", "anuncios", "impulsionar"}
 # Frequência de cada agente (minutos), para mostrar no painel.
-INTERVALS = {"estoque": 5, "nfe": 5, "margem": 60, "relatorio": 10, "despacho": 5, "reputacao": 60, "posvenda": 1, "precos": 60, "avaliacoes": 60, "anuncios": 60}
+INTERVALS = {"estoque": 5, "nfe": 5, "margem": 60, "relatorio": 10, "despacho": 5, "reputacao": 60, "posvenda": 1, "precos": 60, "avaliacoes": 60, "anuncios": 60, "impulsionar": 5}
 RULE_FIELDS = {
     "store_name": ("Nome da loja (como o agente se refere à loja)", 80),
     "answer_tone": ("Tom das respostas", 80),

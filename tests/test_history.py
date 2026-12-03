@@ -26,8 +26,8 @@ def test_rotulos_e_descricao():
 
 
 def test_alteracao_de_aliquota_mostra_antes_e_depois(logged_client, db):
-    token = csrf_from(logged_client.get("/integracoes").text)
-    logged_client.post("/integracoes/imposto", data={"csrf_token": token, "tax_rate_pct": "14,25"})
+    token = csrf_from(logged_client.get("/precificacao/impostos").text)
+    logged_client.post("/precificacao/impostos/custos", data={"csrf_token": token, "tax_rate_pct": "14,25"})
     log = db.scalars(select(AuditLog).where(AuditLog.event == "loja.aliquota_alterada")).one()
     assert log.details["depois"] == {"aliquota_pct": 14.25}
     html = logged_client.get("/historico?tipo=config").text
