@@ -2,6 +2,7 @@
 <nav class="segmented segmented-light pricing-tabs" aria-label="Precificação">
   {% for key, href, label, perm in [('correcao', '/precificacao', 'Correção de preço', 'usar_precificacao'),
                                     ('calculadora', '/precificacao/calculadora', 'Calculadora', 'usar_precificacao'),
+                                    ('promocoes', '/precificacao/promocoes', 'Promoções do ML', 'usar_precificacao'),
                                     ('massa', '/precificacao/massa', 'Preços em massa (ML)', 'aprovar_precos_anuncios'),
                                     ('taxas', '/precificacao/taxas', 'Tabela de taxas', 'configurar_loja')] %}
     {% if can(perm) %}<a class="seg{% if pricing_tab == key %} is-active{% endif %}" href="{{ href }}"{% if pricing_tab == key %} aria-current="page"{% endif %}>{{ label }}</a>{% endif %}

@@ -22,6 +22,7 @@ Endpoints usados (todos GET):
   /messages/unread, /messages/packs/{pack}/sellers/{seller}   pós-venda (sempre mark_as_read=false)
   /post-purchase/v1/claims/...      reclamações (busca, detalhe, se afeta a reputação)
   /visits/items, /items/{id}/visits/time_window   visitas dos anúncios (ver "Visitas" abaixo)
+  /seller-promotions/...           promoções da loja e anúncios de cada uma (ver "Promoções" abaixo)
     https://developers.mercadolivre.com.br/pt-br/gerenciamento-de-envios
     https://developers.mercadolivre.com.br/pt-br/mercado-envios-agora (consultado em 10/11/2026)
     https://developers.mercadolivre.com.br/itens-e-buscas
@@ -56,6 +57,9 @@ REVIEWS_PAGE = 50
 ADS_PAGE = 50
 ADS_GROUPS_PAGE = 200
 ADS_MAX = 2000  # limit + offset não pode passar de 10.000; a loja tem bem menos
+PROMOTIONS_PAGE = 50  # máximo da API
+PROMOTIONS_MAX = 500
+PROMOTION_ITEMS_MAX = 2000
 # Métricas pedidas (só o necessário para investimento, receita, vendas e retorno).
 ADS_METRICS = "clicks,prints,cost,acos,roas,direct_amount,indirect_amount,total_amount,units_quantity," \
               "advertising_items_quantity"
@@ -427,3 +431,39 @@ class MLClient(ReadOnlyApiClient):
         if not isinstance(data, dict) or data.get("total_visits") is None:
             return None
         return int(data["total_visits"] or 0)
+
+    # --- Promoções (central de promoções) ----------------------------------------------
+    # Documentação oficial "Gerenciar promoções" (texto colado pelo usuário em 03/12/2026; página
+    # atualizada em 09/06/2026): https://developers.mercadolivre.com.br/pt-br/gerenciar-ofertas
+    #   GET /seller-promotions/users/{user}?app_version=v2              campanhas/convites da loja (paging)
+    #   GET /seller-promotions/promotions/{id}/items?promotion_type=T&app_version=v2&limit=50
+    #       itens da campanha (status candidate/pending/started, price, original_price…);
+    #       paginação SÓ com search_after (vem na resposta, menos na última página; vale 5 min).
+    # Entrar/sair de campanha é escrita: não fica aqui.
+
+    def iter_seller_promotions(self, user_id: int | str) -> Iterator[dict]:
+        offset = 0
+        while offset < PROMOTIONS_MAX:
+            data = self._get(f"/seller-promotions/users/{user_id}",
+                             {"app_version": "v2", "offset": offset, "limit": PROMOTIONS_PAGE}) or {}
+            results = data.get("results") or []
+            yield from results
+            offset += len(results)
+            total = (data.get("paging") or {}).get("total")
+            if not results or len(results) < PROMOTIONS_PAGE or (total is not None and offset >= int(total)):
+                return
+
+    def iter_promotion_items(self, promotion_id: str, promotion_type: str) -> Iterator[dict]:
+        search_after, read = None, 0
+        while read < PROMOTION_ITEMS_MAX:
+            data = self._get(f"/seller-promotions/promotions/{promotion_id}/items",
+                             {"promotion_type": promotion_type, "app_version": "v2", "limit": PROMOTIONS_PAGE,
+                              "search_after": search_after}) or {}
+            results = data.get("results") or []
+            yield from results
+            read += len(results)
+            paging = data.get("paging") if isinstance(data.get("paging"), dict) else {}
+            search_after = data.get("searchAfter") or data.get("search_after") or paging.get("searchAfter") \
+                or paging.get("search_after")
+            if not results or not search_after:
+                return

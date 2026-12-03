@@ -122,6 +122,19 @@ def check_step(listing_id: int, request: Request, preco: int = Form(0), desfazer
     return RedirectResponse(back + f"#a{listing_id}", status_code=303)
 
 
+@router.get("/promocoes")
+def promotions_page(request: Request, aba: str = "convites", db: Session = Depends(get_db),
+                    user: User = Depends(current_user)):
+    """Promoções do Mercado Livre: margem no preço da promoção, antes de aceitar no ML. Só leitura."""
+    from app.agents.config import has_real_data
+    from app.services import promotions as pr
+
+    aba = aba if aba in dict(pr.TABS) else "convites"
+    view = pr.promotions_view(db, tab=aba, demo=not has_real_data(db))
+    return render(request, "promotions.html", {"v": view, "aba": aba, "tabs": pr.TABS, "verdicts": pr.VERDICTS},
+                  db=db)
+
+
 @router.get("/calculadora")
 def calculator(request: Request, db: Session = Depends(get_db), user: User = Depends(current_user)):
     values = dict(DEFAULTS)

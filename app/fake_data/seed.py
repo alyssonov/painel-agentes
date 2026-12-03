@@ -38,6 +38,8 @@ from app.models import (
     Product,
     ProductInsight,
     ProductReview,
+    Promotion,
+    PromotionItem,
     Question,
     StockSnapshot,
 )
@@ -152,7 +154,7 @@ def clear_demo(db: Session, *, pause_agents: bool = False) -> None:
     demo_product_ids = select(Product.id).where(Product.is_demo.is_(True))
     db.execute(delete(StockSnapshot).where(StockSnapshot.product_id.in_(demo_product_ids)))
     db.execute(delete(Product).where(Product.is_demo.is_(True)))
-    for model in (Question, Alert, AgentRun, AiUsage, IntegrationAccount):
+    for model in (Question, Alert, AgentRun, AiUsage, IntegrationAccount, Promotion, PromotionItem):
         db.execute(delete(model).where(model.is_demo.is_(True)))
     if pause_agents and had_demo:
         for agent in db.scalars(select(Agent)):
@@ -506,6 +508,25 @@ def seed_demo(db: Session, *, now: datetime | None = None, rng_seed: int | None 
         db.add(AgentRun(agent_id=agent.id, started_at=now - timedelta(minutes=rng.randint(2, 50)),
                         finished_at=now, status="ok", items_processed=rng.randint(3, 40),
                         summary=summaries.get(agent.slug), is_demo=True))
+
+    # --- Promoções do Mercado Livre (fictícias): convites e uma participando ----
+    promos = [("P-DEMO-1", "DEAL", "pending", "Semana do Motociclista", 5, "candidate"),
+              ("P-DEMO-2", "MARKETPLACE_CAMPAIGN", "started", "Ofertas de Dezembro", 20, "started")]
+    discounts = [0.05, 0.10, 0.25, 0.35, 0.15, 0.08]
+    for n, (pid, ptype, status, name, days, item_status) in enumerate(promos):
+        db.add(Promotion(channel=Channel.ML, external_id=pid, type=ptype, status=status, name=name,
+                         start_date=now - timedelta(days=2), finish_date=now + timedelta(days=days + 7),
+                         deadline_date=now + timedelta(days=days), checked_at=now, is_demo=True,
+                         benefits={"meli_percent": 5, "seller_percent": 10} if ptype == "MARKETPLACE_CAMPAIGN" else None))
+        for i, prod in enumerate(products[n * 6:n * 6 + 6]):
+            price = prod.price_cents or 0
+            promo = round(price * (1 - discounts[i]))
+            db.add(PromotionItem(promotion_id=pid, item_id=f"DEMO-{prod.sku}", status=item_status,
+                                 price_cents=promo if item_status == "started" else None,
+                                 suggested_cents=promo if item_status == "candidate" else None,
+                                 original_price_cents=price, meli_pct=5.0 if ptype == "MARKETPLACE_CAMPAIGN" else None,
+                                 seller_pct=10.0 if ptype == "MARKETPLACE_CAMPAIGN" else None,
+                                 checked_at=now, is_demo=True))
 
     # --- Uso de IA (fictício) ------------------------------------------------
     for _ in range(18):

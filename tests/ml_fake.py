@@ -204,6 +204,9 @@ def install(router: respx.Router) -> dict[str, respx.Route]:
             side_effect=lambda r, iid: httpx.Response(200, json=FULL_ITEMS.get(iid, {"id": iid, "title": ITEMS.get(iid, iid)}))),
         "performance": router.get(url__regex=re.escape(BASE_URL) + r"/item/(?P<iid>\w+)/performance$").mock(
             side_effect=lambda r, iid: httpx.Response(200, json=PERFORMANCE.get(iid, {"score": 90}))),
+        # Promoções: por padrão, nenhuma campanha.
+        "promotions": router.get(url__regex=re.escape(BASE_URL) + r"/seller-promotions/users/\d+").mock(
+            return_value=httpx.Response(200, json={"results": [], "paging": {"offset": 0, "limit": 50, "total": 0}})),
         # Visitas: acumulado de 2 anos (1 anúncio por chamada) e últimos N dias.
         "visits_total": router.get(f"{BASE_URL}/visits/items").mock(
             side_effect=lambda r: httpx.Response(200, json={r.url.params["ids"]: VISITS.get(r.url.params["ids"], 0)})),

@@ -1,0 +1,43 @@
+{% extends "app_layout.html" %}
+{% block title %}Promoções do ML{% endblock %}
+{% block page_title %}Precificação{% endblock %}
+{% block page_subtitle %}<p class="muted">Promoções do Mercado Livre: para cada anúncio convidado (ou já participando), quanto sobra no preço da promoção — com a mesma conta da Correção de preço. Aceitar ou sair de uma promoção continua no Mercado Livre (Central de promoções).</p>{% endblock %}
+{% block content %}
+{% set pricing_tab = 'promocoes' %}{% include "partials/pricing_tabs.html" %}
+
+<div class="toolbar">
+  <div class="segmented segmented-light" role="group" aria-label="Quais anúncios">
+    {% for value, label in tabs %}<a class="seg{% if aba == value %} is-active{% endif %}" href="?aba={{ value }}">{{ label }} ({{ v.counts[value] }})</a>{% endfor %}
+  </div>
+  <span class="muted small">Margem mínima: {{ ('%g'|format(v.floor_pct)).replace('.', ',') }}% (regra do agente de Preços){% if v.checked_at %} · lido do Mercado Livre em {{ v.checked_at|localdate }} às {{ v.checked_at|localtime }}{% endif %}</span>
+</div>
+
+<section class="card">
+  {% if v.rows %}
+  <div class="table-wrap">
+    <table class="table">
+      <thead><tr><th>Anúncio</th><th>Promoção</th><th class="num">Preço hoje</th><th class="num">Na promoção</th><th class="num">Lucro na promoção</th><th class="num">Margem</th><th>Avaliação</th></tr></thead>
+      <tbody>
+      {% for r in v.rows %}
+        {% set tone = {'ok': 'ok', 'apertado': 'atencao', 'prejuizo': 'erro', 'sem_custo': 'info'}[r.verdict] %}
+        <tr>
+          <td><span class="t-strong">{{ r.title }}</span><br><span class="muted small">{{ r.item.item_id }}</span></td>
+          <td>{{ r.type_label }}{% if r.promotion.name %}<br><span class="muted small">{{ r.promotion.name }}</span>{% endif %}
+            <br><span class="badge badge-{{ 'info' if r.item.status == 'candidate' else 'ok' }}">{{ r.status_label }}</span>
+            {% if r.item.status == 'candidate' and r.promotion.deadline_date %}<span class="muted small"> aceitar até {{ r.promotion.deadline_date|localdate }}</span>{% endif %}
+            {% if r.item.meli_pct %}<br><span class="muted small">Mercado Livre paga {{ ('%g'|format(r.item.meli_pct)).replace('.', ',') }}% do desconto</span>{% endif %}</td>
+          <td class="num">{{ r.current_cents|brl if r.current_cents else '—' }}{% if r.current_margin_pct is not none %}<br><span class="muted small">margem {{ r.current_margin_pct|pct }}</span>{% endif %}</td>
+          <td class="num">{% if r.promo_cents %}{{ r.promo_cents|brl }}{% if r.discount_pct %}<br><span class="muted small">−{{ r.discount_pct|pct }}{% if r.price_source != 'campanha' %} ({{ r.price_source }}){% endif %}</span>{% endif %}{% else %}—{% endif %}</td>
+          <td class="num {{ 'text-danger' if r.profit_cents is not none and r.profit_cents < 0 }}">{{ r.profit_cents|brl if r.profit_cents is not none else '—' }}</td>
+          <td class="num">{{ r.margin_pct|pct if r.margin_pct is not none else '—' }}</td>
+          <td><span class="badge badge-{{ tone }}">{{ verdicts[r.verdict] }}</span>{% if r.estimated_fee and r.verdict != 'sem_custo' %}<br><span class="muted small">taxa estimada</span>{% endif %}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% elif aba == 'convites' %}<p class="muted">Nenhum convite de promoção agora. O painel confere a Central de promoções do Mercado Livre a cada 6 horas.</p>
+  {% else %}<p class="muted">Nenhum anúncio aqui.</p>{% endif %}
+  <p class="muted small">Lucro = preço na promoção − taxa do Mercado Livre − frete − custo (Onix, senão Olist) − imposto − embalagem − publicidade. O desconto que o Mercado Livre dá na tarifa ("oferta turbinada") entra no lucro; a parte do desconto que o ML paga em campanhas com co-participação só aparece como informação (a conta fica do lado seguro). Convite sem preço definido usa o preço sugerido pelo ML.</p>
+</section>
+{% endblock %}
