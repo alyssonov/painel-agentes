@@ -51,5 +51,6 @@ class PromotionItem(CompanyScoped, TimestampMixin, Base):
     meli_pct: Mapped[float | None] = mapped_column(Float, nullable=True)  # parte do desconto paga pelo ML
     seller_pct: Mapped[float | None] = mapped_column(Float, nullable=True)
     boost_cents: Mapped[int | None] = mapped_column(BigInteger, nullable=True)  # desconto nos custos por venda
+    offer_id: Mapped[str | None] = mapped_column(String(80), nullable=True)  # oferta (co-participação: para sair)
     checked_at: Mapped[datetime] = mapped_column(DateTime)
     is_demo: Mapped[bool] = mapped_column(default=False)

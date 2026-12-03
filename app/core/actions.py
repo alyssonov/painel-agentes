@@ -107,6 +107,43 @@ def _execute_listing_status(db: Session, action: Action) -> str:
     return "Anúncio " + ("pausado." if status == "paused" else "reativado.")
 
 
+def _execute_promotion(db: Session, action: Action) -> str:
+    """Entra (com o preço aprovado) ou sai de uma campanha tradicional do Mercado Livre."""
+    from app.integrations.mercadolivre.auth import MLTokenProvider
+    from app.integrations.mercadolivre.writes import MLWriter
+    from app.models import PromotionItem
+
+    p = action.payload
+    kind = p.get("promotion_type")
+    if kind not in ("DEAL", "MARKETPLACE_CAMPAIGN"):
+        raise IntegrationError("O painel só entra ou sai de campanhas tradicionais e com co-participação.")
+    if kind == "MARKETPLACE_CAMPAIGN" and p["op"] == "sair" and not p.get("offer_id"):
+        raise IntegrationError("Falta o número da oferta: aguarde a próxima leitura das promoções e tente de novo.")
+    with MLWriter(MLTokenProvider(get_sessionmaker())) as writer:
+        if p["op"] == "entrar" and kind == "DEAL":
+            writer.join_deal(p["item_id"], p["promotion_id"], int(p["price_cents"]))
+        elif p["op"] == "entrar":
+            result = writer.join_co_funded(p["item_id"], p["promotion_id"])
+            p = {**p, "offer_id": result.get("offer_id")}
+        else:
+            writer.leave_promotion(p["item_id"], p["promotion_id"], kind, p.get("offer_id"))
+    item = db.scalar(select(PromotionItem).where(PromotionItem.promotion_id == p["promotion_id"],
+                                                 PromotionItem.item_id == p["item_id"],
+                                                 PromotionItem.is_demo.is_(False)))
+    if item is not None:  # a próxima leitura confirma; até lá o painel já mostra a mudança
+        if p["op"] == "entrar":
+            item.status, item.price_cents = "pending", int(p["price_cents"] or 0) or item.price_cents
+            item.offer_id = p.get("offer_id") or item.offer_id
+        else:
+            item.status, item.price_cents, item.offer_id = "candidate", None, None
+    from app.core.money import format_brl
+
+    if p["op"] == "entrar":
+        return (f"Anúncio colocado na campanha por {format_brl(int(p['price_cents']))}." if p.get("price_cents")
+                else "Anúncio colocado na campanha.")
+    return "Anúncio tirado da campanha."
+
+
 def _execute_boost(db: Session, action: Action) -> str:
     """Impulsiona na Shopee os anúncios da proposta (até 5, por 4 horas)."""
     ids = [int(i) for i in action.payload.get("item_ids") or []]
@@ -265,6 +302,7 @@ EXECUTORS: dict[str, Callable[[Session, Action], str]] = {
     ActionType.LISTING_STATUS: _execute_listing_status,
     ActionType.LISTING_COMPAT: _execute_listing_compat,
     ActionType.BOOST_ITEMS: _execute_boost,
+    ActionType.PROMOTION: _execute_promotion,
 }
 
 

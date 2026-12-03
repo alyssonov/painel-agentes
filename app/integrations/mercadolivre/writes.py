@@ -42,6 +42,17 @@ https://developers.mercadolivre.com.br/pt_br/compatibilidades-itens-e-produtos-d
   "attributes": [{"id": "BRAND", "value_name"}, ...]}]} — adiciona veículos por marca/modelo/ano
   (até 10 famílias e 200 veículos por chamada). Atributos de CARS_AND_VANS (MLB): BRAND, MODEL,
   VEHICLE_YEAR ("Referências de domínios, produtos e atributos para Autopeças", 30/11/2026).
+Campanhas tradicionais (DEAL) — doc. "Campanhas tradicionais", texto colado pelo usuário em
+03/12/2026: https://developers.mercadolivre.com.br/pt-br/campanhas-tradicionais
+  POST /seller-promotions/items/{item}?app_version=v2 {"deal_price", "promotion_id",
+  "promotion_type": "DEAL"} entra na campanha; 400 ERROR_CREDIBILITY_DISCOUNTED_PRICE se o preço
+  não estiver na faixa sugerida (min_discounted_price..max_discounted_price).
+  DELETE /seller-promotions/items/{item}?promotion_type=DEAL&promotion_id=...&app_version=v2 sai.
+Campanha com co-participação (MARKETPLACE_CAMPAIGN) — doc. "Campanha com co-participação", colada
+em 03/12/2026: https://developers.mercadolivre.com.br/pt-br/campanha-com-co-participacao
+  POST /seller-promotions/items/{item}?app_version=v2 {"promotion_id", "promotion_type"} — SEM preço
+  (o desconto é o da campanha; o ML paga meli_percent). Para sair: DELETE com promotion_type,
+  promotion_id e offer_id. O preço não se muda dentro da campanha (sai, muda, entra de novo).
 """
 
 import httpx
@@ -55,6 +66,7 @@ ANSWERS_URL = "https://api.mercadolibre.com/answers"
 MESSAGES_URL = "https://api.mercadolibre.com/messages/packs/{pack}/sellers/{seller}"
 ITEM_URL = "https://api.mercadolibre.com/items/{item}"
 DESCRIPTION_URL = "https://api.mercadolibre.com/items/{item}/description"
+PROMOTION_ITEM_URL = "https://api.mercadolibre.com/seller-promotions/items/{item}"
 MAX_DESCRIPTION_CHARS = 5000
 MAX_TITLE_CHARS = 60
 # Emojis e símbolos fora do plano básico, e < > (o ML recusa como "caractere inválido").
@@ -216,6 +228,34 @@ class MLWriter:
             raise IntegrationError(f"O Mercado Livre recusou os veículos: {_error_text(response)}")
         data = response.json() if response.content else {}
         return int(data.get("created_compatibilities_count") or 0) if isinstance(data, dict) else 0
+
+    def join_deal(self, item_id: str, promotion_id: str, price_cents: int) -> dict:
+        """Coloca o anúncio numa campanha tradicional (DEAL) com o preço informado."""
+        body = {"deal_price": round(price_cents / 100, 2), "promotion_id": promotion_id, "promotion_type": "DEAL"}
+        response = self._compat_call("POST", PROMOTION_ITEM_URL.format(item=item_id) + "?app_version=v2", body)
+        if response.status_code not in (200, 201):
+            if "CREDIBILITY" in response.text:
+                raise IntegrationError("O Mercado Livre não aceitou o preço: fora da faixa de desconto da campanha.")
+            raise IntegrationError(f"O Mercado Livre não colocou na campanha: {_error_text(response)}")
+        return response.json() if response.content else {}
+
+    def join_co_funded(self, item_id: str, promotion_id: str) -> dict:
+        """Coloca o anúncio numa campanha com co-participação (o desconto é o da campanha)."""
+        body = {"promotion_id": promotion_id, "promotion_type": "MARKETPLACE_CAMPAIGN"}
+        response = self._compat_call("POST", PROMOTION_ITEM_URL.format(item=item_id) + "?app_version=v2", body)
+        if response.status_code not in (200, 201):
+            raise IntegrationError(f"O Mercado Livre não colocou na campanha: {_error_text(response)}")
+        return response.json() if response.content else {}
+
+    def leave_promotion(self, item_id: str, promotion_id: str, promotion_type: str = "DEAL",
+                        offer_id: str | None = None) -> None:
+        """Tira o anúncio da campanha (volta ao preço normal)."""
+        params = httpx.QueryParams({"promotion_type": promotion_type, "promotion_id": promotion_id,
+                                    **({"offer_id": offer_id} if offer_id else {}), "app_version": "v2"})
+        url = PROMOTION_ITEM_URL.format(item=item_id) + "?" + str(params)
+        response = self._compat_call("DELETE", url, None)
+        if response.status_code not in (200, 204):
+            raise IntegrationError(f"O Mercado Livre não tirou da campanha: {_error_text(response)}")
 
     def _compat_call(self, method: str, url: str, body: dict | None) -> httpx.Response:
         def call(token: str) -> httpx.Response:

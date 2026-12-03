@@ -97,6 +97,7 @@ class ActionType(StrEnum):
     LISTING_STATUS = "situacao_anuncio"  # pausar / reativar anúncio (ações em massa)
     LISTING_COMPAT = "compatibilidade_anuncio"  # aceitar sugestões ou copiar veículos de outro anúncio
     BOOST_ITEMS = "impulsionar_shopee"  # impulsionar até 5 anúncios da Shopee por 4 horas
+    PROMOTION = "promocao_ml"  # entrar (com preço) ou sair de uma campanha do Mercado Livre
 
 
 class ConversationStatus(StrEnum):

@@ -1,7 +1,7 @@
 {% extends "app_layout.html" %}
 {% block title %}Promoções do ML{% endblock %}
 {% block page_title %}Precificação{% endblock %}
-{% block page_subtitle %}<p class="muted">Promoções do Mercado Livre: para cada anúncio convidado (ou já participando), quanto sobra no preço da promoção — com a mesma conta da Correção de preço. Aceitar ou sair de uma promoção continua no Mercado Livre (Central de promoções).</p>{% endblock %}
+{% block page_subtitle %}<p class="muted">Promoções do Mercado Livre: para cada anúncio convidado (ou já participando), quanto sobra no preço da promoção — com a mesma conta da Correção de preço. Nas campanhas tradicionais e com co-participação, você propõe entrar ou sair aqui e aprova logo abaixo; os outros tipos continuam na Central de promoções do Mercado Livre.</p>{% endblock %}
 {% block content %}
 {% set pricing_tab = 'promocoes' %}{% include "partials/pricing_tabs.html" %}
 
@@ -32,6 +32,28 @@
           <td class="num">{{ r.margin_pct|pct if r.margin_pct is not none else '—' }}</td>
           <td><span class="badge badge-{{ tone }}">{{ verdicts[r.verdict] }}</span>{% if r.estimated_fee and r.verdict != 'sem_custo' %}<br><span class="muted small">taxa estimada</span>{% endif %}</td>
         </tr>
+        {% if can('aprovar_precos_anuncios') and (r.action or r.can_join or r.can_leave) %}
+        <tr class="promo-act-row"><td colspan="7">
+          {% if r.action %}{% set a = r.action %}
+          <div class="promo-act">
+            <span class="badge badge-{{ 'erro' if a.status == 'falhou' else 'atencao' }}">{{ 'Falhou' if a.status == 'falhou' else 'Aguardando aprovação' }}</span>
+            <span>{{ a.reason }}</span>{% if a.status == 'falhou' and a.result %}<span class="small text-danger">{{ a.result }}</span>{% endif %}
+            <form method="post" action="/precificacao/promocoes/acao/{{ a.id }}/aprovar"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="aba" value="{{ aba }}"><button class="btn btn-primary btn-sm" type="submit">{{ 'Tentar de novo' if a.status == 'falhou' else 'Aprovar' }}</button></form>
+            <form method="post" action="/precificacao/promocoes/acao/{{ a.id }}/descartar"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="aba" value="{{ aba }}"><button class="btn btn-ghost btn-sm" type="submit">Descartar</button></form>
+          </div>
+          {% else %}
+          <form class="promo-act" method="post" action="/precificacao/promocoes/{{ r.item.id }}/propor">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="aba" value="{{ aba }}">
+            {% if r.can_join %}<input type="hidden" name="op" value="entrar">
+              {% if r.needs_price %}<label class="field field-inline"><span>Preço na promoção (R$)</span><input name="preco" inputmode="decimal" size="8" required value="{{ ('%.2f'|format((r.promo_cents or 0) / 100))|replace('.', ',') if r.promo_cents else '' }}"></label>
+                {% if r.item.min_cents or r.item.max_cents %}<span class="muted small">o ML aceita de {{ (r.item.min_cents or 0)|brl }} a {{ (r.item.max_cents or 0)|brl }}</span>{% endif %}
+              {% else %}<span class="muted small">Desconto definido pela campanha{% if r.item.meli_pct %}; o Mercado Livre paga {{ ('%g'|format(r.item.meli_pct)).replace('.', ',') }}%{% endif %}.</span>{% endif %}
+              <button class="btn btn-secondary btn-sm" type="submit">Propor entrar</button>
+            {% else %}<input type="hidden" name="op" value="sair"><button class="btn btn-ghost btn-sm" type="submit">Propor sair da promoção</button>{% endif %}
+          </form>
+          {% endif %}
+        </td></tr>
+        {% endif %}
       {% endfor %}
       </tbody>
     </table>

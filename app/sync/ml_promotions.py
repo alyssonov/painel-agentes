@@ -54,6 +54,7 @@ def _save_items(db: Session, promotion_id: str, items: list[dict], started) -> i
             min_cents=_cents(it.get("min_discounted_price")), max_cents=_cents(it.get("max_discounted_price")),
             meli_pct=_pct(it.get("meli_percentage")), seller_pct=_pct(it.get("seller_percentage")),
             boost_cents=_cents(it.get("discount_meli_boost_amount")) if it.get("boosted_offer") else None,
+            offer_id=str(it.get("offer_id"))[:80] if it.get("offer_id") else None,
             checked_at=started))
     return len(seen)
 

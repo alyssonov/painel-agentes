@@ -11,6 +11,7 @@ import copy
 
 from fastapi import APIRouter, Depends, Form, Request
 from fastapi.responses import RedirectResponse
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core import audit
@@ -287,3 +288,84 @@ def catalog_propose(request: Request, row_id: int, db: Session = Depends(get_db)
     db.commit()
     flash(request, "Proposta criada. Aprove em Estoque e preços para mudar o preço no Mercado Livre.")
     return RedirectResponse("/precificacao/catalogo", status_code=303)
+
+
+# --- Entrar / sair de promoções do ML (Ação proposta, aprovada nesta tela) ----------------
+
+PROMO_URL = "/precificacao/promocoes"
+
+
+@router.post("/promocoes/{row_id}/propor", dependencies=[Depends(verify_csrf)])
+def promotion_propose(request: Request, row_id: int, op: str = Form(...), preco: str = Form(""),
+                      aba: str = Form("convites"), db: Session = Depends(get_db), user: User = Depends(current_user)):
+    """Cria a proposta de entrar (com o preço, na tradicional) ou sair de uma campanha."""
+    from app.core import actions
+    from app.core.money import format_brl
+    from app.models import Action, Promotion, PromotionItem
+    from app.models.enums import ActionStatus, ActionType, Channel
+    from app.services.promotions import ACTIONABLE
+
+    back = f"{PROMO_URL}?aba={aba if aba in ('convites', 'participando', 'todos') else 'convites'}"
+    item = db.get(PromotionItem, row_id)
+    promo = db.scalar(select(Promotion).where(Promotion.external_id == item.promotion_id)) if item else None
+    if item is None or promo is None or promo.type not in ACTIONABLE or op not in ("entrar", "sair"):
+        flash(request, "Promoção não encontrada ou de um tipo que o painel ainda não altera.", "erro")
+        return RedirectResponse(back, status_code=303)
+    if (op == "entrar") != (item.status == "candidate"):
+        flash(request, "A situação do anúncio nesta promoção mudou. Confira a lista.", "erro")
+        return RedirectResponse(back, status_code=303)
+    price = None
+    if op == "entrar" and promo.type == "DEAL":
+        price = parse_money(preco)
+        if not price or price <= 0:
+            flash(request, "Informe o preço na promoção (ex.: 89,90).", "erro")
+            return RedirectResponse(back, status_code=303)
+        low, high = item.min_cents, item.max_cents
+        if (low and price < low) or (high and price > high):
+            flash(request, f"O Mercado Livre só aceita entre {format_brl(low or 0)} e {format_brl(high or 0)} nesta campanha.",
+                  "erro")
+            return RedirectResponse(back, status_code=303)
+    for old in db.scalars(select(Action).where(Action.type == ActionType.PROMOTION,
+                                               Action.status.in_([ActionStatus.PENDING, ActionStatus.FAILED]))):
+        if old.payload.get("promotion_id") == item.promotion_id and old.payload.get("item_id") == item.item_id:
+            actions.reject(db, old, actor=f"user:{user.id}", reason="Substituída por outra proposta")
+    actions.propose(db, agent_slug=None, type=ActionType.PROMOTION, channel=Channel.ML, target_type="promocao",
+                    target_id=item.id, topic=op,
+                    payload={"op": op, "item_id": item.item_id, "promotion_id": item.promotion_id,
+                             "promotion_type": promo.type, "price_cents": price, "offer_id": item.offer_id},
+                    reason=(f"Entrar em {promo.name or promo.external_id}" + (f" por {format_brl(price)}" if price else "")
+                            if op == "entrar" else f"Sair de {promo.name or promo.external_id}"))
+    db.commit()
+    flash(request, "Proposta criada. Confira e aprove logo abaixo do anúncio.")
+    return RedirectResponse(back, status_code=303)
+
+
+@router.post("/promocoes/acao/{action_id}/{decisao}", dependencies=[Depends(verify_csrf)])
+def promotion_decide(request: Request, action_id: int, decisao: str, aba: str = Form("convites"),
+                     db: Session = Depends(get_db), user: User = Depends(current_user)):
+    from app.core import actions
+    from app.models import Action
+    from app.models.enums import ActionStatus, ActionType
+
+    back = f"{PROMO_URL}?aba={aba if aba in ('convites', 'participando', 'todos') else 'convites'}"
+    action = db.get(Action, action_id)
+    if action is None or action.type != ActionType.PROMOTION or decisao not in ("aprovar", "descartar"):
+        flash(request, "Proposta não encontrada.", "erro")
+        return RedirectResponse(back, status_code=303)
+    try:
+        if decisao == "descartar":
+            actions.reject(db, action, actor=f"user:{user.id}", reason="Descartada no painel")
+            db.commit()
+            flash(request, "Proposta descartada. Nada mudou no Mercado Livre.")
+        else:
+            actions.approve(db, action, actor=f"user:{user.id}")
+            db.commit()
+            if action.status == ActionStatus.SIMULATED:
+                flash(request, "Aprovado. Modo simulação: nada foi alterado no Mercado Livre.")
+            elif action.status == ActionStatus.EXECUTED:
+                flash(request, action.result or "Feito no Mercado Livre.")
+            else:
+                flash(request, f"Não deu certo: {action.result}", "erro")
+    except actions.ActionNotAllowed as exc:
+        flash(request, str(exc), "erro")
+    return RedirectResponse(back, status_code=303)
