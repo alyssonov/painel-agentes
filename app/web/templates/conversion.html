@@ -15,7 +15,7 @@
   <article class="card stat tone-info">
     <p class="stat-label">{{ c.label }}: conversão</p>
     <p class="stat-value">{{ c.conversion|pct if c.conversion is not none else '—' }}</p>
-    <p class="stat-foot muted">{% if c.since %}{{ c.orders }} pedido(s) em {{ '{:,}'.format(c.views).replace(',', '.') }} visita(s){% if c.partial %} · desde {{ c.since.strftime('%d/%m') }}{% else %} · 30 dias{% endif %}{% else %}Juntando as visitas: a conta aparece a partir do segundo dia de leitura.{% endif %}</p>
+    <p class="stat-foot muted">{% if c.since %}{{ c.orders }} pedido(s) em {{ '{:,}'.format(c.views).replace(',', '.') }} visita(s){% if c.partial %} · desde {{ c.since.strftime('%d/%m') }}{% else %} · 30 dias{% endif %}{% else %}Juntando as visitas: a conta aparece depois da primeira leitura do dia (Shopee: a partir do segundo dia).{% endif %}</p>
   </article>
   <article class="card stat tone-info">
     <p class="stat-label">{{ c.label }}: vendas pela publicidade</p>
@@ -36,7 +36,7 @@
     <tbody>{% for i in items %}
       <tr><td><span class="t-strong">{{ i.title }}</span><br><span class="muted small">{{ 'Mercado Livre' if i.channel == 'ml' else 'Shopee' }} · {{ i.item_id }}</span>
           {% if i.low %}<br><span class="badge badge-atencao">Muita visita, pouca venda</span>{% endif %}</td>
-        <td class="num">{{ i.views }}</td><td class="num">{{ i.orders }}</td>
+        <td class="num">{{ "{:,}".format(i.views).replace(",", ".") }}</td><td class="num">{{ i.orders }}</td>
         <td class="num">{{ i.conversion|pct if i.conversion is not none else '—' }}</td>
         <td class="num">{{ i.units }}</td>
         <td class="num">{{ i.paid_pct|pct if i.paid_pct is not none else '—' }}</td></tr>

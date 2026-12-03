@@ -76,21 +76,34 @@ class ConversionView:
 
 
 def _period_views(db: Session, channel: str, today: date) -> tuple[dict[str, int], date | None]:
-    """Visitas de cada anúncio no período e o dia em que a contagem começa."""
+    """Visitas de cada anúncio no período e o primeiro dia contado.
+
+    Para cada anúncio: foto mais recente − foto base (a mais recente até 30 dias atrás; sem ela,
+    a primeira foto). Anúncio com uma foto só ainda não entra.
+    """
     start = today - timedelta(days=DAYS)
-    latest_day = db.scalar(select(func.max(ItemViews.day)).where(ItemViews.channel == channel))
-    if latest_day is None:
-        return {}, None
-    base_day = db.scalar(select(func.max(ItemViews.day)).where(ItemViews.channel == channel, ItemViews.day <= start))
-    if base_day is None:
-        base_day = db.scalar(select(func.min(ItemViews.day)).where(ItemViews.channel == channel))
-    if base_day is None or base_day >= latest_day:
-        return {}, None
-    now = dict(db.execute(select(ItemViews.item_id, ItemViews.views).where(
-        ItemViews.channel == channel, ItemViews.day == latest_day)).all())
-    base = dict(db.execute(select(ItemViews.item_id, ItemViews.views).where(
-        ItemViews.channel == channel, ItemViews.day == base_day)).all())
-    return {i: max(0, v - base[i]) for i, v in now.items() if i in base}, base_day
+    base_day = dict(db.execute(select(ItemViews.item_id, func.max(ItemViews.day)).where(
+        ItemViews.channel == channel, ItemViews.day <= start).group_by(ItemViews.item_id)).all())
+    recent: dict[str, list[tuple[date, int]]] = {}
+    for item_id, day, views in db.execute(select(ItemViews.item_id, ItemViews.day, ItemViews.views).where(
+            ItemViews.channel == channel, ItemViews.day > start).order_by(ItemViews.day)).all():
+        recent.setdefault(item_id, []).append((day, views))
+    base_views = {}
+    if base_day:
+        for item_id, day, views in db.execute(select(ItemViews.item_id, ItemViews.day, ItemViews.views).where(
+                ItemViews.channel == channel, ItemViews.item_id.in_(list(base_day)),
+                ItemViews.day <= start)).all():
+            if base_day.get(item_id) == day:
+                base_views[item_id] = (day, views)
+    result, since = {}, None
+    for item_id, rows in recent.items():
+        last_day, last = rows[-1]
+        base = base_views.get(item_id) or (rows[0] if len(rows) > 1 else None)
+        if base is None or base[0] >= last_day:
+            continue
+        result[item_id] = max(0, last - base[1])
+        since = base[0] if since is None else min(since, base[0])
+    return result, since
 
 
 def _demo_view(db: Session, channel: str, today: date) -> ConversionView:

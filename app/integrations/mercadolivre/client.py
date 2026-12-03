@@ -21,6 +21,7 @@ Endpoints usados (todos GET):
   /shipments/{id}/sla               prazo limite de despacho (expected_date)
   /messages/unread, /messages/packs/{pack}/sellers/{seller}   pós-venda (sempre mark_as_read=false)
   /post-purchase/v1/claims/...      reclamações (busca, detalhe, se afeta a reputação)
+  /visits/items, /items/{id}/visits/time_window   visitas dos anúncios (ver "Visitas" abaixo)
     https://developers.mercadolivre.com.br/pt-br/gerenciamento-de-envios
     https://developers.mercadolivre.com.br/pt-br/mercado-envios-agora (consultado em 10/11/2026)
     https://developers.mercadolivre.com.br/itens-e-buscas
@@ -405,3 +406,24 @@ class MLClient(ReadOnlyApiClient):
             offset += len(results)
             if not results or offset >= int((data.get("paging") or {}).get("total") or 0):
                 break
+
+    # --- Visitas (conversão visitas → vendas) -----------------------------------------
+    # Documentação oficial "Visitas" (texto colado pelo usuário em 03/12/2026; página atualizada
+    # em 02/01/2026): https://developers.mercadolivre.com.br/pt-br/recurso-visits
+    #   GET /visits/items?ids={item}                      total dos últimos 2 anos ({"MLB…": 552})
+    #   GET /items/{item}/visits/time_window?last=N&unit=day   visitas dos últimos N dias (total_visits)
+    #   Só 1 anúncio por chamada ("maximum amount of items to query is 1"); janela até 150 dias.
+
+    def get_item_visits_total(self, item_id: str) -> int | None:
+        """Visitas acumuladas do anúncio (últimos 2 anos). None se o ML não informar."""
+        data = self._get("/visits/items", {"ids": item_id})
+        if not isinstance(data, dict) or data.get(item_id) is None:
+            return None
+        return int(data[item_id] or 0)
+
+    def get_item_visits_last_days(self, item_id: str, days: int) -> int | None:
+        """Visitas do anúncio nos últimos `days` dias (até 150)."""
+        data = self._get(f"/items/{item_id}/visits/time_window", {"last": min(days, 150), "unit": "day"})
+        if not isinstance(data, dict) or data.get("total_visits") is None:
+            return None
+        return int(data["total_visits"] or 0)

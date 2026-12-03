@@ -152,6 +152,10 @@ MP_PAYMENTS = {
 }
 
 
+VISITS: dict[str, int] = {}  # visitas acumuladas por anúncio
+VISITS_30: dict[str, int] = {}  # visitas dos últimos 30 dias
+
+
 def install(router: respx.Router) -> dict[str, respx.Route]:
     return {
         "token": router.post(TOKEN_URL).mock(return_value=httpx.Response(200, json={
@@ -200,6 +204,12 @@ def install(router: respx.Router) -> dict[str, respx.Route]:
             side_effect=lambda r, iid: httpx.Response(200, json=FULL_ITEMS.get(iid, {"id": iid, "title": ITEMS.get(iid, iid)}))),
         "performance": router.get(url__regex=re.escape(BASE_URL) + r"/item/(?P<iid>\w+)/performance$").mock(
             side_effect=lambda r, iid: httpx.Response(200, json=PERFORMANCE.get(iid, {"score": 90}))),
+        # Visitas: acumulado de 2 anos (1 anúncio por chamada) e últimos N dias.
+        "visits_total": router.get(f"{BASE_URL}/visits/items").mock(
+            side_effect=lambda r: httpx.Response(200, json={r.url.params["ids"]: VISITS.get(r.url.params["ids"], 0)})),
+        "visits_window": router.get(url__regex=re.escape(BASE_URL) + r"/items/(?P<iid>\w+)/visits/time_window").mock(
+            side_effect=lambda r, iid: httpx.Response(200, json={"item_id": iid, "total_visits": VISITS_30.get(iid, 0),
+                                                                 "last": 30, "unit": "day", "results": []})),
         "orders": router.get(f"{BASE_URL}/orders/search").mock(return_value=httpx.Response(200, json={
             "results": ORDERS, "paging": {"total": len(ORDERS), "offset": 0, "limit": 50}})),
     }

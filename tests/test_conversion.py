@@ -16,6 +16,7 @@ from tests.olist_helpers import connect_account
 from tests.test_phase4 import product, sale
 from tests.test_shopee_sync import _factory, _shopee_api, shopee_account  # noqa: F401 - fixture
 from tests.test_shopee_auth import shopee_env  # noqa: F401 - fixture
+from tests.test_ml import ml_env  # noqa: F401 - fixture
 
 
 def _listing(db, channel, item_id, sku, title):
@@ -78,3 +79,32 @@ def test_simulacao_mostra_visitas_ficticias(logged_client, db):
     assert any(i.low for i in v.items)
     html = logged_client.get("/anuncios/conversao").text
     assert "Conversão dos anúncios" in html and "Muita visita, pouca venda" in html
+
+
+@respx.mock
+def test_mercado_livre_guarda_visitas_e_ja_mostra_30_dias(db, ml_env):  # noqa: F811
+    import httpx
+    from app.integrations.mercadolivre.auth import MLTokenProvider
+    from app.integrations.mercadolivre.client import MLClient
+    from app.sync.item_views import sync_ml_views
+    from tests.test_ml import connect_ml
+
+    api = "https://api.mercadolibre.com"
+    connect_account(db)
+    p = product(db, "VIS-1")
+    _listing(db, Channel.ML, "MLB55", "VIS-1", "Bagageiro")
+    db.commit()
+    for _ in range(3):
+        sale(db, p, channel=Channel.ML, hours_ago=5)
+    respx.get(f"{api}/visits/items").mock(return_value=httpx.Response(200, json={"MLB55": 900}))
+    window = respx.get(f"{api}/items/MLB55/visits/time_window").mock(
+        return_value=httpx.Response(200, json={"item_id": "MLB55", "total_visits": 300, "unit": "day"}))
+    account = connect_ml(db)
+    client = MLClient(MLTokenProvider(get_sessionmaker()), sleep=lambda _s: None)
+    assert sync_ml_views(db, client, account, "123", utcnow()) == 1
+    snaps = {s.day: s.views for s in db.scalars(select(ItemViews).where(ItemViews.item_id == "MLB55"))}
+    assert snaps == {local_today(): 900, local_today() - timedelta(days=30): 600}
+    assert window.calls.last.request.url.params["last"] == "30"
+    assert sync_ml_views(db, client, account, "123", utcnow()) == 0  # já lido hoje
+    item = conversion_view(db, channel="ml").items[0]
+    assert (item.views, item.orders) == (300, 3) and item.conversion == 1.0
