@@ -153,3 +153,17 @@ def test_passo_antigo_bem_abaixo_do_preco_atual_sai_do_plano(db, user):
     db.commit()
     r = pf.build(db, target_pct=20, ending_90=True)[0]
     assert r.done == [] and (r.this_week is not None or not r.steps)
+
+
+def test_publicidade_entra_na_margem(logged_client, db):
+    listing = _setup(db, price=8000)
+    sem = pf.build(db, target_pct=20, ending_90=True)[0]
+    com = pf.build(db, target_pct=20, ending_90=True, ads_pct=8)[0]
+    assert round(sem.margin_pct - com.margin_pct, 1) == 8.0  # 8% do preço sai da margem
+    assert com.ideal_cents > sem.ideal_cents
+    page = logged_client.get("/precificacao")
+    assert 'name="ads"' in page.text
+    logged_client.post("/precificacao/correcao/margem", data={"csrf_token": csrf_from(page.text), "margem": "20",
+                                                              "ads": "8", "final90": "1"})
+    assert pf.get_ads_pct(db) == 8
+    assert pf.build(db, target_pct=20, ending_90=True)[0].ideal_cents == com.ideal_cents

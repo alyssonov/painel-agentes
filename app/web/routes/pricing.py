@@ -61,7 +61,7 @@ def price_fix_page(request: Request, mostrar: str = "abaixo", ordenar: str = "lo
     pagina = min(max(1, pagina), pages)
     return render(request, "price_fix.html", {
         "rows": shown[(pagina - 1) * PAGE_SIZE: pagina * PAGE_SIZE], "total": len(shown), "page": pagina,
-        "pages": pages, "target": target, "ending_90": ending_90, "mostrar": mostrar, "ordenar": ordenar,
+        "pages": pages, "target": target, "ending_90": ending_90, "ads_pct": pf.get_ads_pct(db), "mostrar": mostrar, "ordenar": ordenar,
         "canal": canal, "busca": busca, "shows": pf.SHOWS, "sorts": pf.SORTS, "weekly_pct": pf.WEEKLY_PCT,
         "summary": {
             "abaixo": sum(1 for r in rows if r.below), "acima": sum(1 for r in rows if r.ideal_cents and not r.below),
@@ -75,21 +75,25 @@ def price_fix_page(request: Request, mostrar: str = "abaixo", ordenar: str = "lo
 
 
 @router.post("/correcao/margem", dependencies=[Depends(verify_csrf)])
-def save_target(request: Request, margem: str = Form(""), final90: str = Form(""), db: Session = Depends(get_db),
-                user: User = Depends(current_user)):
+def save_target(request: Request, margem: str = Form(""), final90: str = Form(""), ads: str = Form(""),
+                db: Session = Depends(get_db), user: User = Depends(current_user)):
     from app.services import price_fix as pf
 
     value = parse_percent(margem)
+    ads_value = parse_percent(ads) if ads.strip() else 0.0
     if value is None or not 0 <= value < 90:
         flash(request, "Informe a margem desejada em % (ex.: 20).", "erro")
         return RedirectResponse("/precificacao", status_code=303)
-    before = (pf.get_target(db), pf.get_ending_90(db))
-    pf.save_options(db, value, final90 == "1")
+    if ads_value is None or not 0 <= ads_value <= 60:
+        flash(request, "Publicidade: informe um % entre 0 e 60 (ex.: 5).", "erro")
+        return RedirectResponse("/precificacao", status_code=303)
+    before = (pf.get_target(db), pf.get_ending_90(db), pf.get_ads_pct(db))
+    pf.save_options(db, value, final90 == "1", ads_value)
     audit.record(db, actor=f"user:{user.id}", event="precificacao.margem_alvo",
-                 details={"antes": {"margem": before[0], "final_90": before[1]},
-                          "depois": {"margem": value, "final_90": final90 == "1"}})
+                 details={"antes": {"margem": before[0], "final_90": before[1], "publicidade": before[2]},
+                          "depois": {"margem": value, "final_90": final90 == "1", "publicidade": ads_value}})
     db.commit()
-    flash(request, f"Margem desejada: {_fmt_pct(value)}%. O plano foi refeito.")
+    flash(request, f"Margem desejada: {_fmt_pct(value)}% · publicidade: {_fmt_pct(ads_value) or '0'}%. O plano foi refeito.")
     return RedirectResponse("/precificacao", status_code=303)
 
 

@@ -19,7 +19,8 @@ Conta da margem (a mesma da calculadora, ``app/services/pricing_calc.py``):
   tabela daria nas mesmas vendas e soma a diferença à taxa, em % do preço. Sem venda conferida:
   fica a taxa da tabela.
 - Custo: Onix (sem ele, Olist). Imposto e "outros custos por venda": Contas conectadas.
-Publicidade não entra (varia por dia). Só leitura: nada muda nos anúncios.
+Publicidade: a pessoa informa um % do preço (campo "Publicidade" na tela); vazio = 0.
+Só leitura: nada muda nos anúncios.
 
 Faixas de taxa da Shopee (regra do dono, 03/12/2026): a taxa muda por faixa de preço (até R$ 79,99:
 20% + R$ 4; acima: 14% + R$ 16...). Logo acima de cada faixa existe uma "zona ruim": o preço é maior,
@@ -54,6 +55,7 @@ MAX_WEEKS = 52
 SHOW_STEPS = 10   # passos a fazer mostrados; o resto vira um quadrado "+N semanas"
 SHOW_HISTORY = 6  # passos já feitos mostrados à esquerda
 TARGET_KEY = "correcao_margem_alvo"
+ADS_KEY = "correcao_ads_pct"  # publicidade em % do preço (entra na conta da margem)
 ENDING_KEY = "correcao_final_90"
 
 SORTS = {
@@ -95,9 +97,18 @@ def get_ending_90(db: Session) -> bool:
     return True if value is None else bool(value)
 
 
-def save_options(db: Session, target_pct: float, ending_90: bool) -> None:
+def get_ads_pct(db: Session) -> float:
+    try:
+        return float(get_setting(db, ADS_KEY) or 0.0)
+    except (TypeError, ValueError):
+        return 0.0
+
+
+def save_options(db: Session, target_pct: float, ending_90: bool, ads_pct: float | None = None) -> None:
     set_setting(db, TARGET_KEY, round(max(0.0, min(target_pct, 90.0)), 2))
     set_setting(db, ENDING_KEY, bool(ending_90))
+    if ads_pct is not None:
+        set_setting(db, ADS_KEY, round(max(0.0, min(ads_pct, 60.0)), 2))
 
 
 @dataclass(frozen=True)
@@ -337,9 +348,11 @@ def _stock(db: Session) -> dict[int, int]:
             for s in db.scalars(select(StockSnapshot).where(StockSnapshot.id.in_(latest)))}
 
 
-def build(db: Session, *, target_pct: float, ending_90: bool, demo: bool = False) -> list[FixRow]:
+def build(db: Session, *, target_pct: float, ending_90: bool, demo: bool = False,
+          ads_pct: float | None = None) -> list[FixRow]:
     """Uma linha por anúncio ativo (ML: o anúncio; Shopee: cada variação, que tem preço próprio)."""
     today_monday = monday(local_today())
+    ads = get_ads_pct(db) if ads_pct is None else ads_pct
     tax = float(get_setting(db, "tax_rate_pct") or 0)
     other = other_costs_cents(db)
     channel_for = _channels(db)
@@ -374,7 +387,7 @@ def build(db: Session, *, target_pct: float, ending_90: bool, demo: bool = False
         if not cost or not price:
             rows.append(FixRow(main, product, price, cost, None, None, units, revenue, qty, estimated))
             continue
-        costs = Costs(cost_cents=cost, tax_pct=tax, other_cents=other)
+        costs = Costs(cost_cents=cost, tax_pct=tax, other_cents=other, ads_pct=ads)
         margin = evaluate(costs, pchannel, price).margin_pct
         result = price_for(costs, pchannel, margin_pct=target_pct, ending_90=ending_90)
         ideal = result.listed_cents if result else None

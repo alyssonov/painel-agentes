@@ -10,6 +10,9 @@
     <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
     <label class="field field-inline"><span>Margem desejada</span>
       <span class="input-suffix"><input type="text" name="margem" inputmode="decimal" value="{{ ('%g'|format(target)).replace('.', ',') }}"><span>%</span></span></label>
+    <label class="field field-inline" title="Quanto do preço vai para anúncios pagos (Mercado Ads / Shopee Ads). Entra na conta da margem de todos os anúncios.">
+      <span>Publicidade (% do preço)</span>
+      <span class="input-suffix"><input type="text" name="ads" inputmode="decimal" placeholder="0" value="{{ ('%g'|format(ads_pct)).replace('.', ',') if ads_pct else '' }}"><span>%</span></span></label>
     <label class="check"><input type="checkbox" name="final90" value="1"{% if ending_90 %} checked{% endif %}> Preços terminados em ,90</label>
     <button class="btn btn-primary" type="submit">Refazer o plano</button>
   </form>
@@ -118,7 +121,7 @@
   {% else %}
   <p class="muted">Nenhum anúncio neste filtro.</p>
   {% endif %}
-  <p class="muted small">Margem = (preço − taxa do marketplace − frete pago pela loja − custo − imposto − outros custos por venda) ÷ preço. Publicidade não entra.
+  <p class="muted small">Margem = (preço − taxa do marketplace − frete pago pela loja − custo − imposto − outros custos por venda − publicidade) ÷ preço. Publicidade: o % informado acima (vazio = 0).
     Taxas: com venda conferida nos últimos 30 dias, vale a taxa REAL (o que o marketplace descontou de verdade: preço − valor recebido, incluindo frete e tarifas), aplicada sobre a tabela. Sem venda: Mercado Livre pela referência oficial de cada anúncio (ou a % da Tabela de taxas); Shopee pela Tabela de taxas, por faixa de preço — o plano evita as faixas em que sobra menos (ex.: logo acima de R$ 79,99). O plano é refeito toda semana a partir do preço atual do anúncio.</p>
 </section>
 {% endblock %}
