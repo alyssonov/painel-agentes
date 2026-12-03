@@ -1,0 +1,75 @@
+"""Correção de preço: margem, preço ideal, plano semanal (3%/semana) e caixinha."""
+
+from datetime import timedelta
+
+from sqlalchemy import select
+
+from app.core.db import utcnow
+from app.core.timeutil import local_today
+from app.models import Listing, Order, OrderItem, PriceFix, Product
+from app.models.enums import Channel
+from app.services import price_fix as pf
+from tests.conftest import csrf_from
+
+
+def test_plano_sobe_no_maximo_3_por_cento_por_semana():
+    steps = pf.weekly_steps(10000, 11990, sold=5, ending_90=False)
+    assert steps[-1] == 11990 and len(steps) == 7
+    prev = 10000
+    for price in steps:
+        assert price <= round(prev * 1.03) + 1  # nunca mais de 3% sobre o preço anterior
+        prev = price
+    assert pf.weekly_steps(10000, 11990, sold=0) == [11990]  # sem vendas: direto ao ideal
+    assert pf.weekly_steps(12000, 11990, sold=3) == []         # já está acima
+    with_90 = pf.weekly_steps(10000, 13990, sold=5, ending_90=True)
+    assert sum(p % 100 == 90 for p in with_90) >= len(with_90) - 2  # quase todos terminam em ,90
+    prev = 10000
+    for price in with_90:
+        assert prev * 1.015 <= price <= prev * 1.03 + 1 or price == 13990  # anda pelo menos metade dos 3%
+        prev = price
+    assert pf.weekly_steps(4445, 10790, sold=5)[0] >= 4445 * 1.015
+
+
+def _setup(db, *, price=5000, sold=2):
+    p = Product(sku="CAPA", name="Capa de Chuva", cost_cents=3000)
+    db.add(p)
+    db.flush()
+    listing = Listing(channel=Channel.SHOPEE, external_id="111-1", item_id="111", title="Capa de Chuva Moto",
+                      price_cents=price, status="active", product_id=p.id, synced_at=utcnow())
+    db.add(listing)
+    for i in range(sold):
+        o = Order(channel=Channel.SHOPEE, external_id=f"S{i}", customer_short_name="A.", items_total_cents=price,
+                  ordered_at=utcnow() - timedelta(days=3))
+        o.items.append(OrderItem(sku="CAPA", title="Capa", quantity=1, unit_price_cents=price, product_id=p.id))
+        db.add(o)
+    db.commit()
+    return listing
+
+
+def test_margem_ideal_e_plano(db):
+    listing = _setup(db)
+    rows = pf.build(db, target_pct=20, ending_90=True)
+    r = rows[0]
+    assert r.below and r.margin_pct < 20 and r.ideal_cents > r.current_cents and r.ideal_cents % 100 == 90
+    assert r.sold_units == 2 and r.this_week is not None and r.steps[-1].price_cents == r.ideal_cents
+    assert r.steps[0].price_cents <= round(5000 * 1.03) + 1
+    # ordenar / filtrar
+    assert pf.filter_and_sort(rows, show="acima") == []
+    assert pf.filter_and_sort(rows, show="esta_semana")[0].listing.id == listing.id
+
+
+def test_sem_venda_vai_direto_e_caixinha(logged_client, db):
+    listing = _setup(db, sold=0)
+    page = logged_client.get("/precificacao")
+    assert "Correção de preço" in page.text and "pode ir direto ao ideal" in page.text
+    ideal = pf.build(db, target_pct=pf.get_target(db), ending_90=True)[0].ideal_cents
+    logged_client.post(f"/precificacao/correcao/{listing.id}",
+                       data={"csrf_token": csrf_from(page.text), "preco": ideal, "feito": "1"})
+    fix = db.scalar(select(PriceFix))
+    assert fix.target_cents == ideal and fix.week == pf.monday(local_today())
+    html = logged_client.get("/precificacao?mostrar=corrigidos").text
+    assert "Corrigido esta semana" in html
+    logged_client.post("/precificacao/correcao/margem", data={"csrf_token": csrf_from(html), "margem": "25",
+                                                              "final90": "1"})
+    assert pf.get_target(db) == 25
+    assert "Saia do Prejuízo" in logged_client.get("/precificacao/calculadora").text

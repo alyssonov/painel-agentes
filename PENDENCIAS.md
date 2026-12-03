@@ -26,6 +26,7 @@ Situações: 🔴 bloqueia algo · 🟡 em andamento · ⚪ ainda não necessár
 | T9 | Informar o **saldo de hoje** e o **dia de vencimento** das despesas | Financeiro → Caixa previsto / Despesas | 🟡 |
 | T10 | Criar as **tarefas do dia** da equipe | Operação → Tarefas | 🟡 |
 | T11 | Testar a **conferência de embalagem** com o leitor (o painel aprende os códigos na primeira vez) | Pedidos → Conferir embalagem | 🟡 |
+| T13 | **Correção de preço**: escolher a margem desejada, seguir o plano da semana e marcar as caixinhas | Precificação → Correção de preço | 🟡 |
 | T12 | Abrir o **modo TV** no monitor do galpão | Visão geral → Abrir no modo TV | ⚪ quando quiser |
 
 ## A. Decisões (preciso da sua resposta antes de mexer)

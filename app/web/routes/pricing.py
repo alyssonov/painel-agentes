@@ -1,4 +1,5 @@
-"""Precificação: calculadora "Saia do Prejuízo" (criada pelo dono) e tabela de taxas.
+"""Precificação: correção de preço (plano semanal até a margem desejada), calculadora "Saia do
+Prejuízo" (criada pelo dono) e tabela de taxas.
 
 A calculadora roda no navegador (app/web/static/js/calculadora.js): só faz
 contas, nada é salvo nem alterado em lugar nenhum. Mudar preço de anúncio
@@ -8,7 +9,7 @@ aprovação. A tabela de taxas da Shopee/TikTok é editável em /precificacao/ta
 
 import copy
 
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, Depends, Form, Request
 from fastapi.responses import RedirectResponse
 from sqlalchemy.orm import Session
 
@@ -39,7 +40,79 @@ def _fmt_pct(value: float | None) -> str:
     return text.replace(".", ",")
 
 
+PAGE_SIZE = 60
+
+
 @router.get("")
+def price_fix_page(request: Request, mostrar: str = "abaixo", ordenar: str = "longe", canal: str = "",
+                   busca: str = "", pagina: int = 1, db: Session = Depends(get_db),
+                   user: User = Depends(current_user)):
+    """Correção de preço: quanto falta para a margem desejada e o plano semanal de cada anúncio."""
+    from app.agents.config import has_real_data
+    from app.core.timeutil import local_today
+    from app.services import price_fix as pf
+
+    target, ending_90 = pf.get_target(db), pf.get_ending_90(db)
+    rows = pf.build(db, target_pct=target, ending_90=ending_90, demo=not has_real_data(db))
+    mostrar = mostrar if mostrar in pf.SHOWS else "abaixo"
+    ordenar = ordenar if ordenar in pf.SORTS else "longe"
+    shown = pf.filter_and_sort(rows, show=mostrar, sort=ordenar, channel=canal, q=busca.strip()[:80])
+    pages = max(1, -(-len(shown) // PAGE_SIZE))
+    pagina = min(max(1, pagina), pages)
+    week = [r for r in rows if r.this_week]
+    return render(request, "price_fix.html", {
+        "rows": shown[(pagina - 1) * PAGE_SIZE: pagina * PAGE_SIZE], "total": len(shown), "page": pagina,
+        "pages": pages, "target": target, "ending_90": ending_90, "mostrar": mostrar, "ordenar": ordenar,
+        "canal": canal, "busca": busca, "shows": pf.SHOWS, "sorts": pf.SORTS, "weekly_pct": pf.WEEKLY_PCT,
+        "summary": {
+            "abaixo": sum(1 for r in rows if r.below), "acima": sum(1 for r in rows if r.ideal_cents and not r.below),
+            "sem_custo": sum(1 for r in rows if r.margin_pct is None),
+            "semana_total": len(week), "semana_feitos": sum(1 for r in week if r.this_week.done),
+            "max_semanas": max((r.weeks for r in rows), default=0),
+        },
+        "monday": pf.monday(local_today()), "query": request.url.query,
+    }, db=db)
+
+
+@router.post("/correcao/margem", dependencies=[Depends(verify_csrf)])
+def save_target(request: Request, margem: str = Form(""), final90: str = Form(""), db: Session = Depends(get_db),
+                user: User = Depends(current_user)):
+    from app.services import price_fix as pf
+
+    value = parse_percent(margem)
+    if value is None or not 0 <= value < 90:
+        flash(request, "Informe a margem desejada em % (ex.: 20).", "erro")
+        return RedirectResponse("/precificacao", status_code=303)
+    before = (pf.get_target(db), pf.get_ending_90(db))
+    pf.save_options(db, value, final90 == "1")
+    audit.record(db, actor=f"user:{user.id}", event="precificacao.margem_alvo",
+                 details={"antes": {"margem": before[0], "final_90": before[1]},
+                          "depois": {"margem": value, "final_90": final90 == "1"}})
+    db.commit()
+    flash(request, f"Margem desejada: {_fmt_pct(value)}%. O plano foi refeito.")
+    return RedirectResponse("/precificacao", status_code=303)
+
+
+@router.post("/correcao/{listing_id}", dependencies=[Depends(verify_csrf)])
+def check_step(listing_id: int, request: Request, preco: int = Form(0), feito: str = Form(""), volta: str = Form(""),
+               db: Session = Depends(get_db), user: User = Depends(current_user)):
+    """Caixinha do passo desta semana: marcado = a pessoa já corrigiu o preço no marketplace."""
+    from app.models import Listing
+    from app.services import price_fix as pf
+
+    listing = db.get(Listing, listing_id)
+    if listing is not None and preco > 0:
+        done = feito == "1"
+        pf.mark(db, listing, preco, user.id, done)
+        audit.record(db, actor=f"user:{user.id}", event="precificacao.passo_feito" if done else "precificacao.passo_desmarcado",
+                     target_type="anuncio", target_id=listing.id,
+                     details={"anuncio": listing.item_id, "preco": _fmt_money(preco)})
+        db.commit()
+    back = "/precificacao" + (("?" + volta) if volta and not volta.startswith(("/", "http")) else "")
+    return RedirectResponse(back + f"#a{listing_id}", status_code=303)
+
+
+@router.get("/calculadora")
 def calculator(request: Request, db: Session = Depends(get_db), user: User = Depends(current_user)):
     values = dict(DEFAULTS)
     # Imposto: começa com a alíquota da loja (Contas conectadas), se já foi informada.

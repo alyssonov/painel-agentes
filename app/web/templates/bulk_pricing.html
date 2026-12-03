@@ -3,6 +3,7 @@
 {% block page_title %}Preços em massa{% endblock %}
 {% block page_subtitle %}<p class="muted">Escolha uma regra, veja a prévia e crie as mudanças de preço para vários anúncios do Mercado Livre de uma vez. <strong>Nada muda no Mercado Livre até você aprovar</strong>{% if dry_run %} — e no modo simulação nada é enviado{% endif %}.</p>{% endblock %}
 {% block content %}
+{% set pricing_tab = 'massa' %}{% include "partials/pricing_tabs.html" %}
 
 <form class="card hist-filters" method="get" action="/precificacao/massa">
   <input type="hidden" name="ver" value="1">

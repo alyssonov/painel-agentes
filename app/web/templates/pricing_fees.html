@@ -1,8 +1,9 @@
 {% extends "app_layout.html" %}
 {% block title %}Taxas dos marketplaces{% endblock %}
 {% block page_title %}Taxas dos marketplaces{% endblock %}
-{% block page_subtitle %}<p class="muted">Usadas pela calculadora de preços. <a class="link-light" href="/precificacao">← Voltar para Precificação</a></p>{% endblock %}
+{% block page_subtitle %}<p class="muted">Usadas pela calculadora de preços.</p>{% endblock %}
 {% block content %}
+{% set pricing_tab = 'taxas' %}{% include "partials/pricing_tabs.html" %}
 <section class="card">
   <p class="small"><strong>Mercado Livre:</strong> a calculadora consulta a <strong>tarifa oficial</strong> do Mercado Livre para cada preço (API "Custos por vender"), com a sua logística e a categoria do anúncio. A porcentagem abaixo só é usada se o Mercado Livre não estiver conectado.</p>
   <p class="small"><strong>Shopee e TikTok Shop:</strong> os valores vieram de fontes públicas de 2026 consultadas em {{ checked }} — <strong>elas divergem em alguns pontos</strong>. Confira na Central do Vendedor de cada marketplace e corrija aqui.</p>

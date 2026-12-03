@@ -105,7 +105,7 @@ ROUTE_RULES: list[tuple[str, str, str | None]] = [
     ("*", r"^/integracoes(/|$)", STORE),
     ("*", r"^/precificacao/taxas$", STORE),
     ("*", r"^/precificacao/massa(/|$)", PRICES),
-    ("GET", r"^/precificacao$", PRICING),
+    ("*", r"^/precificacao(/calculadora|/correcao/.*)?$", PRICING),
     ("*", r"^/margem(/|$)", FINANCE),
     ("*", r"^/publicidade(/|$)", FINANCE),
     ("POST", r"^/financeiro/", EXPENSES),

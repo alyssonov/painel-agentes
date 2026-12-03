@@ -27,6 +27,7 @@ from app.models.postsale import Claim, Conversation, ConversationMessage
 from app.models.question import Question
 from app.models.report import Report
 from app.models.review import ClaimReason, ItemRating, ProductInsight, ProductReview
+from app.models.price_fix import PriceFix
 from app.models.settings import StoreSetting
 from app.models.shipment import Shipment
 from app.models.sync import SyncRun
@@ -69,6 +70,7 @@ __all__ = [
     "ProductExtra",
     "PurchaseOrder",
     "PurchaseOrderItem",
+    "PriceFix",
     "Product",
     "ProductInsight",
     "ProductReview",

@@ -63,14 +63,14 @@ def test_leitura_de_valores():
 
 def test_tela_da_calculadora_saia_do_prejuizo(logged_client, db):
     """A calculadora roda no navegador (calculadora.js); a página traz os campos e os valores iniciais."""
-    html = logged_client.get("/precificacao").text
+    html = logged_client.get("/precificacao/calculadora").text
     for field in ("custo", "tarifa", "fixa", "ads", "imposto", "outros", "margem", "markup", "atual", "desconto"):
         assert f'id="{field}"' in html
     assert "Descobrir preço de venda" in html and "Descobrir minha margem" in html and "Detalhamento" in html
     assert "/static/js/calculadora.js" in html and "style=" not in html and "<script>" not in html
     set_setting(db, "tax_rate_pct", 14.25)
     db.commit()
-    assert 'id="imposto" inputmode="decimal" value="14,25"' in logged_client.get("/precificacao").text
+    assert 'id="imposto" inputmode="decimal" value="14,25"' in logged_client.get("/precificacao/calculadora").text
     assert logged_client.get("/static/js/calculadora.js").status_code == 200
 
 

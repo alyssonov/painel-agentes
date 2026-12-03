@@ -1,0 +1,97 @@
+{% extends "app_layout.html" %}
+{% block title %}Correção de preço{% endblock %}
+{% block page_title %}Precificação{% endblock %}
+{% block page_subtitle %}<p class="muted">Correção de preço: quanto falta para cada anúncio chegar na margem que você quer e o plano para ir subindo aos poucos, no máximo {{ '%.0f'|format(weekly_pct) }}% por semana (sem vendas em 30 dias: pode subir de uma vez). Nada muda nos anúncios: você corrige no Mercado Livre e na Shopee e marca a caixinha.</p>{% endblock %}
+{% block content %}
+{% set pricing_tab = 'correcao' %}{% include "partials/pricing_tabs.html" %}
+
+<section class="card pf-head">
+  <form method="post" action="/precificacao/correcao/margem" class="inline-form">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <label class="field field-inline"><span>Margem desejada</span>
+      <span class="input-suffix"><input type="text" name="margem" inputmode="decimal" value="{{ ('%g'|format(target)).replace('.', ',') }}"><span>%</span></span></label>
+    <label class="check"><input type="checkbox" name="final90" value="1"{% if ending_90 %} checked{% endif %}> Preços terminados em ,90</label>
+    <button class="btn btn-primary" type="submit">Refazer o plano</button>
+  </form>
+  <div class="pf-sum">
+    <span><strong>{{ summary.abaixo }}</strong> abaixo da margem</span>
+    <span><strong>{{ summary.acima }}</strong> na margem ou acima</span>
+    <span>Esta semana: <strong>{{ summary.semana_feitos }} de {{ summary.semana_total }}</strong> preço(s) corrigido(s)</span>
+    {% if summary.max_semanas %}<span>O mais demorado chega em <strong>{{ summary.max_semanas }}</strong> semana(s)</span>{% endif %}
+    {% if summary.sem_custo %}<span class="text-warn">{{ summary.sem_custo }} sem custo (não dá para calcular)</span>{% endif %}
+  </div>
+  {% if summary.semana_total %}<progress class="goal-bar" max="{{ summary.semana_total }}" value="{{ summary.semana_feitos }}"></progress>{% endif %}
+</section>
+
+<form class="card hist-filters" method="get" action="/precificacao">
+  <label class="field"><span>Mostrar</span><select name="mostrar">{% for k, l in shows.items() %}<option value="{{ k }}"{% if k == mostrar %} selected{% endif %}>{{ l }}</option>{% endfor %}</select></label>
+  <label class="field"><span>Ordenar por</span><select name="ordenar">{% for k, l in sorts.items() %}<option value="{{ k }}"{% if k == ordenar %} selected{% endif %}>{{ l }}</option>{% endfor %}</select></label>
+  <label class="field"><span>Marketplace</span><select name="canal"><option value="">Todos</option>
+    <option value="ml"{% if canal == 'ml' %} selected{% endif %}>Mercado Livre</option><option value="shopee"{% if canal == 'shopee' %} selected{% endif %}>Shopee</option></select></label>
+  <label class="field"><span>Buscar</span><input type="search" name="busca" value="{{ busca }}" placeholder="título, SKU ou código do anúncio"></label>
+  <div class="actions"><button class="btn btn-primary" type="submit">Filtrar</button><a class="btn btn-ghost" href="/precificacao">Limpar</a></div>
+</form>
+
+<section class="card">
+  <p class="muted small">{{ total }} anúncio(s). Semana de {{ monday.strftime('%d/%m') }}.</p>
+  {% if rows %}
+  <div class="pf-list">
+  {% for r in rows %}
+    <article class="pf-row{% if r.below %} is-below{% elif r.ideal_cents %} is-ok{% endif %}" id="a{{ r.listing.id }}">
+      <div class="pf-main">
+        <p class="pf-title"><span class="chip chip-{{ r.listing.channel }}">{{ r.channel_label }}</span>
+          {% if r.listing.permalink %}<a class="link" href="{{ r.listing.permalink }}" target="_blank" rel="noopener">{{ r.listing.title }}</a>{% else %}{{ r.listing.title }}{% endif %}
+          {% if r.listing.variation_label %}<span class="muted small">({{ r.listing.variation_label }})</span>{% endif %}</p>
+        <p class="muted small">{{ r.listing.item_id }}{% if r.listing.sku %} · SKU {{ r.listing.sku }}{% endif %}
+          · {{ r.sold_units }} vendido(s) em 30 dias ({{ r.sold_cents|brl }}) · estoque {{ r.stock if r.stock is not none else '—' }}
+          {% if r.estimated_fee %} · <span title="Sem a referência oficial do Mercado Livre: usa a % da Tabela de taxas">taxa estimada</span>{% endif %}</p>
+      </div>
+      <dl class="pf-nums">
+        <div><dt>Preço atual</dt><dd>{{ r.current_cents|brl }}</dd></div>
+        <div><dt>Margem</dt><dd class="{{ 'text-danger' if r.margin_pct is not none and r.margin_pct < 0 else ('text-warn' if r.below else 'text-ok') }}">{{ r.margin_pct|pct if r.margin_pct is not none else 'sem custo' }}</dd></div>
+        <div><dt>Preço ideal</dt><dd>{{ r.ideal_cents|brl if r.ideal_cents else '—' }}</dd></div>
+        <div><dt>Falta</dt><dd>{% if r.below %}{{ r.gap_cents|brl }} <span class="muted small">(+{{ '%.0f'|format(r.gap_pct) }}%)</span>{% elif r.ideal_cents %}<span class="text-ok">✓ ok</span>{% else %}—{% endif %}</dd></div>
+      </dl>
+      {% if r.steps %}
+      <div class="pf-plan">
+        {% set s = r.this_week %}
+        {% if s %}
+        <form method="post" action="/precificacao/correcao/{{ r.listing.id }}" class="pf-check">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <input type="hidden" name="preco" value="{{ s.price_cents }}">
+          <input type="hidden" name="feito" value="{{ '0' if s.done else '1' }}">
+          <input type="hidden" name="volta" value="{{ query }}">
+          <button class="task-check{% if s.done %} is-checked{% endif %}" type="submit" aria-pressed="{{ 'true' if s.done else 'false' }}"
+                  aria-label="{{ 'Desmarcar' if s.done else 'Marcar como corrigido' }}: {{ s.price_cents|brl }}">{% if s.done %}✓{% endif %}</button>
+          <span>{% if s.done %}<span class="pf-done">Corrigido esta semana: {{ s.price_cents|brl }}</span>{% else %}Esta semana: mudar para <strong>{{ s.price_cents|brl }}</strong>{% endif %}
+            {% if r.sold_units == 0 and not s.done %}<span class="muted small"> — sem vendas em 30 dias: pode ir direto ao ideal</span>{% endif %}</span>
+        </form>
+        {% endif %}
+        {% set later = r.steps[1:] if s else r.steps %}
+        {% if later %}
+        <details class="pf-next"><summary class="link small">Próximas semanas ({{ later|length }}) — chega ao ideal em {{ r.steps[-1].week.strftime('%d/%m') }}</summary>
+          <ol class="pf-steps">{% for st in later %}<li><span>{{ st.week.strftime('%d/%m') }}</span> <strong>{{ st.price_cents|brl }}</strong></li>{% endfor %}</ol>
+        </details>
+        {% elif s and not s.done %}<p class="muted small">Chega ao ideal já nesta semana.</p>{% endif %}
+      </div>
+      {% elif r.margin_pct is not none and not r.ideal_cents %}
+      <p class="pf-plan text-warn small">Com as taxas e o custo atuais, não existe preço que dê {{ '%g'|format(target) }}% de margem.</p>
+      {% endif %}
+    </article>
+  {% endfor %}
+  </div>
+  {% if pages > 1 %}
+  <div class="actions pf-pages">
+    {% set base = '/precificacao?mostrar=' ~ mostrar ~ '&ordenar=' ~ ordenar ~ '&canal=' ~ canal ~ '&busca=' ~ (busca|urlencode) %}
+    {% if page > 1 %}<a class="btn btn-secondary" href="{{ base }}&pagina={{ page - 1 }}">← Anteriores</a>{% endif %}
+    <span class="muted small">Página {{ page }} de {{ pages }}</span>
+    {% if page < pages %}<a class="btn btn-secondary" href="{{ base }}&pagina={{ page + 1 }}">Próximos →</a>{% endif %}
+  </div>
+  {% endif %}
+  {% else %}
+  <p class="muted">Nenhum anúncio neste filtro.</p>
+  {% endif %}
+  <p class="muted small">Margem = (preço − taxa do marketplace − frete pago pela loja − custo − imposto − outros custos por venda) ÷ preço. Publicidade não entra.
+    Taxas: Mercado Livre pela referência oficial de cada anúncio (ou a % da Tabela de taxas); Shopee pela Tabela de taxas. O plano é refeito toda semana a partir do preço atual do anúncio.</p>
+</section>
+{% endblock %}

@@ -56,8 +56,10 @@ PAGE_GUIDE = {
     "/estoque-precos": "Estoque: esgotados, acabando, divergências Olist × anúncio, sugestões de preço, sugestão de "
                        "compra e produtos parados.",
     "/compras": "Compras: fornecedores (/compras/fornecedores) e pedidos de compra (a caminho, recebidos).",
-    "/precificacao": "Precificação: calculadora 'Saia do Prejuízo' (preço para margem/markup ou margem do preço "
-                     "atual), tabela de taxas e Preços em massa (/precificacao/massa).",
+    "/precificacao": "Precificação → Correção de preço: escolhe a margem desejada e vê quanto falta em cada anúncio "
+                     "(ML e Shopee), com plano semanal de subida (até 3% por semana; sem vendas em 30 dias sobe de "
+                     "uma vez) e caixinha para marcar o que já corrigiu. Abas: Calculadora (/precificacao/calculadora), "
+                     "Preços em massa (/precificacao/massa) e Tabela de taxas.",
     "/perguntas": "Perguntas: perguntas dos compradores com respostas sugeridas pela IA para aprovar.",
     "/pos-venda": "Pós-venda: mensagens dos compradores e reclamações, com respostas sugeridas para aprovar.",
     "/reputacao": "Reputação: indicadores do Mercado Livre (reclamações, atrasos, cancelamentos) e da Shopee "
