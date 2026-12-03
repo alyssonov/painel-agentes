@@ -1,8 +1,11 @@
-"""Correção de preço: o passo da semana que a pessoa já fez (caixinha marcada) em cada anúncio."""
+"""Correção de preço: cada passo que a pessoa já fez (caixinha marcada) em cada anúncio.
+
+Pode haver mais de um por semana (às vezes dá para fazer dois ajustes na mesma semana).
+"""
 
 from datetime import date, datetime
 
-from sqlalchemy import BigInteger, Date, DateTime, ForeignKey, Integer, UniqueConstraint
+from sqlalchemy import BigInteger, Date, DateTime, ForeignKey, Integer
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.db import Base, TimestampMixin
@@ -11,7 +14,6 @@ from app.models.company import CompanyScoped
 
 class PriceFix(CompanyScoped, TimestampMixin, Base):
     __tablename__ = "price_fixes"
-    __table_args__ = (UniqueConstraint("company_id", "listing_id", "week"),)
 
     id: Mapped[int] = mapped_column(primary_key=True)
     listing_id: Mapped[int] = mapped_column(Integer, ForeignKey("listings.id", ondelete="CASCADE"), index=True)

@@ -59,7 +59,6 @@ def price_fix_page(request: Request, mostrar: str = "abaixo", ordenar: str = "lo
     shown = pf.filter_and_sort(rows, show=mostrar, sort=ordenar, channel=canal, q=busca.strip()[:80])
     pages = max(1, -(-len(shown) // PAGE_SIZE))
     pagina = min(max(1, pagina), pages)
-    week = [r for r in rows if r.this_week]
     return render(request, "price_fix.html", {
         "rows": shown[(pagina - 1) * PAGE_SIZE: pagina * PAGE_SIZE], "total": len(shown), "page": pagina,
         "pages": pages, "target": target, "ending_90": ending_90, "mostrar": mostrar, "ordenar": ordenar,
@@ -67,7 +66,8 @@ def price_fix_page(request: Request, mostrar: str = "abaixo", ordenar: str = "lo
         "summary": {
             "abaixo": sum(1 for r in rows if r.below), "acima": sum(1 for r in rows if r.ideal_cents and not r.below),
             "sem_custo": sum(1 for r in rows if r.margin_pct is None),
-            "semana_total": len(week), "semana_feitos": sum(1 for r in week if r.this_week.done),
+            "semana_total": sum(1 for r in rows if r.this_week or r.done_this_week),
+            "semana_feitos": sum(1 for r in rows if r.done_this_week),
             "max_semanas": max((r.weeks for r in rows), default=0),
         },
         "monday": pf.monday(local_today()), "query": request.url.query,
@@ -94,19 +94,25 @@ def save_target(request: Request, margem: str = Form(""), final90: str = Form(""
 
 
 @router.post("/correcao/{listing_id}", dependencies=[Depends(verify_csrf)])
-def check_step(listing_id: int, request: Request, preco: int = Form(0), feito: str = Form(""), volta: str = Form(""),
+def check_step(listing_id: int, request: Request, preco: int = Form(0), desfazer: int = Form(0), volta: str = Form(""),
                db: Session = Depends(get_db), user: User = Depends(current_user)):
-    """Caixinha do passo desta semana: marcado = a pessoa já corrigiu o preço no marketplace."""
-    from app.models import Listing
+    """Caixinha de um passo: marcada = a pessoa já mudou o preço no marketplace para esse valor."""
+    from app.models import Listing, PriceFix
     from app.services import price_fix as pf
 
     listing = db.get(Listing, listing_id)
-    if listing is not None and preco > 0:
-        done = feito == "1"
-        pf.mark(db, listing, preco, user.id, done)
-        audit.record(db, actor=f"user:{user.id}", event="precificacao.passo_feito" if done else "precificacao.passo_desmarcado",
-                     target_type="anuncio", target_id=listing.id,
-                     details={"anuncio": listing.item_id, "preco": _fmt_money(preco)})
+    if listing is not None:
+        if desfazer:
+            fix = db.get(PriceFix, desfazer)
+            if fix is not None and fix.listing_id == listing.id:
+                audit.record(db, actor=f"user:{user.id}", event="precificacao.passo_desmarcado",
+                             target_type="anuncio", target_id=listing.id,
+                             details={"anuncio": listing.item_id, "preco": _fmt_money(fix.target_cents)})
+                pf.unmark(db, fix)
+        elif preco > 0:
+            pf.mark_done(db, listing, preco, user.id)
+            audit.record(db, actor=f"user:{user.id}", event="precificacao.passo_feito", target_type="anuncio",
+                         target_id=listing.id, details={"anuncio": listing.item_id, "preco": _fmt_money(preco)})
         db.commit()
     back = "/precificacao" + (("?" + volta) if volta and not volta.startswith(("/", "http")) else "")
     return RedirectResponse(back + f"#a{listing_id}", status_code=303)

@@ -53,23 +53,39 @@ def test_margem_ideal_e_plano(db):
     assert r.below and r.margin_pct < 20 and r.ideal_cents > r.current_cents and r.ideal_cents % 100 == 90
     assert r.sold_units == 2 and r.this_week is not None and r.steps[-1].price_cents == r.ideal_cents
     assert r.steps[0].price_cents <= round(5000 * 1.03) + 1
-    # ordenar / filtrar
     assert pf.filter_and_sort(rows, show="acima") == []
     assert pf.filter_and_sort(rows, show="esta_semana")[0].listing.id == listing.id
+
+
+def test_dois_ajustes_na_mesma_semana_e_historico(db, user):
+    listing = _setup(db, price=4445)  # plano longo
+    r = pf.build(db, target_pct=20, ending_90=True)[0]
+    first, second = r.steps[0].price_cents, r.steps[1].price_cents
+    total = r.weeks
+    assert r.hidden_steps == max(0, total - pf.SHOW_STEPS)
+    pf.mark_done(db, listing, first, user.id)
+    pf.mark_done(db, listing, second, user.id)  # segundo ajuste na mesma semana: pode
+    db.commit()
+    r = pf.build(db, target_pct=20, ending_90=True)[0]
+    assert [f.target_cents for f in r.done_this_week] == [first, second]
+    assert r.this_week is None and r.steps[0].week == pf.monday(local_today()) + timedelta(weeks=1)
+    assert r.steps[0].price_cents > second and r.weeks <= total - 2 + 1
+    assert [f.target_cents for f in r.history] == [first, second]
 
 
 def test_sem_venda_vai_direto_e_caixinha(logged_client, db):
     listing = _setup(db, sold=0)
     page = logged_client.get("/precificacao")
-    assert "Correção de preço" in page.text and "pode ir direto ao ideal" in page.text
+    assert "Correção de preço" in page.text and "pode ir direto" in page.text
     ideal = pf.build(db, target_pct=pf.get_target(db), ending_90=True)[0].ideal_cents
-    logged_client.post(f"/precificacao/correcao/{listing.id}",
-                       data={"csrf_token": csrf_from(page.text), "preco": ideal, "feito": "1"})
+    token = csrf_from(page.text)
+    logged_client.post(f"/precificacao/correcao/{listing.id}", data={"csrf_token": token, "preco": ideal})
     fix = db.scalar(select(PriceFix))
     assert fix.target_cents == ideal and fix.week == pf.monday(local_today())
     html = logged_client.get("/precificacao?mostrar=corrigidos").text
-    assert "Corrigido esta semana" in html
-    logged_client.post("/precificacao/correcao/margem", data={"csrf_token": csrf_from(html), "margem": "25",
-                                                              "final90": "1"})
+    assert "Corrigido" in html and "Chegou ao preço ideal" in html
+    logged_client.post(f"/precificacao/correcao/{listing.id}", data={"csrf_token": token, "desfazer": fix.id})
+    assert db.scalar(select(PriceFix)) is None
+    logged_client.post("/precificacao/correcao/margem", data={"csrf_token": token, "margem": "25", "final90": "1"})
     assert pf.get_target(db) == 25
     assert "Saia do Prejuízo" in logged_client.get("/precificacao/calculadora").text

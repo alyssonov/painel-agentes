@@ -4,9 +4,9 @@ Regra do dono (03/12/2026):
 - Não subir tudo de uma vez: no máximo 3% do preço atual por semana, até chegar no preço ideal
   (senão o anúncio para de vender). Alguns chegam em 1 semana, outros levam uns 2 meses.
 - Produto SEM venda nos últimos 30 dias pode ir direto ao preço ideal (não tem venda para perder).
-- Cada passo tem uma caixinha: a pessoa marca o que já corrigiu na semana. O plano é refeito a
-  partir do preço atual do anúncio (lido do marketplace), então se a pessoa corrigiu, o próximo
-  passo já parte do preço novo.
+- Cada passo tem uma caixinha (em todas as semanas: às vezes dá para fazer dois ajustes na mesma
+  semana). O plano parte do maior entre o preço atual do anúncio e o último passo marcado; os passos
+  feitos ficam à esquerda, em verde, como histórico.
 
 Conta da margem (a mesma da calculadora, ``app/services/pricing_calc.py``):
     margem = (preço − taxa do marketplace − frete pago pela loja − custo − imposto − outros) / preço
@@ -38,6 +38,8 @@ from app.services.store_settings import get_setting, other_costs_cents, set_sett
 WEEKLY_PCT = 3.0       # subida máxima por semana (% do preço atual)
 SALES_DAYS = 30        # "sem venda" = nenhuma venda nestes dias
 MAX_WEEKS = 52
+SHOW_STEPS = 10   # passos a fazer mostrados; o resto vira um quadrado "+N semanas"
+SHOW_HISTORY = 6  # passos já feitos mostrados à esquerda
 TARGET_KEY = "correcao_margem_alvo"
 ENDING_KEY = "correcao_final_90"
 
@@ -112,7 +114,6 @@ def weekly_steps(current: int, ideal: int, sold: int, *, ending_90: bool = True,
 class Step:
     week: date
     price_cents: int
-    done: bool = False
 
 
 @dataclass
@@ -127,8 +128,8 @@ class FixRow:
     sold_cents: int
     stock: int | None
     estimated_fee: bool
-    steps: list[Step] = field(default_factory=list)
-    done_this_week: PriceFix | None = None
+    steps: list[Step] = field(default_factory=list)         # passos a fazer
+    done: list[PriceFix] = field(default_factory=list)      # passos já feitos (mais antigos primeiro)
 
     @property
     def gap_cents(self) -> int:
@@ -143,12 +144,30 @@ class FixRow:
         return bool(self.ideal_cents) and self.current_cents < self.ideal_cents
 
     @property
+    def done_this_week(self) -> list[PriceFix]:
+        week = monday(local_today())
+        return [f for f in self.done if f.week == week]
+
+    @property
     def this_week(self) -> Step | None:
+        """Passo previsto para esta semana e ainda não feito."""
         return self.steps[0] if self.steps and self.steps[0].week == monday(local_today()) else None
 
     @property
     def weeks(self) -> int:
         return len(self.steps)
+
+    @property
+    def shown_steps(self) -> list[Step]:
+        return self.steps[:SHOW_STEPS]
+
+    @property
+    def hidden_steps(self) -> int:
+        return max(0, len(self.steps) - SHOW_STEPS)
+
+    @property
+    def history(self) -> list[PriceFix]:
+        return self.done[-SHOW_HISTORY:]
 
     @property
     def channel_label(self) -> str:
@@ -199,7 +218,9 @@ def build(db: Session, *, target_pct: float, ending_90: bool, demo: bool = False
     channel_for = _channels(db)
     sales = _sales(db, demo)
     stock = _stock(db)
-    fixes = {f.listing_id: f for f in db.scalars(select(PriceFix).where(PriceFix.week == today_monday))}
+    fixes: dict[int, list[PriceFix]] = defaultdict(list)
+    for f in db.scalars(select(PriceFix).order_by(PriceFix.done_at)):
+        fixes[f.listing_id].append(f)
     groups: dict[tuple[str, str], list[Listing]] = defaultdict(list)
     for listing in db.scalars(select(Listing).where(Listing.status == "active").order_by(Listing.title)):
         key = (listing.channel, listing.external_id if listing.channel == Channel.SHOPEE else listing.item_id)
@@ -224,18 +245,14 @@ def build(db: Session, *, target_pct: float, ending_90: bool, demo: bool = False
         result = price_for(costs, pchannel, margin_pct=target_pct, ending_90=ending_90)
         ideal = result.listed_cents if result else None
         row = FixRow(main, product, price, cost, margin, ideal, units, revenue, qty, estimated)
-        fix = fixes.get(main.id)
-        row.done_this_week = fix
+        done = fixes.get(main.id, [])
+        # Ciclo atual: só os passos feitos desde a última vez que o anúncio estava no ideal ou acima.
+        row.done = [f for f in done if ideal is None or f.target_cents <= ideal][-50:]
         if ideal:
-            if fix is not None:
-                # Passo desta semana já feito: o plano continua a partir dele, na semana que vem.
-                base = max(price, fix.target_cents)
-                rest = weekly_steps(base, ideal, units, ending_90=ending_90)
-                row.steps = [Step(today_monday, fix.target_cents, True)] + [
-                    Step(today_monday + timedelta(weeks=i + 1), p) for i, p in enumerate(rest)]
-            else:
-                row.steps = [Step(today_monday + timedelta(weeks=i), p)
-                             for i, p in enumerate(weekly_steps(price, ideal, units, ending_90=ending_90))]
+            base = max([price] + [f.target_cents for f in row.done])
+            start = today_monday + timedelta(weeks=1) if row.done_this_week else today_monday
+            row.steps = [Step(start + timedelta(weeks=i), p)
+                         for i, p in enumerate(weekly_steps(base, ideal, units, ending_90=ending_90))]
         rows.append(row)
     return rows
 
@@ -253,8 +270,8 @@ def filter_and_sort(rows: list[FixRow], *, show: str = "abaixo", sort: str = "lo
         ok = {
             "abaixo": r.below,
             "acima": r.ideal_cents is not None and not r.below,
-            "esta_semana": r.this_week is not None and not r.this_week.done,
-            "corrigidos": r.done_this_week is not None,
+            "esta_semana": r.this_week is not None,
+            "corrigidos": bool(r.done_this_week),
             "sem_vendas": r.sold_units == 0,
             "estoque_zero": r.stock is not None and r.stock <= 0,
             "sem_custo": r.margin_pct is None,
@@ -274,12 +291,19 @@ def filter_and_sort(rows: list[FixRow], *, show: str = "abaixo", sort: str = "lo
     return sorted(out, key=keys.get(sort, keys["longe"]))
 
 
-def mark(db: Session, listing: Listing, target_cents: int, user_id: int, done: bool) -> None:
-    """Marca/desmarca o passo desta semana como feito."""
-    week = monday(local_today())
-    row = db.scalar(select(PriceFix).where(PriceFix.listing_id == listing.id, PriceFix.week == week))
-    if done and row is None:
-        db.add(PriceFix(listing_id=listing.id, week=week, target_cents=target_cents, done_by=user_id,
-                        done_at=utcnow()))
-    elif not done and row is not None:
-        db.delete(row)
+def mark_done(db: Session, listing: Listing, target_cents: int, user_id: int) -> PriceFix | None:
+    """Marca um passo do plano como feito (qualquer semana: pode haver mais de um por semana)."""
+    if target_cents <= 0:
+        return None
+    exists = db.scalar(select(PriceFix).where(PriceFix.listing_id == listing.id,
+                                              PriceFix.target_cents == target_cents))
+    if exists is not None:
+        return exists
+    fix = PriceFix(listing_id=listing.id, week=monday(local_today()), target_cents=target_cents, done_by=user_id,
+                   done_at=utcnow())
+    db.add(fix)
+    return fix
+
+
+def unmark(db: Session, fix: PriceFix) -> None:
+    db.delete(fix)

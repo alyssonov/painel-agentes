@@ -1,7 +1,7 @@
 {% extends "app_layout.html" %}
 {% block title %}Correção de preço{% endblock %}
 {% block page_title %}Precificação{% endblock %}
-{% block page_subtitle %}<p class="muted">Correção de preço: quanto falta para cada anúncio chegar na margem que você quer e o plano para ir subindo aos poucos, no máximo {{ '%.0f'|format(weekly_pct) }}% por semana (sem vendas em 30 dias: pode subir de uma vez). Nada muda nos anúncios: você corrige no Mercado Livre e na Shopee e marca a caixinha.</p>{% endblock %}
+{% block page_subtitle %}<p class="muted">Correção de preço: quanto falta para cada anúncio chegar na margem que você quer e o plano para ir subindo aos poucos, no máximo {{ '%.0f'|format(weekly_pct) }}% por semana (sem vendas em 30 dias: pode subir de uma vez). Nada muda nos anúncios: você corrige no Mercado Livre e na Shopee e marca a caixinha (pode marcar mais de uma na mesma semana).</p>{% endblock %}
 {% block content %}
 {% set pricing_tab = 'correcao' %}{% include "partials/pricing_tabs.html" %}
 
@@ -52,27 +52,42 @@
         <div><dt>Preço ideal</dt><dd>{{ r.ideal_cents|brl if r.ideal_cents else '—' }}</dd></div>
         <div><dt>Falta</dt><dd>{% if r.below %}{{ r.gap_cents|brl }} <span class="muted small">(+{{ '%.0f'|format(r.gap_pct) }}%)</span>{% elif r.ideal_cents %}<span class="text-ok">✓ ok</span>{% else %}—{% endif %}</dd></div>
       </dl>
-      {% if r.steps %}
+      {% if r.steps or r.done %}
       <div class="pf-plan">
-        {% set s = r.this_week %}
-        {% if s %}
-        <form method="post" action="/precificacao/correcao/{{ r.listing.id }}" class="pf-check">
-          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-          <input type="hidden" name="preco" value="{{ s.price_cents }}">
-          <input type="hidden" name="feito" value="{{ '0' if s.done else '1' }}">
-          <input type="hidden" name="volta" value="{{ query }}">
-          <button class="task-check{% if s.done %} is-checked{% endif %}" type="submit" aria-pressed="{{ 'true' if s.done else 'false' }}"
-                  aria-label="{{ 'Desmarcar' if s.done else 'Marcar como corrigido' }}: {{ s.price_cents|brl }}">{% if s.done %}✓{% endif %}</button>
-          <span>{% if s.done %}<span class="pf-done">Corrigido esta semana: {{ s.price_cents|brl }}</span>{% else %}Esta semana: mudar para <strong>{{ s.price_cents|brl }}</strong>{% endif %}
-            {% if r.sold_units == 0 and not s.done %}<span class="muted small"> — sem vendas em 30 dias: pode ir direto ao ideal</span>{% endif %}</span>
-        </form>
-        {% endif %}
-        {% set later = r.steps[1:] if s else r.steps %}
-        {% if later %}
-        <details class="pf-next"><summary class="link small">Próximas semanas ({{ later|length }}) — chega ao ideal em {{ r.steps[-1].week.strftime('%d/%m') }}</summary>
-          <ol class="pf-steps">{% for st in later %}<li><span>{{ st.week.strftime('%d/%m') }}</span> <strong>{{ st.price_cents|brl }}</strong></li>{% endfor %}</ol>
-        </details>
-        {% elif s and not s.done %}<p class="muted small">Chega ao ideal já nesta semana.</p>{% endif %}
+        <p class="muted small">{% if r.steps %}Plano: {{ r.weeks }} passo(s) até o preço ideal{% if r.sold_units == 0 %} — sem vendas em 30 dias: pode ir direto{% endif %}{% if r.weeks > 3 %} · role para o lado →{% endif %}{% else %}Chegou ao preço ideal ✓{% endif %}</p>
+        <ol class="pf-strip">
+          {% for f in r.history %}
+          <li class="pf-step is-done">
+            <span class="pf-when">{% if f.week == monday %}Esta semana{% else %}Semana de {{ f.week.strftime('%d/%m') }}{% endif %}</span>
+            <strong class="pf-price">{{ f.target_cents|brl }}</strong>
+            <form method="post" action="/precificacao/correcao/{{ r.listing.id }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="desfazer" value="{{ f.id }}">
+              <input type="hidden" name="volta" value="{{ query }}">
+              <button class="pf-box is-checked" type="submit" aria-pressed="true" aria-label="Desmarcar {{ f.target_cents|brl }}">✓</button>
+              <span>Corrigido</span>
+            </form>
+          </li>
+          {% endfor %}
+          {% for st in r.shown_steps %}
+          <li class="pf-step{% if st.week == monday %} is-now{% endif %}">
+            <span class="pf-when">{% if st.week == monday %}Esta semana{% else %}Semana de {{ st.week.strftime('%d/%m') }}{% endif %}</span>
+            <strong class="pf-price">{{ st.price_cents|brl }}</strong>
+            <form method="post" action="/precificacao/correcao/{{ r.listing.id }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="preco" value="{{ st.price_cents }}">
+              <input type="hidden" name="volta" value="{{ query }}">
+              <button class="pf-box" type="submit" aria-pressed="false" aria-label="Marcar como corrigido: {{ st.price_cents|brl }}"></button>
+              <span>{{ 'Preço ideal' if loop.last and not r.hidden_steps else 'Marcar feito' }}</span>
+            </form>
+          </li>
+          {% endfor %}
+          {% if r.hidden_steps %}
+          <li class="pf-step is-more">
+            <span class="pf-when">+{{ r.hidden_steps }} semana(s)</span>
+            <strong class="pf-price">{{ r.ideal_cents|brl }}</strong>
+            <span class="muted small">preço ideal em {{ r.steps[-1].week.strftime('%d/%m/%Y') }}</span>
+          </li>
+          {% endif %}
+        </ol>
       </div>
       {% elif r.margin_pct is not none and not r.ideal_cents %}
       <p class="pf-plan text-warn small">Com as taxas e o custo atuais, não existe preço que dê {{ '%g'|format(target) }}% de margem.</p>
