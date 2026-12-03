@@ -28,6 +28,7 @@ from app.integrations.olist.mapping import (
     problem_note_for,
     product_cost,
     short_customer_name,
+    state_of,
     to_int,
 )
 from app.models import Invoice, MarketplaceFee, Order, OrderItem, Product, StockSnapshot, SyncRun
@@ -85,6 +86,14 @@ def run_olist_sync(session_factory: sessionmaker[Session],
             counts["pedidos"] = sync_orders(db, client, account, started)
             counts["notas"] = sync_invoices(db, client, first_sync=first_sync)
             if not first_sync:
+                try:
+                    counts["estados"] = sync_states(db, client, started)
+                except NotConnected:
+                    raise
+                except IntegrationError as exc:
+                    db.rollback()
+                    account = get_olist_account(db)
+                    logger.warning("Estado dos pedidos antigos ficou para depois: %s", exc)
                 try:
                     counts["historico"] = sync_history(db, client, account, started)
                 except NotConnected:
@@ -214,6 +223,26 @@ def sync_orders(db: Session, client: OlistClient, account, started: datetime) ->
     return count
 
 
+STATES_DAYS = 120
+MAX_STATES_PER_RUN = 60  # pedidos antigos sem estado relidos por rodada (não disputa o limite do Olist)
+
+
+def sync_states(db: Session, client: OlistClient, started: datetime) -> int:
+    """Preenche o estado (UF) dos pedidos lidos antes de o painel guardar o estado, aos poucos.
+
+    Só leitura (GET /pedidos/{id}). Pedidos novos já chegam com o estado em upsert_order.
+    """
+    pending = list(db.scalars(select(Order).where(
+        Order.state_uf.is_(None), Order.olist_id.is_not(None), Order.is_demo.is_(False),
+        Order.ordered_at >= started - timedelta(days=STATES_DAYS))
+        .order_by(Order.ordered_at.desc()).limit(MAX_STATES_PER_RUN)))
+    for order in pending:
+        detail = client.get_order(order.olist_id) or {}
+        order.state_uf = state_of(detail)
+        db.commit()
+    return len(pending)
+
+
 HISTORY_CHUNK_DAYS = 7
 MAX_HISTORY_ORDERS_PER_RUN = 150  # ~1 consulta por pedido: não disputa o limite com a leitura normal
 
@@ -274,6 +303,7 @@ def upsert_order(db: Session, summary: dict, detail: dict, products: dict[str, i
                                                               if isinstance(detail.get("notaFiscal"), dict) else None)
     order.invoice_olist_id = str(invoice_id) if invoice_id else None  # 0/vazio = sem nota
     order.customer_short_name = short_customer_name((detail.get("cliente") or summary.get("cliente") or {}).get("nome"))
+    order.state_uf = state_of(detail)
     order.olist_status = order_status_label(situacao)
     order.kanban_status = kanban_for(situacao)
     order.problem_note = problem_note_for(situacao)

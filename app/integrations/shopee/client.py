@@ -84,6 +84,13 @@ ITEM_LIST_PATH = "/api/v2/product/get_item_list"
 ITEM_INFO_PATH = "/api/v2/product/get_item_base_info"
 MODEL_LIST_PATH = "/api/v2/product/get_model_list"
 VEHICLE_PATH = "/api/v2/product/get_vehicle_list_by_compatibility_detail"
+# Devoluções. Doc. oficial consultada em 04/12/2026 (página aberta no navegador):
+#   https://open.shopee.com/documents/v2/v2.returns.get_return_list?module=102&type=1
+#   page_no/page_size (até 100), create_time_from/to (no máximo 15 dias), resposta com
+#   "more" e "return" [{return_sn, order_sn, status, reason, text_reason, refund_amount,
+#   create_time, update_time, item: [{item_id, model_id, name, amount, item_sku, variation_sku}]}].
+RETURN_LIST_PATH = "/api/v2/returns/get_return_list"
+RETURN_PAGE = 100
 ITEM_PAGE = 100
 ITEM_INFO_BATCH = 50
 COMMENT_PAGE = 100
@@ -267,6 +274,24 @@ class ShopeeClient(ReadOnlyApiClient):
         data = self._get(ADS_DAILY_PATH, {"start_date": start.strftime("%d-%m-%Y"),
                                           "end_date": end.strftime("%d-%m-%Y")})
         return data if isinstance(data, list) else []
+
+    def iter_returns(self, since_utc: datetime, until_utc: datetime) -> Iterator[dict]:
+        """Devoluções/reembolsos criados no período (fatias de 15 dias, como a Shopee exige)."""
+        start = since_utc
+        while start < until_utc:
+            end = min(start + MAX_WINDOW - timedelta(seconds=1), until_utc)
+            page_no = 0
+            while page_no < 50:  # trava de segurança
+                page = self._get(RETURN_LIST_PATH, {
+                    "page_no": page_no, "page_size": RETURN_PAGE,
+                    "create_time_from": to_timestamp(start), "create_time_to": to_timestamp(end),
+                })
+                rows = page.get("return") or []
+                yield from (r for r in rows if isinstance(r, dict))
+                if not page.get("more") or not rows:
+                    break
+                page_no += 1
+            start = end + timedelta(seconds=1)
 
     def get_shop_performance(self) -> dict:
         """Saúde da loja (Account Health): nota geral e indicadores com as metas."""

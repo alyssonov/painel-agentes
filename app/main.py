@@ -26,6 +26,7 @@ from app.web.auth import (
 from app.web.middleware import SecurityHeadersMiddleware
 from app.web.routes import (
     ads,
+    returns,
     automations,
     agents,
     assistant,
@@ -101,6 +102,7 @@ def create_app() -> FastAPI:
     app.include_router(bulk_listings.router)
     app.include_router(questions.router)
     app.include_router(postsale.router)
+    app.include_router(returns.router)
     app.include_router(orders.router)
     app.include_router(products.router)
     app.include_router(purchases.router)

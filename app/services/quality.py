@@ -20,7 +20,17 @@ GROUPS = {"PDD": "Defeito ou diferente do anunciado", "PNR": "Não recebido"}
 NOT_PRODUCT = {"cancel_sale", "cancel_purchase"}
 
 
+# Motivos de devolução da Shopee que contam como problema do produto / não recebido.
+SHOPEE_PRODUCT = {"WRONG_ITEM", "ITEM_WRONGDAMAGED", "ITEM_DAMAGED", "PHYSICAL_DMG", "DAMAGED_OTHERS", "FUNCTIONAL_DMG",
+                  "ITEM_MISSING", "INCOMPLETE_PRODUCT", "DIFFERENT_DESCRIPTION", "EXPECTATION_FAILED", "ITEM_FAKE"}
+SHOPEE_NOT_RECEIVED = {"NOT_RECEIPT", "PARCEL_NOT_DELIVERED"}
+
+
 def claim_group(reason_id: str | None) -> str:
+    if reason_id in SHOPEE_PRODUCT:
+        return GROUPS["PDD"]
+    if reason_id in SHOPEE_NOT_RECEIVED:
+        return GROUPS["PNR"]
     return GROUPS.get((reason_id or "")[:3], "Outros motivos")
 
 
@@ -72,9 +82,10 @@ def product_quality(db: Session, *, days: int = 90, demo: bool = False) -> list[
 
     reasons = {r.reason_id: r.detail or r.name for r in db.scalars(select(ClaimReason))}
     for claim in db.scalars(select(Claim).where(Claim.is_demo.is_(demo), Claim.opened_at >= since)):
-        if claim.type in NOT_PRODUCT or not claim.order_ref:
+        if claim.type in NOT_PRODUCT or not claim.order_ref or claim.status == "cancelled":
             continue
-        order = db.scalar(select(Order).where(Order.external_id == claim.order_ref, Order.is_demo.is_(demo)))
+        order = db.scalar(select(Order).where(Order.channel == claim.channel, Order.external_id == claim.order_ref,
+                                              Order.is_demo.is_(demo)))
         if order is None:
             continue
         for item in order.items:

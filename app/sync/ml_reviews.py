@@ -109,7 +109,8 @@ def _sync_claim_history(db: Session, client: MLClient, seller_id: str, started) 
         row.opened_at = parse_datetime(data.get("date_created")) or row.opened_at
     db.commit()
     known = set(db.scalars(select(ClaimReason.reason_id)))
-    for reason_id in {r for r in db.scalars(select(Claim.reason_id).where(Claim.reason_id.is_not(None)))} - known:
+    for reason_id in {r for r in db.scalars(select(Claim.reason_id).where(Claim.channel == Channel.ML,
+                                                                   Claim.reason_id.is_not(None)))} - known:
         try:
             info = client.get_claim_reason(reason_id)
         except (AuthExpired, TemporaryError):

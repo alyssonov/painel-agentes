@@ -32,7 +32,7 @@ def _detail(sn, status, **extra):
             "package_list": [{"package_number": f"PK{sn}"}], **extra}
 
 
-def _shopee_api(router, details, escrow=ESCROW, comments=None, ads=None, items=None, documents=None):
+def _shopee_api(router, details, escrow=ESCROW, comments=None, ads=None, items=None, documents=None, returns=None):
     def ok(body):
         return httpx.Response(200, json={"error": "", "message": "", **body})
     router.get(f"{HOST}/shop/get_shop_info").mock(return_value=ok(
@@ -53,6 +53,8 @@ def _shopee_api(router, details, escrow=ESCROW, comments=None, ads=None, items=N
         router.get(f"{HOST}/product/get_model_list").mock(return_value=ok({"response": {"model": []}}))
     router.get(f"{HOST}/product/get_comment").mock(return_value=ok({"response": {
         "item_comment_list": comments or [], "more": False, "next_cursor": ""}}))
+    router.get(f"{HOST}/returns/get_return_list").mock(return_value=ok({"response": {
+        "more": False, "return": returns or []}}))
 
     def doc_result(request):  # documento de envio: READY se informado; senão "crie o documento primeiro"
         import json as _json
@@ -116,7 +118,7 @@ def test_sincronizacao_le_envios_e_taxas_e_liga_ao_pedido_do_olist(db, shopee_ac
     run = run_shopee_sync(get_sessionmaker(), client_factory=_factory)
     assert run.status == SyncStatus.OK, run.error
     assert run.counts == {"pedidos": 3, "envios": 3, "taxas": 1, "avaliacoes": 0, "publicidade": 0, "anuncios": 0,
-                          "documentos": 0}
+                          "documentos": 0, "devolucoes": 0}
     # só os campos necessários: nada de endereço/telefone do comprador
     fields = detail_route.calls[0].request.url.params["response_optional_fields"]
     assert "recipient_address" not in fields and "buyer_username" not in fields
@@ -327,3 +329,27 @@ def test_hora_da_venda_vem_da_shopee_quando_o_olist_manda_so_a_data(db, shopee_a
     db.expire_all()
     assert db.scalar(select(Order).where(Order.external_id == "SN1")).ordered_at == sold
     assert db.scalar(select(MarketplaceFee).where(MarketplaceFee.order_ref == "SN1")).sold_at == sold
+
+
+@respx.mock
+def test_devolucoes_da_shopee_sao_lidas(db, shopee_account):
+    created = to_timestamp(utcnow() - timedelta(days=3))
+    returns = [{"return_sn": "R1", "order_sn": "SN5", "status": "REQUESTED", "reason": "WRONG_ITEM",
+                "reassessed_request_reason": "NONE", "text_reason": "Veio outro modelo", "refund_amount": 89.9,
+                "create_time": created, "update_time": created, "due_date": created,
+                "user": {"username": "comprador", "email": "x@y.com"},
+                "item": [{"item_id": 10, "model_id": 0, "name": "Pastilha", "amount": 1, "item_sku": "PAST-1",
+                          "variation_sku": ""}]}]
+    _shopee_api(respx, [], returns=returns)
+    run = run_shopee_sync(get_sessionmaker(), client_factory=_factory)
+    assert run.status == SyncStatus.OK and run.counts["devolucoes"] == 1
+    from app.models import Claim
+    claim = db.scalar(select(Claim).where(Claim.channel == Channel.SHOPEE))
+    assert (claim.external_id, claim.order_ref, claim.status, claim.reason_id) == ("R1", "SN5", "requested", "WRONG_ITEM")
+    assert claim.refund_cents == 8990 and claim.items[0]["sku"] == "PAST-1" and claim.title == "Veio outro modelo"
+    assert "comprador" not in str(claim.items) and "x@y.com" not in (claim.title or "")
+    calls = [c for c in respx.calls if "get_return_list" in str(c.request.url)]
+    assert len(calls) == 6 and all(c.request.method == "GET" for c in calls)  # 90 dias em fatias de 15
+    # Segunda leitura logo depois: não relê (a cada 6 horas).
+    run_shopee_sync(get_sessionmaker(), client_factory=_factory)
+    assert len([c for c in respx.calls if "get_return_list" in str(c.request.url)]) == 6

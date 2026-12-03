@@ -23,6 +23,7 @@ from app.models import MarketplaceFee, Order, Shipment, SyncRun
 from app.models.enums import Channel, IntegrationStatus, Provider, SyncStatus
 from app.sync.shopee_ads import sync_shopee_ads
 from app.sync.shopee_listings import sync_shopee_listings
+from app.sync.shopee_returns import sync_shopee_returns
 from app.sync.shopee_reviews import sync_shopee_reviews
 from app.sync.common import (
     SyncAlreadyRunning,
@@ -97,6 +98,7 @@ def run_shopee_sync(session_factory: sessionmaker[Session],
             _sync_shop_info(client, account)
             _sync_performance(client, account, started)
             counts["avaliacoes"] = sync_shopee_reviews(db, client, account, started)
+            counts["devolucoes"] = sync_shopee_returns(db, client, account, started)
             cursor = get_cursor(account, "cursor_pedidos")
             since = cursor - CURSOR_OVERLAP if cursor else started - timedelta(days=FIRST_DAYS)
             order_sns = list(dict.fromkeys(client.iter_order_sns(since, started)))

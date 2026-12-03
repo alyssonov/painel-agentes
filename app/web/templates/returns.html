@@ -1,0 +1,88 @@
+{% extends "app_layout.html" %}
+{% block title %}Devoluções{% endblock %}
+{% block page_title %}Devoluções{% endblock %}
+{% block page_subtitle %}<p class="muted">Devoluções e reclamações do Mercado Livre e da Shopee: quantas foram, quanto voltou, por quê e quais produtos mais voltam. Só leitura: a solução é feita no marketplace.</p>{% endblock %}
+{% macro qs(extra) %}?periodo={{ periodo }}&canal={{ canal }}&aba={{ aba }}{% if motivo %}&motivo={{ motivo|urlencode }}{% endif %}{{ extra }}{% endmacro %}
+{% block content %}
+<div class="toolbar">
+  <div class="segmented segmented-light" role="group" aria-label="Período">
+    {% for value, label in periods.items() %}<a class="seg{% if periodo == value %} is-active{% endif %}" href="?periodo={{ value }}&canal={{ canal }}">{{ label }}</a>{% endfor %}
+  </div>
+  <div class="segmented segmented-light" role="group" aria-label="Marketplace">
+    {% for value, label in channels %}<a class="seg{% if canal == value %} is-active{% endif %}" href="?periodo={{ periodo }}&canal={{ value }}">{{ label }}</a>{% endfor %}
+  </div>
+</div>
+
+<section class="stats" aria-label="Resumo das devoluções">
+  <article class="card stat tone-info">
+    <p class="stat-label">Devoluções e reclamações</p><p class="stat-value">{{ v.total }}</p>
+    <p class="stat-foot muted">sem contar cancelamentos</p>
+  </article>
+  <article class="card stat {{ 'tone-warn' if v.open else 'tone-ok' }}">
+    <p class="stat-label">Em aberto</p><p class="stat-value">{{ v.open }}</p>
+    <p class="stat-foot muted">pedem acompanhamento</p>
+  </article>
+  <article class="card stat tone-info">
+    <p class="stat-label">Valor envolvido</p><p class="stat-value stat-value-sm">{{ v.value|brl }}</p>
+    <p class="stat-foot muted">reembolso (Shopee) ou valor do pedido (Mercado Livre)</p>
+  </article>
+  <article class="card stat {{ 'tone-warn' if v.rate and v.rate >= 3 else 'tone-ok' }}">
+    <p class="stat-label">Taxa de devolução</p><p class="stat-value">{{ v.rate|pct if v.rate is not none else '—' }}</p>
+    <p class="stat-foot muted">{{ v.total }} de {{ v.orders }} pedido(s){% for c in v.channels %} · {{ c.label }} {{ c.pct|pct if c.pct is not none else '—' }}{% endfor %}</p>
+  </article>
+</section>
+
+<div class="grid-2">
+<section class="card" aria-labelledby="dev-motivos">
+  <div class="card-head"><h2 id="dev-motivos" class="card-title">Por que voltam</h2>{% if motivo %}<a class="link small" href="?periodo={{ periodo }}&canal={{ canal }}&aba={{ aba }}">Limpar filtro</a>{% endif %}</div>
+  {% if v.reasons %}
+  <ul class="reason-list">
+    {% for label, n in v.reasons %}
+    <li class="{{ 'is-active' if motivo == label }}">
+      <a class="reason-link" href="?periodo={{ periodo }}&canal={{ canal }}&aba={{ aba }}&motivo={{ label|urlencode }}">
+        <span class="reason-name">{{ label }}</span><span class="reason-n">{{ n }} <span class="muted small">({{ (n / v.total * 100)|pct }})</span></span></a>
+      <progress class="goal-bar" max="{{ v.reasons[0][1] }}" value="{{ n }}">{{ n }}</progress>
+    </li>
+    {% endfor %}
+  </ul>
+  <p class="muted small">Clique num motivo para ver só os produtos e devoluções dele.</p>
+  {% else %}<p class="muted">Nenhuma devolução no período.</p>{% endif %}
+</section>
+
+<section class="card" aria-labelledby="dev-produtos">
+  <div class="card-head"><h2 id="dev-produtos" class="card-title">Produtos que mais voltam</h2>{% if motivo %}<span class="badge badge-info">{{ motivo }}</span>{% endif %}</div>
+  {% if v.products %}
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th>Produto</th><th class="num">Devoluções</th><th>Motivo principal</th></tr></thead>
+    <tbody>{% for p in v.products %}{% set main = p.main_reason %}
+      <tr><td><span class="t-strong">{{ p.name or p.sku }}</span>{% if p.sku %}<br><span class="muted small">{{ p.sku }}</span>{% endif %}</td>
+        <td class="num">{{ p.count }}</td><td class="small">{{ main[0] }} <span class="muted">({{ main[1] }})</span></td></tr>
+    {% endfor %}</tbody>
+  </table></div>
+  <p class="muted small">Produto que volta sempre pelo mesmo motivo costuma ter algo a corrigir no anúncio: tamanho, foto, descrição ou compatibilidade.</p>
+  {% else %}<p class="muted">Nenhum produto com devolução{% if motivo %} por este motivo{% endif %}.</p>{% endif %}
+</section>
+</div>
+
+<section class="card" aria-labelledby="dev-lista">
+  <div class="card-head"><h2 id="dev-lista" class="card-title">Lista</h2></div>
+  <nav class="segmented segmented-light seg-wrap" aria-label="Situação">
+    {% for key, label in tabs.items() %}<a class="seg{% if aba == key %} is-active{% endif %}" href="?periodo={{ periodo }}&canal={{ canal }}&aba={{ key }}{% if motivo %}&motivo={{ motivo|urlencode }}{% endif %}#dev-lista">{{ label }} ({{ v.tab_counts[key] }})</a>{% endfor %}
+  </nav>
+  {% if v.rows %}
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th>Marketplace</th><th>Quando</th><th>Produto</th><th>Motivo</th><th class="num">Valor</th><th>Situação</th><th>Pedido</th></tr></thead>
+    <tbody>{% for r in v.rows %}
+      <tr><td>{{ r.channel_label }}</td>
+        <td class="small">{{ r.when.strftime('%d/%m %H:%M') if r.when else '—' }}</td>
+        <td class="small">{% for sku, name in r.products %}{{ name or sku }}{% if sku and name %} <span class="muted">({{ sku }})</span>{% endif %}{% if not loop.last %}<br>{% endif %}{% else %}<span class="muted">—</span>{% endfor %}</td>
+        <td class="small">{{ r.reason }}{% if r.claim.title and r.claim.channel == 'shopee' %}<br><span class="muted">“{{ r.claim.title }}”</span>{% endif %}</td>
+        <td class="num">{{ r.value|brl }}</td>
+        <td><span class="badge badge-{{ 'atencao' if r.tab == 'abertas' else ('pausado' if r.tab == 'recusadas' else 'ok') }}">{{ r.status_label }}</span></td>
+        <td class="small">{{ r.claim.order_ref or '—' }}</td></tr>
+    {% endfor %}</tbody>
+  </table></div>
+  {% else %}<p class="muted">Nada nesta aba.</p>{% endif %}
+  <p class="muted small">Mercado Livre: reclamações dos últimos 90 dias (relidas uma vez por dia). Shopee: devoluções e reembolsos dos últimos 90 dias (relidos a cada 6 horas). Para responder ou resolver, abra a reclamação no marketplace; as em andamento do Mercado Livre também aparecem em <a class="link" href="/pos-venda">Pós-venda</a>.</p>
+</section>
+{% endblock %}

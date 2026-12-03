@@ -92,6 +92,23 @@ def short_customer_name(full_name: str | None) -> str:
     return f"{first} {parts[-1][0].upper()}." if len(parts) > 1 else first
 
 
+UFS = frozenset("AC AL AP AM BA CE DF ES GO MA MT MS MG PA PB PR PE PI RJ RN RS RO RR SC SP SE TO".split())
+
+
+def state_of(detail: dict) -> str:
+    """UF de entrega do pedido (enderecoEntrega.uf; sem ela, cliente.endereco.uf). "" se não houver.
+
+    Swagger do Olist consultado em 04/12/2026 (ObterPedidoModelResponse: enderecoEntrega →
+    EnderecoEntregaPedidoModel.uf; cliente → BaseContatoModel.endereco → EnderecoModel.uf).
+    Só a sigla do estado é usada: o resto do endereço não é lido para o banco.
+    """
+    for source in ((detail.get("enderecoEntrega") or {}), ((detail.get("cliente") or {}).get("endereco") or {})):
+        uf = str(source.get("uf") or "").strip().upper() if isinstance(source, dict) else ""
+        if uf in UFS:
+            return uf
+    return ""
+
+
 def product_cost(precos: dict | None) -> int | None:
     """Custo do produto em reais: custo médio se houver, senão o preço de custo."""
     precos = precos or {}

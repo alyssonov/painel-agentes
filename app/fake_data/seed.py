@@ -167,6 +167,10 @@ def _cents(reais: float) -> int:
     return round(reais * 100)
 
 
+_DEMO_STATES = ["SP", "MG", "BA", "RJ", "PR", "PE", "GO", "RS", "SC", "CE", "PA", "ES", "MA", "MT", "DF", "AM"]
+_DEMO_STATE_WEIGHTS = [26, 14, 11, 9, 6, 6, 5, 5, 4, 4, 3, 2, 2, 1, 1, 1]
+
+
 def _short_name(rng: random.Random) -> str:
     return f"{rng.choice(_FIRST_NAMES)} {rng.choice(_LAST_INITIALS)}."
 
@@ -244,6 +248,8 @@ def seed_demo(db: Session, *, now: datetime | None = None, rng_seed: int | None 
                       external_id=f"{'2000' if channel == Channel.ML else '24'}{9000000 + order_counter}",
                       olist_id=f"demo-{order_counter}", customer_short_name=_short_name(rng),
                       kanban_status=kanban, problem_note=problem, ordered_at=ordered_at, fees_known=True, is_demo=True)
+        # Estado de entrega fictício (sorteio à parte, para não mudar o resto da simulação).
+        order.state_uf = random.Random(order_counter).choices(_DEMO_STATES, weights=_DEMO_STATE_WEIGHTS)[0]
         chosen = [only] if only else rng.sample(products, k=rng.choices([1, 2], weights=[80, 20])[0])
         for product in chosen:
             qty = rng.choices([1, 2, 3], weights=[75, 20, 5])[0]
@@ -441,6 +447,26 @@ def seed_demo(db: Session, *, now: datetime | None = None, rng_seed: int | None 
                  action_responsible="seller", due_date=now + timedelta(hours=20), affects_reputation="affected",
                  seller_actions=[{"action": "send_message_to_complainant", "mandatory": True, "due_date": None}],
                  opened_at=now - timedelta(hours=28), checked_at=now, is_demo=True))
+
+    # --- Devoluções fictícias (Atendimento → Devoluções) ------------------------
+    demo_shopee = list(db.scalars(select(Order).where(Order.is_demo.is_(True), Order.channel == Channel.SHOPEE)
+                                  .order_by(Order.ordered_at.desc()).limit(4)))
+    shopee_returns = [("WRONG_SIZE", "Não serviu na minha moto", "requested", 2),
+                      ("WRONG_ITEM", "Veio outro modelo", "accepted", 6),
+                      ("PHYSICAL_DMG", "Chegou com a caixa amassada e riscado", "closed", 12),
+                      ("CHANGE_MIND", "", "cancelled", 20)]
+    for i, (order, (reason, text, status, days)) in enumerate(zip(demo_shopee, shopee_returns)):
+        item = order.items[0] if order.items else None
+        db.add(Claim(channel=Channel.SHOPEE, external_id=f"demo-r-{i}", order_ref=order.external_id, status=status,
+                     type="return", reason_id=reason, title=text or None, refund_cents=order.items_total_cents,
+                     items=[{"item_id": "", "model_id": "", "sku": item.sku if item else "", "name": item.title if item else "",
+                             "qty": 1}], seller_actions=[], opened_at=now - timedelta(days=days),
+                     checked_at=now, is_demo=True))
+    for i, (reason, days) in enumerate([("PDD9939", 4), ("PNR9501", 9)]):
+        if i < len(demo_ml_orders) - 1:
+            db.add(Claim(channel=Channel.ML, external_id=f"demo-c-h{i}", order_ref=demo_ml_orders[i], status="closed",
+                         type="mediations", stage="claim", reason_id=reason, seller_actions=[],
+                         opened_at=now - timedelta(days=days), checked_at=now, is_demo=True))
 
     # --- Alertas do dia -----------------------------------------------------
     db.add_all([

@@ -226,6 +226,27 @@ def abc_csv(periodo: str = "90", criterio: str = "faturamento", db: Session = De
                     headers={"Content-Disposition": f'attachment; filename="{filename}"'})
 
 
+STATE_CRITERIA = [("faturamento", "Faturamento"), ("pedidos", "Pedidos")]
+STATE_CHANNELS = [("", "Todos"), ("ml", "Mercado Livre"), ("shopee", "Shopee")]
+
+
+@router.get("/margem/estados")
+def states_page(request: Request, periodo: str = "mes", criterio: str = "faturamento", canal: str = "",
+                db: Session = Depends(get_db), user: User = Depends(current_user)):
+    """Vendas por estado: mapa em blocos + ranking (estado de entrega lido do Olist)."""
+    from app.services.states import states_view
+
+    periodo = periodo if periodo in dict(MARGIN_PERIODS) else "mes"
+    criterio = criterio if criterio in dict(STATE_CRITERIA) else "faturamento"
+    canal = canal if canal in dict(STATE_CHANNELS) else ""
+    start, end = _margin_period(periodo)
+    view = states_view(db, start, end, by=criterio, channel=canal, demo=not has_real_data(db))
+    return render(request, "states.html", {
+        "v": view, "periodo": periodo, "periods": MARGIN_PERIODS, "criterio": criterio, "criteria": STATE_CRITERIA,
+        "canal": canal, "channels": STATE_CHANNELS,
+    }, db=db)
+
+
 WEEKDAYS = ["seg", "ter", "qua", "qui", "sex", "sáb", "dom"]
 
 

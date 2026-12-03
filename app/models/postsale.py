@@ -6,7 +6,7 @@ para os logs.
 
 from datetime import datetime
 
-from sqlalchemy import JSON, Boolean, DateTime, ForeignKey, String, Text, UniqueConstraint
+from sqlalchemy import JSON, BigInteger, Boolean, DateTime, ForeignKey, String, Text, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.db import Base, TimestampMixin
@@ -54,7 +54,12 @@ class ConversationMessage(CompanyScoped, Base):
 
 
 class Claim(CompanyScoped, TimestampMixin, Base):
-    """Reclamação aberta contra a loja (somente leitura: a resolução é feita no marketplace)."""
+    """Reclamação ou devolução contra a loja (somente leitura: a resolução é feita no marketplace).
+
+    Mercado Livre: reclamações (status opened/closed, motivo em reason_id, ex.: PDD9549).
+    Shopee: devoluções/reembolsos (external_id = return_sn, status da Shopee em minúsculas,
+    ex.: requested/accepted/closed; reason_id = motivo, ex.: WRONG_ITEM; valor e itens devolvidos).
+    """
 
     __tablename__ = "claims"
     __table_args__ = (UniqueConstraint("company_id", "channel", "external_id"),)
@@ -66,7 +71,7 @@ class Claim(CompanyScoped, TimestampMixin, Base):
     status: Mapped[str] = mapped_column(String(20), index=True)  # opened | closed
     type: Mapped[str | None] = mapped_column(String(30), nullable=True)
     stage: Mapped[str | None] = mapped_column(String(20), nullable=True)  # claim | dispute | ...
-    reason_id: Mapped[str | None] = mapped_column(String(20), nullable=True)
+    reason_id: Mapped[str | None] = mapped_column(String(40), nullable=True)
     title: Mapped[str | None] = mapped_column(String(255), nullable=True)
     problem: Mapped[str | None] = mapped_column(Text, nullable=True)
     description: Mapped[str | None] = mapped_column(Text, nullable=True)
@@ -77,5 +82,8 @@ class Claim(CompanyScoped, TimestampMixin, Base):
     seller_actions: Mapped[list] = mapped_column(JSON, default=list)
     opened_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
     remote_updated: Mapped[str | None] = mapped_column(String(40), nullable=True)
+    # Shopee: valor do reembolso e itens devolvidos [{"item_id", "model_id", "sku", "name", "qty"}].
+    refund_cents: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
+    items: Mapped[list | None] = mapped_column(JSON, nullable=True)
     checked_at: Mapped[datetime] = mapped_column(DateTime)
     is_demo: Mapped[bool] = mapped_column(default=False)

@@ -42,6 +42,9 @@ class Order(CompanyScoped, TimestampMixin, Base):
     # app/services/ads_allocation.py. Entra no lucro real.
     ads_cost_cents: Mapped[int] = mapped_column(BigInteger, default=0, server_default="0")
     ordered_at: Mapped[datetime] = mapped_column(DateTime, index=True)
+    # Estado (UF) de entrega, lido do pedido no Olist — só a sigla, nenhum outro dado do endereço.
+    # None = ainda não lido; "" = o Olist não informou.
+    state_uf: Mapped[str | None] = mapped_column(String(2), nullable=True, index=True)
     is_demo: Mapped[bool] = mapped_column(default=False)
 
     items: Mapped[list["OrderItem"]] = relationship(back_populates="order", cascade="all, delete-orphan")

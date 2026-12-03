@@ -29,6 +29,11 @@
   --accent: #3B82F6;        /* azul de destaque (botões principais) */
   --accent-hover: #2563EB;
   --accent-soft: rgba(59, 130, 246, .14);
+  /* Escala do mapa "Vendas por estado" (do mais fraco ao mais forte; o último é --accent). */
+  --heat-1: rgba(59, 130, 246, .18);
+  --heat-2: rgba(59, 130, 246, .34);
+  --heat-3: rgba(59, 130, 246, .52);
+  --heat-4: rgba(59, 130, 246, .72);
   --accent-ink: #93C5FD;    /* texto azul sobre fundo escuro */
   --nav-group: #6B8EC2;     /* títulos dos grupos do menu (azul apagado; 5,5:1 sobre o menu) */
   --link: #7DB3FF;
@@ -974,3 +979,35 @@ form > .card { margin-bottom: 16px; }
 
 /* Abas que quebram linha (muitos filtros) */
 .seg-wrap { flex-wrap: wrap; margin-bottom: 12px; }
+
+/* Devoluções ----------------------------------------------------------------------- */
+.grid-2 { display: grid; grid-template-columns: 1fr; gap: 16px; margin-bottom: 16px; }
+.grid-2 > .card { margin-bottom: 0; min-width: 0; }
+@media (min-width: 1100px) { .grid-2 { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); } }
+.reason-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.reason-list li { padding: 4px 6px; border-radius: var(--radius-sm); }
+.reason-list li.is-active { background: var(--accent-soft); }
+.reason-link { display: flex; justify-content: space-between; gap: 10px; color: var(--ink); text-decoration: none; font-size: 14px; }
+.reason-link:hover .reason-name { text-decoration: underline; }
+.reason-name { overflow: hidden; text-overflow: ellipsis; }
+.reason-n { white-space: nowrap; font-variant-numeric: tabular-nums; font-weight: 600; }
+.reason-list .goal-bar { margin: 6px 0 0; height: 8px; }
+
+/* Vendas por estado: mapa em blocos ------------------------------------------------- */
+.uf-map { width: 100%; max-width: 420px; height: auto; display: block; margin: 0 auto; }
+.uf-tile rect { fill: var(--card-2); stroke: var(--line); stroke-width: 1; }
+.uf-tile text { text-anchor: middle; fill: var(--ink); font-family: inherit; }
+.uf-code { font-size: 13px; font-weight: 700; }
+.uf-pct { font-size: 10px; fill: var(--muted) !important; }
+.uf-l1 rect, .uf-swatch.uf-l1 { fill: var(--heat-1); background: var(--heat-1); }
+.uf-l2 rect, .uf-swatch.uf-l2 { fill: var(--heat-2); background: var(--heat-2); }
+.uf-l3 rect, .uf-swatch.uf-l3 { fill: var(--heat-3); background: var(--heat-3); }
+.uf-l4 rect, .uf-swatch.uf-l4 { fill: var(--heat-4); background: var(--heat-4); }
+.uf-l5 rect, .uf-swatch.uf-l5 { fill: var(--accent); background: var(--accent); }
+.uf-l4 .uf-pct, .uf-l5 .uf-pct { fill: var(--ink) !important; }
+.uf-swatch.uf-l0 { background: var(--card-2); border: 1px solid var(--line); }
+.uf-legend { list-style: none; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; justify-content: center;
+  margin: 10px 0 0; padding: 0; font-size: 12px; color: var(--muted); }
+.uf-legend li { display: inline-flex; align-items: center; gap: 6px; }
+.uf-swatch { display: inline-block; width: 18px; height: 12px; border-radius: 3px; }
+.card-subtitle { font-size: 14px; font-weight: 700; margin: 18px 0 10px; color: var(--ink); }
