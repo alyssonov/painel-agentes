@@ -62,3 +62,43 @@ def goal_view(goal: int, achieved: int, today: date, now_utc: datetime) -> GoalV
     days_left = days_in_month - today.day + 1  # hoje ainda conta
     per_day = max(0, -(-(goal - achieved) // days_left)) if days_left else 0
     return GoalView(goal, achieved, projection, per_day, days_left, early=today.day <= 3)
+
+
+@dataclass
+class BreakEven:
+    """Ponto de equilíbrio do mês: quanto vender para pagar as despesas fixas (aluguel, salários…)."""
+
+    expenses: int          # despesas do mês (as lançadas em Despesas + Ads sem venda)
+    target: int | None     # faturamento que paga as despesas; None = margem de contribuição negativa
+    achieved: int          # faturamento do mês até agora
+    contribution_pct: float | None  # o que sobra de cada venda depois de custo, taxas, imposto e Ads
+    days_left: int
+
+    @property
+    def missing(self) -> int:
+        return max(0, (self.target or 0) - self.achieved)
+
+    @property
+    def per_day(self) -> int:
+        return -(-self.missing // self.days_left) if self.days_left else 0
+
+    @property
+    def done(self) -> bool:
+        return self.target is not None and self.achieved >= self.target
+
+    @property
+    def pct(self) -> float:
+        return min(self.achieved / self.target * 100, 100.0) if self.target else 0.0
+
+
+def break_even_view(db: Session, today: date) -> BreakEven | None:
+    """Conta do ponto de equilíbrio com a MESMA conta do DRE do mês. Sem despesas lançadas: None."""
+    from app.services.dre import month_dre  # import local: evita ciclo
+
+    dre = month_dre(db, today)
+    if not dre.total_expenses:
+        return None
+    days_in_month = calendar.monthrange(today.year, today.month)[1]
+    contribution = dre.gross_profit / dre.revenue * 100 if dre.revenue else None
+    return BreakEven(dre.total_expenses, dre.break_even, dre.revenue, contribution,
+                     days_in_month - today.day + 1)

@@ -101,23 +101,79 @@ def purchase_csv(db: Session = Depends(get_db), user: User = Depends(current_use
                     headers={"Content-Disposition": f'attachment; filename="{filename}"'})
 
 
-@router.get("/margem")
-def margin_page(request: Request, periodo: str = "7", db: Session = Depends(get_db),
-                user: User = Depends(current_user)):
-    if periodo not in dict(PERIODS):
-        periodo = "7"
+MARGIN_PERIODS = PERIODS + [("mes", "Este mês"), ("90", "90 dias")]
+MARGIN_FILTERS = [("", "Todos"), ("abaixo", "Margem abaixo de"), ("acima", "Margem acima de")]
+
+
+def _margin_period(periodo: str):
+    """Início e fim (UTC) do período escolhido na tela Lucro real."""
     if periodo == "hoje":
-        start, end = local_day_bounds_utc(local_today())
-    else:
-        end = utcnow()
-        start = end - timedelta(days=int(periodo))
+        return local_day_bounds_utc(local_today())
+    if periodo == "mes":
+        return local_day_bounds_utc(local_today().replace(day=1))[0], utcnow()
+    end = utcnow()
+    return end - timedelta(days=int(periodo)), end
+
+
+def _parse_pct(text: str | None) -> float | None:
+    try:
+        return float(str(text).replace(",", ".")) if text not in (None, "") else None
+    except ValueError:
+        return None
+
+
+def filter_products(products, filtro: str, pct: float | None):
+    """Filtro "margem abaixo/acima de X%" da lista por produto (sem filtro: todos)."""
+    if filtro not in ("abaixo", "acima") or pct is None:
+        return list(products)
+    def margin(p):
+        return p.margin_pct if p.margin_pct is not None else 0.0
+    if filtro == "abaixo":
+        return [p for p in products if margin(p) < pct]
+    return [p for p in products if margin(p) >= pct]
+
+
+def _margin_data(db: Session, periodo: str, filtro: str, pct: str | None):
+    periodo = periodo if periodo in dict(MARGIN_PERIODS) else "7"
+    start, end = _margin_period(periodo)
     tax = float(get_setting(db, "tax_rate_pct") or 0)
     report = margin_report(db, start, end, tax, demo=not has_real_data(db))
+    filtro = filtro if filtro in dict(MARGIN_FILTERS) else ""
+    value = _parse_pct(pct)
+    return periodo, tax, report, filtro, value, filter_products(report.products, filtro, value)
+
+
+@router.get("/margem")
+def margin_page(request: Request, periodo: str = "7", filtro: str = "", pct: str | None = None,
+                db: Session = Depends(get_db), user: User = Depends(current_user)):
+    periodo, tax, report, filtro, value, products = _margin_data(db, periodo, filtro, pct)
     min_margin = _rules(db, "margem").get("margem_minima_pct", 5)
     return render(request, "margin.html", {
-        "r": report, "periodo": periodo, "periods": PERIODS, "tax_rate": tax, "min_margin": min_margin,
+        "r": report, "periodo": periodo, "periods": MARGIN_PERIODS, "tax_rate": tax, "min_margin": min_margin,
+        "products": products, "filtro": filtro, "filters": MARGIN_FILTERS,
+        "pct": ("%g" % value).replace(".", ",") if value is not None else "",
+        "period_label": dict(MARGIN_PERIODS)[periodo],
         "loss_orders": [{"o": o, "when": to_local(o.ordered_at).strftime("%d/%m %H:%M")} for o in report.loss_orders[:30]],
     }, db=db)
+
+
+@router.get("/margem/produtos.csv")
+def margin_products_csv(periodo: str = "7", filtro: str = "", pct: str | None = None,
+                        db: Session = Depends(get_db), user: User = Depends(current_user)):
+    """Planilha do lucro por produto, com o mesmo período e filtro da tela (abre no Excel)."""
+    periodo, _tax, _report, filtro, value, products = _margin_data(db, periodo, filtro, pct)
+    out = io.StringIO()
+    writer = csv.writer(out, delimiter=";")
+    writer.writerow(["SKU", "Produto", "Unidades", "Faturamento", "Lucro real", "Margem (%)", "Observação"])
+    for p in products:
+        notes = [n for n, on in (("sem custo", p.missing_cost), ("taxa estimada", p.missing_fees)) if on]
+        writer.writerow([p.sku, p.name, p.units, format_brl(p.revenue), format_brl(p.profit),
+                         f"{p.margin_pct:.1f}".replace(".", ",") if p.margin_pct is not None else "",
+                         ", ".join(notes)])
+    suffix = f"-{filtro}-{value:g}" if filtro and value is not None else ""
+    filename = f"lucro-por-produto-{periodo}{suffix}-{local_today():%Y-%m-%d}.csv"
+    return Response("\ufeff" + out.getvalue(), media_type="text/csv; charset=utf-8",
+                    headers={"Content-Disposition": f'attachment; filename="{filename}"'})
 
 
 ABC_PERIODS = [("30", "30 dias"), ("90", "90 dias"), ("120", "120 dias")]

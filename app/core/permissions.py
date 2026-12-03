@@ -46,7 +46,7 @@ PERMISSIONS: list[Permission] = [
     Permission(PURCHASES, "Registrar compras", "Fornecedores e pedidos de compra (para a sugestão de compra "
                "descontar o que já está a caminho)."),
     Permission(PRICING, "Usar a precificação", "Calculadora de preços e simulações."),
-    Permission(PRODUCTS, "Editar o cadastro dos produtos", "Fornecedor, estoque mínimo, local, compatibilidade e "
+    Permission(PRODUCTS, "Editar o cadastro dos produtos", "Fornecedor, estoque mínimo, compatibilidade e "
                "planilha (só no Gerente do Ano; o Olist não muda)."),
     Permission(AGENTS, "Configurar agentes", "Ligar/desligar agentes, modo manual/automático e regras; "
                "automações (quais avisos chegam por e-mail)."),

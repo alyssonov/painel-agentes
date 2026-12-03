@@ -100,7 +100,7 @@ def test_tela_com_dados(db, ml_env, logged_client):  # noqa: F811
     connect_ml(db)
     sync()
     page = logged_client.get("/publicidade?periodo=7").text
-    assert "Pastilhas" in page and "Gastando sem vender" in page and "5,0x" in page
+    assert "Pastilhas" in page and "Gastando sem venda" in page and "5,0x" in page
 
 
 def test_quem_nao_ve_financeiro_nao_abre(client, db, user):

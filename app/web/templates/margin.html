@@ -76,14 +76,24 @@
 </section>
 {% endif %}
 
-<section class="card">
-  <div class="card-head"><h2 class="card-title">Por produto</h2><span class="muted small">Prejuízo primeiro</span></div>
-  {% if r.products %}
+<section class="card print-area">
+  <div class="card-head"><h2 class="card-title">Por produto</h2><span class="muted small">{{ period_label }} · prejuízo primeiro</span></div>
+  <form class="hist-filters no-print" method="get" action="/margem">
+    <input type="hidden" name="periodo" value="{{ periodo }}">
+    <label class="field"><span>Margem</span><select name="filtro">{% for value, label in filters %}<option value="{{ value }}"{% if filtro == value %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+    <label class="field"><span>%</span><input name="pct" inputmode="decimal" placeholder="ex.: 10" value="{{ pct }}" size="6"></label>
+    {% set qs = 'periodo=' ~ periodo ~ ('&filtro=' ~ filtro ~ '&pct=' ~ pct if filtro else '') %}
+    <div class="actions"><button class="btn btn-primary" type="submit">Filtrar</button>
+      <a class="btn btn-secondary" href="/margem/produtos.csv?{{ qs }}">Baixar planilha (Excel)</a>
+      <button class="btn btn-secondary" type="button" data-imprimir>Imprimir / PDF</button></div>
+  </form>
+  {% if filtro and pct %}<p class="muted small">{{ products|length }} de {{ r.products|length }} produto(s) com margem {{ 'abaixo de' if filtro == 'abaixo' else 'a partir de' }} {{ pct }}%.</p>{% endif %}
+  {% if products %}
   <div class="table-wrap">
     <table class="table">
       <thead><tr><th>Produto</th><th class="num">Vendidos</th><th class="num">Faturamento</th><th class="num">Lucro</th><th class="num">Margem</th></tr></thead>
       <tbody>
-      {% for p in r.products %}
+      {% for p in products %}
         {% set tone = 'erro' if p.profit < 0 else ('atencao' if p.margin_pct is not none and p.margin_pct < min_margin else 'ok') %}
         <tr>
           <td><span class="t-strong">{{ p.name }}</span><br><span class="muted small">{{ p.sku }}</span>
@@ -97,6 +107,7 @@
       </tbody>
     </table>
   </div>
+  {% elif r.products %}<p class="muted">Nenhum produto com essa margem no período.</p>
   {% else %}<p class="muted">Nenhuma venda no período.</p>{% endif %}
 </section>
 

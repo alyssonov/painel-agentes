@@ -25,13 +25,16 @@ def overview(request: Request, db: Session = Depends(get_db), user: User = Depen
     points = daily_points(db, 30, float(get_setting(db, "tax_rate_pct") or 0), demo=not has_real_data(db))
     from app.core.db import utcnow
     from app.core.timeutil import local_today
-    from app.services.goal import get_goal, goal_view
+    from app.services.goal import break_even_view, get_goal, goal_view
 
     ov = dashboard.overview(db)
     month = month_summary(db)
     return render(request, "overview.html", {
         "ov": ov,
         "goal": goal_view(get_goal(db), month.current.revenue, local_today(), utcnow()),
+        # Ponto de equilíbrio mostra lucro/despesas: só para quem vê o financeiro.
+        "break_even": break_even_view(db, local_today()) if user.can("ver_financeiro") else None,
+        "show_break_even_hint": user.can("lancar_despesas"),
         "my_tasks": _my_tasks(db, user),
         "attention": alert_filter.apply(ov.alerts, alert_filter.hidden_for(db, user.id)),
         "month": month,

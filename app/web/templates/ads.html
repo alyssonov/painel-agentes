@@ -76,19 +76,29 @@
 </section>
 
 <section class="card" aria-labelledby="ads-grupos">
-  <div class="card-head"><h2 id="ads-grupos" class="card-title">Anúncios patrocinados</h2><span class="muted small">os que mais gastaram nos últimos 30 dias</span></div>
-  {% if s.wasting %}<p class="stat-foot warn">{{ s.wasting }} anúncio(s) gastaram {{ min_cost|brl }} ou mais sem nenhuma venda — vale revisar (preço, fotos, título) ou tirar da campanha no Mercado Livre.</p>{% endif %}
+  <div class="card-head"><h2 id="ads-grupos" class="card-title">O que fazer agora</h2><span class="muted small">anúncios patrocinados que mais gastaram nos últimos 30 dias</span></div>
   {% if s.groups %}
+  <nav class="segmented segmented-light seg-wrap" aria-label="Filtrar anúncios">
+    {% for key, label, n in advice_tabs %}{% if n or key in ('precisa', 'todos') %}
+    <a class="seg{% if acao == key %} is-active{% endif %}" href="?periodo={{ periodo }}&acao={{ key }}#ads-grupos"{% if acao == key %} aria-current="page"{% endif %}>{{ label }} ({{ n }})</a>
+    {% endif %}{% endfor %}
+  </nav>
+  {% if advice %}
   <div class="table-wrap"><table class="table">
-    <thead><tr><th>Anúncio</th><th class="num">Cliques</th><th class="num">Investimento</th><th class="num">Vendas pelos anúncios</th><th class="num">Retorno</th><th class="num">Vendas</th></tr></thead>
-    <tbody>{% for g in s.groups %}{% set r = group_roas(g) %}
-      <tr><td>{{ g.title }}<br><span class="muted small">{{ g.external_id or '' }}</span>
-          {% if g.cost_cents >= min_cost and g.sales == 0 %}<br><span class="badge badge-atencao">Gastando sem vender</span>{% endif %}</td>
-        <td class="num">{{ g.clicks }}</td><td class="num">{{ g.cost_cents|brl }}</td><td class="num">{{ g.revenue_cents|brl }}</td>
-        <td class="num">{% if r is not none %}{{ '%.1f'|format(r)|replace('.', ',') }}x{% else %}—{% endif %}</td><td class="num">{{ g.sales }}</td></tr>
+    <thead><tr><th>Anúncio</th><th>O que fazer</th><th class="num">Investimento</th><th class="num">Retorno</th><th class="num">Vendas</th><th class="num">Cliques</th><th class="num">Conversão</th><th class="num">Margem real</th></tr></thead>
+    <tbody>{% for a in advice %}{% set g = a.group %}{% set r = group_roas(g) %}
+      <tr><td>{{ g.title }}<br><span class="muted small">{{ g.external_id or '' }}{% if a.stock is not none %} · estoque {{ a.stock }}{% endif %}</span></td>
+        <td class="small">{% for label, tone in a.tags %}<span class="badge badge-{{ tone }}">{{ label }}</span> {% endfor %}
+          {% for tip in a.tips %}<br>{{ tip }}{% else %}<span class="muted">Tudo certo por enquanto.</span>{% endfor %}</td>
+        <td class="num">{{ g.cost_cents|brl }}</td>
+        <td class="num">{% if r is not none %}{{ '%.1f'|format(r)|replace('.', ',') }}x{% else %}—{% endif %}</td>
+        <td class="num">{{ g.sales }}</td><td class="num">{{ g.clicks }}</td>
+        <td class="num">{{ a.conversion|pct if a.conversion is not none else '—' }}</td>
+        <td class="num">{% if a.margin_pct is not none %}<span class="{{ 'text-danger' if a.margin_pct < 0 }}">{{ a.margin_pct|pct }}</span>{% else %}—{% endif %}</td></tr>
     {% endfor %}</tbody>
   </table></div>
+  {% else %}<p class="muted">Nenhum anúncio neste filtro.</p>{% endif %}
   {% else %}<p class="muted">Nenhum anúncio patrocinado encontrado.</p>{% endif %}
-  <p class="muted small">Vendas pelos anúncios: compras feitas até 14 dias depois de um clique (regra do Mercado Livre), diretas ou de outro produto da loja. O investimento entra sozinho no DRE do mês.</p>
+  <p class="muted small">Dicas automáticas, a partir do retorno do Mercado Ads, da conversão (vendas ÷ cliques) e da margem real do produto nos últimos 30 dias. O painel não muda campanhas: ajuste orçamento e anúncios no Mercado Livre. Vendas pelos anúncios: compras feitas até 14 dias depois de um clique (regra do Mercado Livre). O investimento entra sozinho no DRE do mês.</p>
 </section>
 {% endblock %}

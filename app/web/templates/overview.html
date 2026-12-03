@@ -140,6 +140,28 @@
   </form>
 </section>
 {% endif %}
+{% if break_even %}{% set be = break_even %}
+<section class="card goal-card {{ 'goal-ok' if be.done else 'goal-warn' }}" id="equilibrio" aria-labelledby="be-title">
+  <div class="goal-head">
+    <h2 id="be-title" class="card-title">Ponto de equilíbrio{% if be.target %}: {{ be.target|brl }}{% endif %}</h2>
+    {% if be.target %}<span class="goal-pct">{{ '%.0f'|format(be.pct) }}%</span>{% endif %}
+  </div>
+  {% if be.target %}
+  <progress class="goal-bar" max="100" value="{{ '%.1f'|format(be.pct) }}">{{ '%.0f'|format(be.pct) }}%</progress>
+  <p class="goal-text">
+    {% if be.done %}<strong class="text-ok">Despesas do mês pagas!</strong> Daqui para frente, o que sobrar de cada venda é lucro.
+    {% else %}Faltam <strong>{{ be.missing|brl }}</strong> em vendas para pagar as despesas do mês ({{ be.expenses|brl }}):
+      <strong>{{ be.per_day|brl }} por dia</strong> nos {{ be.days_left }} dia(s) que faltam (contando hoje).{% endif %}
+    <span class="muted small">Cada venda deixa {{ be.contribution_pct|pct }} depois de custo, taxas, frete, imposto e publicidade.</span>
+  </p>
+  {% else %}
+  <p class="goal-text"><strong class="text-danger">As vendas do mês ainda não pagam as despesas:</strong> depois de custo, taxas, frete, imposto e publicidade, não sobra nada de cada venda ({{ be.contribution_pct|pct if be.contribution_pct is not none else 'sem vendas ainda' }}). Despesas do mês: {{ be.expenses|brl }}.</p>
+  {% endif %}
+  <p class="small"><a class="link" href="/financeiro/dre">Ver o DRE do mês →</a></p>
+</section>
+{% elif can('ver_financeiro') and show_break_even_hint %}
+<p class="muted small">Lance as despesas fixas (aluguel, salários…) em <a class="link" href="/financeiro/despesas">Despesas</a> para ver aqui o ponto de equilíbrio do mês.</p>
+{% endif %}
 <section class="stats" aria-label="Resumo do mês">
   <article class="card stat">
     <div class="stat-top"><span class="stat-icon" aria-hidden="true"><svg class="icon"><use href="#i-coins"/></svg></span>{{ delta_pill(month.delta(m.revenue, p.revenue)) }}</div>

@@ -149,3 +149,103 @@ def shopee_ads_summary(db: Session, days: int = 30) -> ShopeeAdsSummary:
 
 def group_roas(group: AdGroup) -> float | None:
     return group.revenue_cents / group.cost_cents if group.cost_cents else None
+
+
+# --- "O que fazer agora" por anúncio patrocinado -----------------------------------
+# Regras simples, sem IA, a partir dos números do Mercado Ads e da margem real do produto.
+# O painel só SUGERE: mudar campanha, orçamento ou preço continua sendo feito pela pessoa.
+
+ADVICE = {
+    "sem_venda": ("Gastando sem venda", "erro"),
+    "revisar_preco": ("Revisar preço", "atencao"),
+    "melhorar_anuncio": ("Melhorar anúncio", "atencao"),
+    "sem_estoque": ("Sem estoque", "erro"),
+    "investir_mais": ("Pode investir mais", "ok"),
+}
+ACTION_KEYS = ("sem_venda", "revisar_preco", "melhorar_anuncio", "sem_estoque")
+MIN_CLICKS = 40          # cliques para julgar a conversão
+LOW_CONVERSION = 0.01    # menos de 1 venda a cada 100 cliques
+MIN_PRINTS = 1500        # vezes que apareceu, para julgar se chama atenção
+LOW_CTR = 0.003          # menos de 3 cliques a cada 1.000 vezes que apareceu
+GOOD_ROAS = 8.0
+GOOD_SALES = 3
+
+
+@dataclass
+class AdAdvice:
+    group: AdGroup
+    keys: list[str] = field(default_factory=list)
+    tips: list[str] = field(default_factory=list)
+    margin_pct: float | None = None  # margem real do produto no período (já com a publicidade)
+    stock: int | None = None
+
+    @property
+    def needs_action(self) -> bool:
+        return any(k in ACTION_KEYS for k in self.keys)
+
+    @property
+    def tags(self) -> list[tuple[str, str]]:
+        return [ADVICE[k] for k in self.keys]
+
+    @property
+    def conversion(self) -> float | None:
+        return self.group.sales / self.group.clicks * 100 if self.group.clicks else None
+
+
+def advise(group: AdGroup, margin_pct: float | None, stock: int | None) -> AdAdvice:
+    """Etiquetas e a dica do que fazer com um anúncio patrocinado."""
+    a = AdAdvice(group, margin_pct=margin_pct, stock=stock)
+    g = group
+    roas = group_roas(g)
+    if stock is not None and stock <= 0 and g.cost_cents:
+        a.keys.append("sem_estoque")
+        a.tips.append("Está sem estoque: tire da campanha até repor, para não gastar à toa.")
+    if g.cost_cents >= NO_SALES_MIN_COST_CENTS and g.sales == 0:
+        a.keys.append("sem_venda")
+        a.tips.append("Gastou sem nenhuma venda: revise preço, fotos e título, ou tire da campanha.")
+    if margin_pct is not None and margin_pct < 0 and g.cost_cents:
+        a.keys.append("revisar_preco")
+        a.tips.append("O produto está dando prejuízo com a publicidade: confira o preço em Precificação → "
+                      "Correção de preço antes de continuar anunciando.")
+    elif roas is not None and margin_pct is not None and g.sales and roas < 3 and margin_pct < 5:
+        a.keys.append("revisar_preco")
+        a.tips.append("Retorno baixo e margem apertada: o anúncio vende, mas quase não sobra lucro.")
+    if g.clicks >= MIN_CLICKS and g.sales / g.clicks < LOW_CONVERSION and "sem_venda" not in a.keys:
+        a.keys.append("melhorar_anuncio")
+        a.tips.append("Muita gente clica e pouca compra: compare o preço com os concorrentes e revise fotos, "
+                      "descrição e compatibilidade.")
+    elif g.prints >= MIN_PRINTS and g.clicks / g.prints < LOW_CTR:
+        a.keys.append("melhorar_anuncio")
+        a.tips.append("Aparece bastante, mas quase ninguém clica: melhore a foto principal e o título.")
+    if not a.needs_action and roas is not None and roas >= GOOD_ROAS and g.sales >= GOOD_SALES \
+            and (margin_pct is None or margin_pct >= 5):
+        a.keys.append("investir_mais")
+        a.tips.append("Bom retorno: vale aumentar o orçamento da campanha no Mercado Livre.")
+    return a
+
+
+def ads_advice(db: Session, groups: list[AdGroup], days: int = 30) -> list[AdAdvice]:
+    """Dica para cada anúncio patrocinado, usando a margem real do produto e o estoque do anúncio."""
+    from app.models import Listing
+    from app.services.margin_report import margin_report
+    from app.services.store_settings import get_setting
+    from app.core.db import utcnow
+
+    item_ids = [g.external_id for g in groups if g.external_id]
+    listings: dict[str, list[Listing]] = {}
+    if item_ids:
+        for listing in db.scalars(select(Listing).where(Listing.channel == Channel.ML,
+                                                        Listing.item_id.in_(item_ids))):
+            listings.setdefault(listing.item_id, []).append(listing)
+    end = utcnow()
+    report = margin_report(db, end - timedelta(days=days), end, float(get_setting(db, "tax_rate_pct") or 0))
+    margins = {p.key: p.margin_pct for p in report.products}
+    out = []
+    for g in groups:
+        rows = listings.get(g.external_id or "", [])
+        products = {str(r.product_id) for r in rows if r.product_id}
+        margin = margins.get(products.pop()) if len(products) == 1 else None
+        active = [r for r in rows if r.status == "active"]
+        stock = sum(r.available_quantity for r in active) if active else None
+        out.append(advise(g, margin, stock))
+    return out
