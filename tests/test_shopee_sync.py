@@ -32,7 +32,7 @@ def _detail(sn, status, **extra):
             "package_list": [{"package_number": f"PK{sn}"}], **extra}
 
 
-def _shopee_api(router, details, escrow=ESCROW, comments=None, ads=None, items=None):
+def _shopee_api(router, details, escrow=ESCROW, comments=None, ads=None, items=None, documents=None):
     def ok(body):
         return httpx.Response(200, json={"error": "", "message": "", **body})
     router.get(f"{HOST}/shop/get_shop_info").mock(return_value=ok(
@@ -53,6 +53,17 @@ def _shopee_api(router, details, escrow=ESCROW, comments=None, ads=None, items=N
         router.get(f"{HOST}/product/get_model_list").mock(return_value=ok({"response": {"model": []}}))
     router.get(f"{HOST}/product/get_comment").mock(return_value=ok({"response": {
         "item_comment_list": comments or [], "more": False, "next_cursor": ""}}))
+
+    def doc_result(request):  # documento de envio: READY se informado; senão "crie o documento primeiro"
+        import json as _json
+        rows = []
+        for o in _json.loads(request.content)["order_list"]:
+            st = (documents or {}).get(o["order_sn"])
+            rows.append({"order_sn": o["order_sn"], "status": st} if st else
+                        {"order_sn": o["order_sn"], "fail_error": "logistics.shipping_document_should_print_first",
+                         "fail_message": "The package can not print now, please create shipping document first."})
+        return ok({"response": {"result_list": rows}})
+    router.post(f"{HOST}/logistics/get_shipping_document_result").mock(side_effect=doc_result)
     return detail_route, escrow_route
 
 
@@ -85,7 +96,7 @@ def _factory(shop):
 
 def test_traducao_da_situacao_e_das_taxas():
     s = shipment_from(_detail("A", "PROCESSED"))
-    assert (s.status, s.substatus, s.shipment_id, s.dispatch_deadline) == ("ready_to_ship", "printed", "PKA", DEADLINE)
+    assert (s.status, s.substatus, s.shipment_id, s.dispatch_deadline) == ("ready_to_ship", "arranged", "PKA", DEADLINE)
     assert shipment_from(_detail("B", "COMPLETED", pickup_done_time=to_timestamp(DEADLINE))).shipped_at == DEADLINE
     assert shipment_from(_detail("C", "READY_TO_SHIP", fulfillment_flag="fulfilled_by_shopee")).logistic_type \
         == "fulfillment"
@@ -104,7 +115,8 @@ def test_sincronizacao_le_envios_e_taxas_e_liga_ao_pedido_do_olist(db, shopee_ac
     detail_route, escrow_route = _shopee_api(respx, details)
     run = run_shopee_sync(get_sessionmaker(), client_factory=_factory)
     assert run.status == SyncStatus.OK, run.error
-    assert run.counts == {"pedidos": 3, "envios": 3, "taxas": 1, "avaliacoes": 0, "publicidade": 0, "anuncios": 0}
+    assert run.counts == {"pedidos": 3, "envios": 3, "taxas": 1, "avaliacoes": 0, "publicidade": 0, "anuncios": 0,
+                          "documentos": 0}
     # só os campos necessários: nada de endereço/telefone do comprador
     fields = detail_route.calls[0].request.url.params["response_optional_fields"]
     assert "recipient_address" not in fields and "buyer_username" not in fields
@@ -139,10 +151,21 @@ def test_quadro_envios_de_hoje_mostra_a_shopee(db, shopee_account, monkeypatch):
                  items_total_cents=10000, ordered_at=datetime(2026, 11, 26, 12, 0),
                  kanban_status=KanbanStatus.TO_PICK))
     db.commit()
-    _shopee_api(respx, [_detail("SN1", "PROCESSED")])
-    run_shopee_sync(get_sessionmaker(), client_factory=_factory)
     monkeypatch.setattr(dashboard, "local_today", lambda: DEADLINE.date())
     monkeypatch.setattr(dashboard, "utcnow", lambda: datetime(2026, 11, 27, 12, 0))
+    from app.sync import shopee_sync as ss
+    monkeypatch.setattr(ss, "utcnow", lambda: datetime(2026, 11, 27, 12, 0))
+    # Envio organizado, documento ainda não gerado ("Em aberto" no Gerar documento) → Em aberto
+    _shopee_api(respx, [_detail("SN1", "PROCESSED")])
+    run_shopee_sync(get_sessionmaker(), client_factory=_factory)
+    columns = {c.status: c for c in dashboard._shipment_cards(db, Channel.SHOPEE)[0]}
+    assert [c.external_id for c in columns[KanbanStatus.TO_PICK].orders] == ["SN1"]
+    assert columns[KanbanStatus.TO_PICK].orders[0].label_ready  # a etiqueta já pode sair pelo painel
+    # Documento gerado ("Concluído") → Embalado; e continua assim ao reler o pedido
+    respx.reset()
+    _shopee_api(respx, [_detail("SN1", "PROCESSED")], documents={"SN1": "READY"})
+    run_shopee_sync(get_sessionmaker(), client_factory=_factory)
+    db.expire_all()
     columns = {c.status: c for c in dashboard._shipment_cards(db, Channel.SHOPEE)[0]}
     cards = columns[KanbanStatus.PACKED].orders
     assert [c.external_id for c in cards] == ["SN1"] and cards[0].channel == Channel.SHOPEE

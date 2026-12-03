@@ -21,7 +21,9 @@ STATUS_MAP: dict[str, tuple[str, str | None]] = {
     "UNPAID": ("pending", None),
     "READY_TO_SHIP": ("ready_to_ship", None),
     "RETRY_SHIP": ("ready_to_ship", None),
-    "PROCESSED": ("ready_to_ship", "printed"),
+    # PROCESSED = envio organizado. Se o documento de envio já foi gerado ("Concluído" em Envios em
+    # massa → Gerar documento) quem decide é o get_shipping_document_result: READY → "printed".
+    "PROCESSED": ("ready_to_ship", "arranged"),
     "SHIPPED": ("shipped", None),
     "TO_CONFIRM_RECEIVE": ("shipped", None),
     "COMPLETED": ("delivered", None),

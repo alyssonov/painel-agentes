@@ -17,6 +17,7 @@ from app.core.db import utcnow
 from app.integrations.errors import AuthExpired, IntegrationError, NotConnected, TemporaryError
 from app.integrations.shopee.auth import ShopeeTokenProvider, get_shopee_account
 from app.integrations.shopee.client import ShopeeClient, from_timestamp
+from app.integrations.shopee.labels import ShopeeLabels
 from app.integrations.shopee.mapping import DETAIL_FIELDS, NO_ESCROW, income_from, shipment_from
 from app.models import MarketplaceFee, Order, Shipment, SyncRun
 from app.models.enums import Channel, IntegrationStatus, Provider, SyncStatus
@@ -68,7 +69,8 @@ MAX_ESCROW_PER_RUN = 80         # taxas: uma consulta por pedido; o resto fica p
 
 
 def run_shopee_sync(session_factory: sessionmaker[Session],
-                    client_factory: Callable[[str], ShopeeClient] | None = None) -> SyncRun | None:
+                    client_factory: Callable[[str], ShopeeClient] | None = None,
+                    labels_factory: Callable[[str], "ShopeeLabels"] | None = None) -> SyncRun | None:
     """Lê da Shopee: dados da loja, pedidos alterados (situação e prazo de envio) e taxas.
 
     Os PEDIDOS em si continuam vindo do Olist (fonte da verdade); daqui saem o prazo de
@@ -101,6 +103,9 @@ def run_shopee_sync(session_factory: sessionmaker[Session],
             counts["pedidos"] = len(order_sns)
             details = client.get_order_details(order_sns, DETAIL_FIELDS) if order_sns else []
             counts["envios"] = _save_shipments(db, details, started)
+            db.commit()
+            labels = (labels_factory or (lambda shop: ShopeeLabels(ShopeeTokenProvider(session_factory), shop)))(shop_id)
+            counts["documentos"] = _sync_documents(db, labels)
             db.commit()
             counts["taxas"] = _sync_fees(db, client, details)
             counts["publicidade"] = sync_shopee_ads(db, client, account, started)
@@ -193,7 +198,9 @@ def _save_shipments(db: Session, orders: list[dict], started) -> int:
                            status=info.status, checked_at=started)
             db.add(row)
         row.shipment_id = info.shipment_id
-        row.status, row.substatus = info.status, info.substatus
+        # Documento já gerado ("printed") continua assim ao reler o pedido; quem muda é o _sync_documents.
+        keep = row.substatus == "printed" and info.substatus == "arranged" and info.status == row.status
+        row.status, row.substatus = info.status, (row.substatus if keep else info.substatus)
         row.logistic_type = info.logistic_type
         row.dispatch_deadline = info.dispatch_deadline or row.dispatch_deadline
         if row.shipped_at is None and info.status in ("shipped", "delivered"):
@@ -201,6 +208,43 @@ def _save_shipments(db: Session, orders: list[dict], started) -> int:
         row.checked_at = started
         saved += 1
     return saved
+
+
+DOCUMENTS_AHEAD = timedelta(days=3)  # confere o documento dos envios com prazo até 3 dias à frente
+MAX_DOCUMENTS = 300
+
+
+def _sync_documents(db: Session, labels: "ShopeeLabels") -> int:
+    """Documento de envio já gerado? ("Envios em massa → Gerar documento": Em aberto × Concluído)
+
+    Para os envios organizados (PROCESSED) ainda não despachados: READY → "printed" (vai para
+    Embalado no quadro); não gerado → "arranged" (fica Em aberto). Só consulta; uma falha aqui
+    não derruba o resto da leitura.
+    """
+    limit = utcnow() + DOCUMENTS_AHEAD
+    rows = list(db.scalars(select(Shipment).where(
+        Shipment.channel == Channel.SHOPEE, Shipment.status == "ready_to_ship",
+        Shipment.substatus.in_(["arranged", "printed"]),
+        (Shipment.dispatch_deadline.is_(None)) | (Shipment.dispatch_deadline <= limit))
+        .order_by(Shipment.dispatch_deadline).limit(MAX_DOCUMENTS)))
+    if not rows:
+        return 0
+    orders = [{"order_sn": r.order_ref, **({"package_number": r.shipment_id} if r.shipment_id != r.order_ref else {})}
+              for r in rows]
+    try:
+        status = labels.document_status(orders)
+    except AuthExpired:
+        raise
+    except (TemporaryError, IntegrationError) as exc:
+        logger.warning("Situação dos documentos de envio da Shopee indisponível agora: %s", exc)
+        return 0
+    for row in rows:
+        found = status.get(row.order_ref)
+        if found == "READY":
+            row.substatus = "printed"
+        elif found is not None:
+            row.substatus = "arranged"
+    return len(status)
 
 
 def _sync_fees(db: Session, client: ShopeeClient, orders: list[dict]) -> int:

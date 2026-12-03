@@ -7,6 +7,9 @@ Documentação oficial consultada em 30/11/2026 (texto colado pelo usuário):
 - POST /api/v2/logistics/get_shipping_document_parameter  (tipo de etiqueta sugerido)
 - POST /api/v2/logistics/create_shipping_document          (cria a tarefa da etiqueta)
 - POST /api/v2/logistics/get_shipping_document_result      (READY | PROCESSING | FAILED)
+  consultada de novo em 03/12/2026 (texto colado pelo usuário): pedido cujo documento ainda não
+  foi gerado volta com fail_error "logistics.shipping_document_should_print_first". O painel usa
+  isso também para saber se o documento já foi gerado ("Gerar documento": Em aberto × Concluído).
 - POST /api/v2/logistics/download_shipping_document        (devolve o arquivo)
   https://open.shopee.com/documents/v2/v2.logistics.<nome>?module=95&type=1
   até 50 pedidos por chamada; o download junta só pedidos da mesma transportadora.
@@ -92,6 +95,23 @@ class ShopeeLabels:
         """Código de rastreio (vazio enquanto o envio não foi organizado na Shopee)."""
         params = {"order_sn": order_sn, **({"package_number": package_number} if package_number else {})}
         return self._json(self._send("GET", TRACKING_PATH, params=params)).get("tracking_number") or None
+
+    def document_status(self, orders: list[dict]) -> dict[str, str]:
+        """Situação do documento de envio de cada pedido: READY (gerado), PROCESSING, FAILED ou
+        NOT_CREATED (ainda não gerado). ``orders``: [{"order_sn", "package_number"?}]. Só consulta."""
+        out: dict[str, str] = {}
+        for i in range(0, len(orders), 50):
+            body = {"order_list": [{k: v for k, v in o.items() if k in ("order_sn", "package_number") and v}
+                                   for o in orders[i:i + 50]]}
+            for row in self._json(self._send("POST", RESULT_PATH, body=body)).get("result_list") or []:
+                sn = str(row.get("order_sn") or "")
+                if not sn:
+                    continue
+                if row.get("status"):
+                    out[sn] = str(row["status"])
+                elif row.get("fail_error") == "logistics.shipping_document_should_print_first":
+                    out[sn] = "NOT_CREATED"
+        return out
 
     def labels_pdf(self, orders: list[dict]) -> tuple[list[bytes], dict[str, str]]:
         """Gera e baixa as etiquetas. ``orders``: [{"order_sn", "package_number"?}] (até 50).

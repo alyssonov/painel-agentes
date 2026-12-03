@@ -35,7 +35,7 @@ def can_print(row: Shipment) -> bool:
     if row.channel == Channel.ML:
         return row.substatus in ML_PRINTABLE_SUBSTATUS
     if row.channel == Channel.SHOPEE:
-        return row.substatus == "printed"  # PROCESSED: envio organizado, com rastreio
+        return row.substatus in ("arranged", "printed")  # PROCESSED: envio organizado, com rastreio
     return False
 
 
