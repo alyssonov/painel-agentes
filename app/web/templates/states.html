@@ -1,5 +1,6 @@
 {% extends "app_layout.html" %}
 {% block title %}Vendas por estado{% endblock %}
+{% block head_extra %}<script src="/static/js/mapa.js?v={{ asset_v }}" defer></script>{% endblock %}
 {% block page_title %}Vendas por estado{% endblock %}
 {% block page_subtitle %}<p class="muted">Para onde vão as suas vendas, pelo estado de entrega do pedido (lido do Olist). Ajuda a decidir frete, prazo e envio pelo Full.</p>{% endblock %}
 {% block content %}
@@ -19,39 +20,51 @@
 <p class="notice small"><span class="badge badge-info">Aviso</span> {{ v.unknown_orders }} de {{ v.total_orders }} pedido(s) ainda sem estado ({{ v.unknown_revenue|brl }}). O painel está lendo o estado dos pedidos antigos no Olist, aos poucos; os novos já chegam com o estado.</p>
 {% endif %}
 
-<div class="grid-2">
-<section class="card" aria-labelledby="uf-mapa">
-  <div class="card-head"><h2 id="uf-mapa" class="card-title">Mapa</h2><span class="muted small">cor mais forte = mais {{ 'pedidos' if criterio == 'pedidos' else 'faturamento' }}</span></div>
-  <svg class="uf-map" viewBox="0 0 368 470" role="img" aria-label="Mapa do Brasil em blocos, um quadrado por estado">
-    {% for s, col, row in v.tiles %}
-    <g class="uf-tile uf-l{{ s.level }}" transform="translate({{ 4 + col * 52 }} {{ 4 + row * 52 }})">
-      <title>{{ s.name }}: {{ s.revenue|brl }} · {{ s.orders }} pedido(s){% if s.share %} · {{ s.share|pct }}{% endif %}</title>
-      <rect width="48" height="48" rx="8"/>
-      <text x="24" y="22" class="uf-code">{{ s.uf }}</text>
-      <text x="24" y="38" class="uf-pct">{% if s.share >= 1 %}{{ '%.0f'|format(s.share) }}%{% elif s.share %}&lt;1%{% else %}–{% endif %}</text>
-    </g>
-    {% endfor %}
-  </svg>
-  <ul class="uf-legend" aria-hidden="true">
-    <li><span class="uf-swatch uf-l0"></span>sem vendas</li>
-    {% for i in range(1, 6) %}<li><span class="uf-swatch uf-l{{ i }}"></span></li>{% endfor %}<li>mais vendas</li>
-  </ul>
+<section class="card uf-panel" aria-labelledby="uf-mapa">
+  <div class="card-head"><h2 id="uf-mapa" class="card-title">Mapa</h2><span class="muted small">{{ v.total_orders }} pedido(s) · {{ v.total_revenue|brl }} · cor mais forte = mais {{ 'pedidos' if criterio == 'pedidos' else 'faturamento' }}</span></div>
+  <div class="uf-layout">
+    <div class="uf-map-wrap">
+      <svg class="uf-map" viewBox="{{ viewbox }}" role="img" aria-label="Mapa do Brasil com as vendas de cada estado">
+        {% for s, path, lx, ly, small in v.shapes %}
+        <g class="uf-state uf-l{{ s.level }}" data-uf="{{ s.uf }}" tabindex="0"
+           data-tip="{{ s.name }}: {{ s.revenue|brl }} · {{ s.orders }} pedido(s){% if s.share %} · {{ s.share|pct }}{% endif %}">
+          <title>{{ s.name }}: {{ s.revenue|brl }} · {{ s.orders }} pedido(s){% if s.share %} · {{ s.share|pct }}{% endif %}</title>
+          <path d="{{ path }}"/>
+          <text x="{{ lx }}" y="{{ ly }}" class="uf-code{% if small %} uf-code-sm{% endif %}">{{ s.uf }}</text>
+        </g>
+        {% endfor %}
+      </svg>
+      <ul class="uf-legend" aria-hidden="true">
+        <li><span class="uf-swatch uf-l0"></span>sem vendas</li>
+        {% for i in range(1, 6) %}<li><span class="uf-swatch uf-l{{ i }}"></span></li>{% endfor %}<li>mais vendas</li>
+      </ul>
+    </div>
+    <div class="uf-rank">
+      <h3 class="card-subtitle">Ranking dos estados</h3>
+      {% set shown = v.rows|selectattr('orders')|list %}
+      {% if shown %}
+      {% set top = shown[0].revenue if criterio != 'pedidos' else shown[0].orders %}
+      <ol class="uf-rank-list">
+        {% for s in shown %}
+        {% if loop.index == 7 %}</ol><details class="uf-more"><summary>Ver os outros {{ shown|length - 6 }} estado(s)</summary><ol class="uf-rank-list" start="7">{% endif %}
+        <li class="uf-rank-item" data-uf="{{ s.uf }}">
+          <span class="uf-rank-n">{{ loop.index }}</span>
+          <div class="uf-rank-body">
+            <div class="uf-rank-line"><span class="t-strong">{{ s.name }}</span><span class="t-strong">{{ s.revenue|brl if criterio != 'pedidos' else s.orders ~ ' pedido(s)' }}</span></div>
+            <progress class="goal-bar" max="{{ top or 1 }}" value="{{ s.revenue if criterio != 'pedidos' else s.orders }}"></progress>
+            <div class="uf-rank-line muted small"><span>{{ s.orders ~ ' pedido(s)' if criterio != 'pedidos' else s.revenue|brl }} · ticket {{ s.ticket|brl }}</span><span>{{ s.share|pct }}</span></div>
+          </div>
+        </li>
+        {% endfor %}
+      </ol>{% if shown|length > 6 %}</details>{% endif %}
+      {% else %}<p class="muted">Nenhuma venda com estado no período.</p>{% endif %}
+    </div>
+  </div>
+  <p class="muted small uf-credit">{{ credit }}</p>
 </section>
 
-<section class="card" aria-labelledby="uf-ranking">
-  <div class="card-head"><h2 id="uf-ranking" class="card-title">Ranking dos estados</h2><span class="muted small">{{ v.total_orders }} pedido(s) · {{ v.total_revenue|brl }}</span></div>
-  {% set shown = v.rows|selectattr('orders')|list %}
-  {% if shown %}
-  <div class="table-wrap"><table class="table">
-    <thead><tr><th>#</th><th>Estado</th><th class="num">Faturamento</th><th class="num">Pedidos</th><th class="num">Ticket médio</th><th class="num">% do total</th></tr></thead>
-    <tbody>{% for s in shown %}
-      <tr><td class="muted">{{ loop.index }}</td><td><span class="t-strong">{{ s.name }}</span> <span class="muted small">{{ s.uf }}</span></td>
-        <td class="num">{{ s.revenue|brl }}</td><td class="num">{{ s.orders }}</td><td class="num">{{ s.ticket|brl }}</td>
-        <td class="num">{{ s.share|pct }}</td></tr>
-    {% endfor %}</tbody>
-  </table></div>
-  {% else %}<p class="muted">Nenhuma venda com estado no período.</p>{% endif %}
-  <h3 class="card-subtitle">Por região</h3>
+<section class="card" aria-labelledby="uf-regioes">
+  <div class="card-head"><h2 id="uf-regioes" class="card-title">Por região</h2></div>
   <ul class="reason-list">
     {% for name, rev, n, pct in v.regions %}
     <li><span class="reason-link"><span class="reason-name">{{ name }}</span><span class="reason-n">{{ rev|brl }} · {{ n }} pedido(s) <span class="muted small">({{ pct|pct }})</span></span></span>
@@ -59,5 +72,4 @@
     {% endfor %}
   </ul>
 </section>
-</div>
 {% endblock %}

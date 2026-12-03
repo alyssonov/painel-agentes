@@ -30,10 +30,11 @@
   --accent-hover: #2563EB;
   --accent-soft: rgba(59, 130, 246, .14);
   /* Escala do mapa "Vendas por estado" (do mais fraco ao mais forte; o último é --accent). */
-  --heat-1: rgba(59, 130, 246, .18);
-  --heat-2: rgba(59, 130, 246, .34);
-  --heat-3: rgba(59, 130, 246, .52);
-  --heat-4: rgba(59, 130, 246, .72);
+  --heat-0: #2A3241;        /* estado sem vendas: cinza neutro */
+  --heat-1: #1C3A68;
+  --heat-2: #1F4F92;
+  --heat-3: #2563BA;
+  --heat-4: #2F73DC;
   --accent-ink: #93C5FD;    /* texto azul sobre fundo escuro */
   --nav-group: #6B8EC2;     /* títulos dos grupos do menu (azul apagado; 5,5:1 sobre o menu) */
   --link: #7DB3FF;
@@ -994,18 +995,33 @@ form > .card { margin-bottom: 16px; }
 .reason-list .goal-bar { margin: 6px 0 0; height: 8px; }
 
 /* Vendas por estado: mapa em blocos ------------------------------------------------- */
-.uf-map { width: 100%; max-width: 420px; height: auto; display: block; margin: 0 auto; }
-.uf-tile rect { fill: var(--card-2); stroke: var(--line); stroke-width: 1; }
-.uf-tile text { text-anchor: middle; fill: var(--ink); font-family: inherit; }
-.uf-code { font-size: 13px; font-weight: 700; }
-.uf-pct { font-size: 10px; fill: var(--muted) !important; }
-.uf-l1 rect, .uf-swatch.uf-l1 { fill: var(--heat-1); background: var(--heat-1); }
-.uf-l2 rect, .uf-swatch.uf-l2 { fill: var(--heat-2); background: var(--heat-2); }
-.uf-l3 rect, .uf-swatch.uf-l3 { fill: var(--heat-3); background: var(--heat-3); }
-.uf-l4 rect, .uf-swatch.uf-l4 { fill: var(--heat-4); background: var(--heat-4); }
-.uf-l5 rect, .uf-swatch.uf-l5 { fill: var(--accent); background: var(--accent); }
-.uf-l4 .uf-pct, .uf-l5 .uf-pct { fill: var(--ink) !important; }
-.uf-swatch.uf-l0 { background: var(--card-2); border: 1px solid var(--line); }
+.uf-layout { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 24px; align-items: start; }
+@media (max-width: 900px) { .uf-layout { grid-template-columns: 1fr; } }
+.uf-map-wrap { position: relative; }
+.uf-map { width: 100%; max-width: 560px; height: auto; display: block; margin: 0 auto; }
+.uf-state path { fill: var(--heat-0); stroke: var(--bg); stroke-width: 1.2; stroke-linejoin: round; transition: opacity .15s; }
+.uf-state { cursor: default; outline: none; }
+.uf-state.is-hover path, .uf-state:focus-visible path { stroke: var(--ink); stroke-width: 2; }
+.uf-state text { text-anchor: middle; dominant-baseline: middle; fill: var(--muted); font-family: inherit; pointer-events: none; }
+.uf-code { font-size: 12px; font-weight: 700; }
+.uf-code-sm { font-size: 8px; }
+.uf-l1 path, .uf-swatch.uf-l1 { fill: var(--heat-1); background: var(--heat-1); }
+.uf-l2 path, .uf-swatch.uf-l2 { fill: var(--heat-2); background: var(--heat-2); }
+.uf-l3 path, .uf-swatch.uf-l3 { fill: var(--heat-3); background: var(--heat-3); }
+.uf-l4 path, .uf-swatch.uf-l4 { fill: var(--heat-4); background: var(--heat-4); }
+.uf-l5 path, .uf-swatch.uf-l5 { fill: var(--accent); background: var(--accent); }
+.uf-l2 text, .uf-l3 text, .uf-l4 text, .uf-l5 text { fill: var(--ink); }
+.uf-rank-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.uf-rank-item { display: flex; gap: 12px; align-items: flex-start; padding: 6px 10px; border-radius: 8px; }
+.uf-rank-item.is-hover { background: var(--card-2); }
+.uf-rank-n { color: var(--muted); min-width: 1.5em; text-align: right; font-weight: 600; padding-top: 1px; }
+.uf-rank-body { flex: 1; min-width: 0; display: grid; gap: 4px; }
+.uf-rank-body .goal-bar { height: 6px; margin: 2px 0; }
+.uf-rank-line { display: flex; justify-content: space-between; gap: 12px; }
+.uf-more { margin-top: 6px; }
+.uf-more summary { cursor: pointer; color: var(--accent); padding: 6px 10px; }
+.uf-credit { margin-top: 12px; }
+.uf-swatch.uf-l0 { background: var(--heat-0); }
 .uf-legend { list-style: none; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; justify-content: center;
   margin: 10px 0 0; padding: 0; font-size: 12px; color: var(--muted); }
 .uf-legend li { display: inline-flex; align-items: center; gap: 6px; }

@@ -233,7 +233,8 @@ STATE_CHANNELS = [("", "Todos"), ("ml", "Mercado Livre"), ("shopee", "Shopee")]
 @router.get("/margem/estados")
 def states_page(request: Request, periodo: str = "mes", criterio: str = "faturamento", canal: str = "",
                 db: Session = Depends(get_db), user: User = Depends(current_user)):
-    """Vendas por estado: mapa em blocos + ranking (estado de entrega lido do Olist)."""
+    """Vendas por estado: mapa do Brasil + ranking (estado de entrega lido do Olist)."""
+    from app.services.brazil_map import CREDIT, VIEWBOX
     from app.services.states import states_view
 
     periodo = periodo if periodo in dict(MARGIN_PERIODS) else "mes"
@@ -243,7 +244,7 @@ def states_page(request: Request, periodo: str = "mes", criterio: str = "faturam
     view = states_view(db, start, end, by=criterio, channel=canal, demo=not has_real_data(db))
     return render(request, "states.html", {
         "v": view, "periodo": periodo, "periods": MARGIN_PERIODS, "criterio": criterio, "criteria": STATE_CRITERIA,
-        "canal": canal, "channels": STATE_CHANNELS,
+        "canal": canal, "channels": STATE_CHANNELS, "viewbox": VIEWBOX, "credit": CREDIT,
     }, db=db)
 
 
