@@ -220,6 +220,26 @@ input[type=checkbox], input[type=radio] { accent-color: var(--accent); width: 16
 .flash-erro { border-left-color: var(--danger-bar); color: var(--danger); background: var(--danger-soft); }
 .notice { background: var(--warn-soft); border-left: 4px solid var(--warn-bar); border-radius: var(--radius-md); padding: 14px 16px; }
 .notice.small { font-size: 13px; padding: 8px 12px; }
+/* "Como é calculado?": a explicação longa só aparece quando a pessoa clica. */
+.howto { margin-top: 4px; font-size: 13px; }
+.howto > summary { display: inline-block; cursor: pointer; color: var(--link); list-style: none; }
+.howto > summary::-webkit-details-marker { display: none; }
+.howto > summary::before { content: "ⓘ "; }
+.howto[open] > summary { margin-bottom: 6px; }
+.howto-body { max-width: 820px; padding: 10px 14px; border: 1px solid var(--line); border-radius: var(--radius-sm);
+  background: var(--card-2); color: var(--ink-2); display: grid; gap: 6px; }
+.card > .howto { margin: -4px 0 10px; }
+/* Estado vazio amigável: uma frase no lugar da tabela vazia. */
+.empty-friendly { text-align: center; padding: 36px 16px; display: grid; gap: 6px; justify-items: center; }
+.empty-friendly .empty-icon { font-size: 22px; width: 48px; height: 48px; line-height: 48px; border-radius: 50%;
+  background: var(--ok-soft); color: var(--ok); font-weight: 700; }
+.empty-friendly .empty-title { font-size: 16.5px; font-weight: 700; color: var(--ink); }
+.empty-friendly .btn { margin-top: 8px; }
+/* Aviso com link (ex.: sugestões de preço agora em Precificação). */
+.notice-link { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 18px;
+  text-decoration: none; color: var(--ink-2); }
+.notice-link:hover { border-color: var(--accent); }
+.notice-line { padding: 12px 18px; color: var(--ink-2); }
 .notice-list ul { margin: 10px 0 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px; font-size: 14px; }
 .steps { margin: 8px 0 0; padding-left: 20px; display: flex; flex-direction: column; gap: 4px; }
 .empty-state { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; padding: 36px; max-width: 640px; }
@@ -329,6 +349,8 @@ a.seg { text-decoration: none; display: inline-block; }
 
 /* --- Agentes ------------------------------------------------------------------------ */
 .agents { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.agents-sum { display: flex; flex-wrap: wrap; gap: 6px 18px; align-items: baseline; padding: 2px 0 10px; color: var(--ink-2); }
+.agents-sum strong { font-size: 18px; color: var(--ink); }
 .agent { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 10px 2px;
   border-bottom: 1px solid var(--line); }
 .agent:last-child { border-bottom: 0; }
@@ -826,9 +848,6 @@ form > .card { margin-bottom: 16px; }
 .bulk-moto { border: 1px dashed var(--line); border-radius: var(--radius-sm); padding: 10px 12px; }
 
 /* Meta do mês (Visão geral). */
-.goal-card { margin-bottom: 14px; border-top: 3px solid var(--line); }
-.goal-card.goal-ok { border-top-color: var(--ok-bar); }
-.goal-card.goal-warn { border-top-color: var(--warn-bar); }
 .goal-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
 .goal-pct { font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--ink); }
 .goal-bar { width: 100%; height: 10px; margin: 10px 0 8px; appearance: none; border: 0; border-radius: 999px;
@@ -836,11 +855,24 @@ form > .card { margin-bottom: 16px; }
 .goal-bar::-webkit-progress-bar { background: var(--card-2); border-radius: 999px; }
 .goal-bar::-webkit-progress-value { background: var(--accent); border-radius: 999px; }
 .goal-bar::-moz-progress-bar { background: var(--accent); border-radius: 999px; }
-.goal-text { font-size: 14px; color: var(--ink-2); }
 .goal-edit { margin-top: 8px; }
 .goal-edit form { margin-top: 8px; }
 .goal-empty form { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
-.goal-empty-text { flex: 1 1 320px; font-size: 14px; color: var(--ink-2); }
+/* Meta + ponto de equilíbrio no mesmo cartão (lado a lado; um embaixo do outro no celular). */
+.goals-card { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); padding: 0; margin-bottom: 14px; overflow: hidden; }
+.goal-pane { padding: 16px 20px; border-top: 3px solid var(--line); min-width: 0; }
+.goal-pane + .goal-pane { border-left: 1px solid var(--line); }
+.goal-pane.goal-ok { border-top-color: var(--ok-bar); }
+.goal-pane.goal-warn { border-top-color: var(--warn-bar); }
+.goal-pane .goal-pct { font-size: 20px; }
+.goal-line { font-size: 14px; color: var(--ink-2); }
+.goal-more { margin-top: 4px; font-size: 12.5px; color: var(--muted); }
+.goal-pane .inline-form { margin-top: 8px; }
+.pill { display: inline-block; padding: 1px 9px; border-radius: 999px; font-size: 12px; font-weight: 700; }
+.pill-ok { background: var(--ok-soft); color: var(--ok); }
+.pill-warn { background: var(--warn-soft); color: var(--warn); }
+.pill-danger { background: var(--danger-soft); color: var(--danger); }
+@media (max-width: 700px) { .goal-pane + .goal-pane { border-left: 0; } }
 
 
 /* Modo TV do galpão (/tv): letras grandes, leitura de longe. */
@@ -940,7 +972,13 @@ form > .card { margin-bottom: 16px; }
 .weekly-list { margin: 4px 0 8px 18px; padding: 0; font-size: 14px; color: var(--ink-2); }
 
 /* Precificação: abas e Correção de preço. */
-.pricing-tabs { margin-bottom: 14px; display: inline-flex; flex-wrap: wrap; }
+.pricing-nav { margin-bottom: 16px; }
+.pricing-tabs { display: inline-flex; flex-wrap: wrap; }
+.subtabs { display: flex; flex-wrap: wrap; gap: 2px; margin-top: 10px; border-bottom: 1px solid var(--line); }
+.subtab { padding: 8px 14px; margin-bottom: -1px; color: var(--muted); text-decoration: none; font-size: 13.5px;
+  border-bottom: 2px solid transparent; }
+.subtab:hover { color: var(--ink); }
+.subtab.is-active { color: var(--ink); font-weight: 600; border-bottom-color: var(--accent); }
 .pf-head form { margin-bottom: 10px; }
 .pf-sum { display: flex; flex-wrap: wrap; gap: 8px 22px; font-size: 14px; color: var(--ink-2); }
 .pf-list { display: grid; gap: 10px; }

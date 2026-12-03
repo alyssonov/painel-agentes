@@ -1,7 +1,7 @@
 {% extends "app_layout.html" %}
 {% block title %}Margem real{% endblock %}
-{% block page_title %}Margem real{% endblock %}
-{% block page_subtitle %}<p class="muted">Mercado Livre: valor que você recebe pela venda (o mesmo do "detalhe da venda": já sem taxa, frete e tarifas) (Shopee: a "renda do pedido") − custo do produto (Onix; sem ele, Olist) − impostos ({{ ('%g'|format(tax_rate))|replace('.', ',') }}%) − embalagem e outros − publicidade.</p>{% endblock %}
+{% block page_title %}Lucro real{% endblock %}
+{% block page_subtitle %}<p class="muted">Quanto sobrou de verdade em cada venda, depois de taxas, frete, custo, imposto e publicidade.</p><details class="howto"><summary>Como é calculado?</summary><div class="howto-body"><p>Mercado Livre: valor que você recebe pela venda (o mesmo do "detalhe da venda": já sem taxa, frete e tarifas). Shopee: a "renda do pedido".</p><p>Desse valor sai o custo do produto (Onix; sem ele, Olist), os impostos ({{ ('%g'|format(tax_rate))|replace('.', ',') }}%), embalagem e outros custos e a publicidade.</p></div></details>{% endblock %}
 {% block content %}
 <div class="toolbar">
   <div class="segmented segmented-light" role="group" aria-label="Período">

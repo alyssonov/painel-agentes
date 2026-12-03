@@ -1,6 +1,6 @@
 {% extends "app_layout.html" %}
 {% block title %}Tarefas{% endblock %}
-{% block page_title %}Tarefas de hoje{% endblock %}
+{% block page_title %}Tarefas{% endblock %}
 {% block page_subtitle %}<p class="muted">{{ today.strftime('%d/%m/%Y') }} · {{ done_count }} de {{ items|length }} feita(s){% if not todas %} — as suas e as que qualquer pessoa pode fazer{% endif %}.</p>{% endblock %}
 {% block content %}
 {% if manage %}

@@ -1,17 +1,34 @@
-<ul id="agents-now" class="agents" hx-get="/parciais/agentes" hx-trigger="every 60s" hx-swap="outerHTML">
-  {% for a in ov.agents %}
-  <li class="agent">
-    <span class="dot dot-agent-{{ a.status }}" aria-hidden="true"></span>
-    <div class="agent-body">
-      <p class="agent-name">{{ a.name }}</p>
-      <p class="agent-metric">{{ a.metric }}</p>
-    </div>
-    <div class="agent-side">
-      <span class="badge badge-{{ a.status }}">
-        {{ {'ok': 'Ativo', 'erro': 'Com erro', 'pausado': 'Pausado', 'rodando': 'Rodando', 'sem_execucao': 'Aguardando'}.get(a.status, a.status) }}
-      </span>
-      {% if a.last_run_label %}<span class="muted small">às {{ a.last_run_label }}</span>{% endif %}
-    </div>
-  </li>
-  {% endfor %}
-</ul>
+{# "Agentes agora" na Visão geral: resumo + só os agentes que pedem algo (layout de 03/12/2026).
+   A lista completa fica em /agentes. Atualiza sozinha a cada minuto. #}
+{% set active = ov.agents|selectattr('enabled')|list %}
+{% set errors = ov.agents|selectattr('status', 'equalto', 'erro')|list %}
+{% set waiting = ov.agents|selectattr('needs_you')|list %}
+<div id="agents-now" hx-get="/parciais/agentes" hx-trigger="every 60s" hx-swap="outerHTML">
+  <p class="agents-sum">
+    <span><strong>{{ active|length }}</strong> de {{ ov.agents|length }} agentes ativos</span>
+    {% if errors %}<span class="text-danger">● {{ errors|length }} com erro</span>
+    {% elif active %}<span class="text-ok">● todos funcionando</span>{% endif %}
+    {% set n_pending = waiting|sum(attribute='pending') %}
+    {% if n_pending %}<span class="text-warn"><strong>{{ n_pending }}</strong> {{ 'ação esperando' if n_pending == 1 else 'ações esperando' }} você</span>{% endif %}
+  </p>
+  {% if waiting %}
+  <ul class="agents">
+    {% for a in waiting %}
+    <li class="agent">
+      <span class="dot dot-agent-{{ a.status }}" aria-hidden="true"></span>
+      <div class="agent-body">
+        <p class="agent-name">{{ a.name }}</p>
+        <p class="agent-metric">{{ a.metric }}</p>
+      </div>
+      <div class="agent-side">
+        {% if a.status == 'erro' %}<span class="badge badge-erro">Com erro</span>
+        {% else %}<span class="badge badge-atencao">{{ a.pending }} esperando</span>{% endif %}
+        {% if a.last_run_label %}<span class="muted small">às {{ a.last_run_label }}</span>{% endif %}
+      </div>
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p class="muted small">Nenhum agente esperando você agora.</p>
+  {% endif %}
+</div>

@@ -1,7 +1,7 @@
 {% extends "app_layout.html" %}
 {% block title %}Catálogo do ML{% endblock %}
 {% block page_title %}Precificação{% endblock %}
-{% block page_subtitle %}<p class="muted">Catálogo do Mercado Livre: nos anúncios de catálogo, só um vendedor aparece no botão "Comprar". Aqui está quem ganha cada disputa, o preço para ganhar e a sua margem nesse preço. Lido a cada 3 horas; o preço só muda com a sua aprovação.</p>{% endblock %}
+{% block page_subtitle %}<p class="muted">Quem ganha o botão "Comprar" nos seus anúncios de catálogo e o preço para ganhar.</p><details class="howto"><summary>Como funciona?</summary><div class="howto-body"><p>Nos anúncios de catálogo, só um vendedor aparece no botão "Comprar". Aqui está quem ganha cada disputa, o preço para ganhar e a sua margem nesse preço.</p><p>Lido a cada 3 horas; o preço só muda com a sua aprovação.</p></div></details>{% endblock %}
 {% block content %}
 {% set pricing_tab = 'catalogo' %}{% include "partials/pricing_tabs.html" %}
 

@@ -1,6 +1,6 @@
 {% extends "app_layout.html" %}
-{% block title %}Estoque e preços{% endblock %}
-{% block page_title %}Estoque e preços{% endblock %}
+{% block title %}Estoque{% endblock %}
+{% block page_title %}Estoque{% endblock %}
 {% block page_subtitle %}<p class="muted">Estoque do Olist (somente leitura) e ritmo de vendas dos últimos {{ window }} dias. </p>{% endblock %}
 {% block content %}
 <div class="toolbar"><span></span><div class="toolbar-actions"><a class="btn btn-secondary" href="/estoque-precos/full">Estoque no Full (Mercado Livre) →</a></div></div>
@@ -23,63 +23,12 @@
   </article>
 </section>
 
-<section class="card" id="precos" aria-labelledby="precos-title">
-  <div class="card-head">
-    <h2 id="precos-title" class="card-title">Sugestões de preço <span class="count">{{ price_queue|length }}</span></h2>
-    {% if can('aprovar_precos_anuncios') %}<a class="link" href="/precificacao/massa">Aprovar em lote ou mudar vários preços →</a>{% endif %}
-  </div>
-  <p class="muted small">Comparação com as referências de preço oficiais do Mercado Livre e o custo do produto (Onix; sem ele, Olist). O agente nunca sugere um preço com lucro real abaixo da margem mínima (Agentes → Monitor de preços). Nada muda sem a sua aprovação.</p>
-  {% if price_queue %}
-  <div class="qlist">
-  {% for item in price_queue %}{% set a = item.a %}{% set ref = item.ref %}
-    <article class="qcard{% if a.status == 'falhou' %} qcard-human{% endif %}">
-      <div class="qcard-top">
-        <span class="chip chip-ml">Mercado Livre</span>
-        <span class="muted small">{{ ref.item_id }}{% if ref.compared %} · comparou {{ ref.compared }} anúncio(s){% endif %}</span>
-        {% if a.status == 'falhou' %}<span class="badge badge-erro">Não foi alterado</span>
-        {% else %}<span class="badge badge-info">{{ verdict_labels.get(a.topic, a.topic) }}</span>{% endif %}
-      </div>
-      <p class="qcard-product">{{ ref.title or ref.item_id }}</p>
-      <p class="qcard-question">{{ item.old|brl }} → {{ item.new|brl }}</p>
-      <p class="muted small">{{ a.reason }}</p>
-      {% if a.status == 'falhou' and a.result %}<p class="form-error">{{ a.result }}</p>{% endif %}
-      <form method="post" action="/estoque-precos/preco/{{ a.id }}/aprovar" class="sale-search">
-        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-        <label class="sr-only" for="preco-{{ a.id }}">Novo preço</label>
-        <input id="preco-{{ a.id }}" name="preco" class="field" inputmode="decimal" value="{{ '%.2f'|format(item.new / 100)|replace('.', ',') }}">
-        <button class="btn btn-primary" type="submit">Aprovar</button>
-      </form>
-      <form method="post" action="/estoque-precos/preco/{{ a.id }}/descartar" class="qcard-ignore">
-        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-        <button class="btn btn-ghost small" type="submit">Descartar (manter o preço)</button>
-      </form>
-    </article>
-  {% endfor %}
-  </div>
-  {% else %}
-  <p class="muted">Nenhuma sugestão de preço esperando você.</p>
-  {% endif %}
-
-  {% if price_watch %}
-  <details class="price-watch">
-    <summary class="t-strong">Anúncios em que baixar o preço não compensa ({{ price_watch|length }})</summary>
-    <div class="table-wrap">
-      <table class="table">
-        <thead><tr><th>Anúncio</th><th class="num">Seu preço</th><th class="num">Concorrência</th><th class="num">Lucro no preço da concorrência</th><th>Situação</th></tr></thead>
-        <tbody>
-        {% for r in price_watch %}
-          <tr><td><span class="t-strong">{{ r.title or r.item_id }}</span><br><span class="muted small">{{ r.item_id }}</span></td>
-            <td class="num">{{ r.current_cents|brl }}</td><td class="num">{{ r.suggested_cents|brl }}</td>
-            <td class="num {{ 'text-danger' if (r.profit_at_suggested_cents or 0) < 0 }}">{{ r.profit_at_suggested_cents|brl if r.profit_at_suggested_cents is not none else '—' }}</td>
-            <td><span class="badge badge-{{ 'erro' if r.verdict == 'abaixo_do_custo' else 'atencao' if r.verdict == 'nao_compensa' else 'info' }}">{{ verdict_labels.get(r.verdict, r.verdict) }}</span></td></tr>
-        {% endfor %}
-        </tbody>
-      </table>
-    </div>
-    <p class="muted small">Quando a concorrência vende abaixo do que dá lucro para você, vale rever o custo com o fornecedor, montar kit ou destacar o anúncio por outros motivos (fotos, frete, avaliações).</p>
-  </details>
-  {% endif %}
-</section>
+{% if price_queue %}
+<a class="card notice-link" href="/precificacao/sugestoes">
+  <span><span class="pill pill-warn">{{ price_queue|length }}</span> {{ 'sugestão de preço esperando' if price_queue|length == 1 else 'sugestões de preço esperando' }} você — agora ficam em <strong>Precificação</strong></span>
+  <span class="link">Abrir →</span>
+</a>
+{% endif %}
 
 <section class="card" aria-labelledby="compra-title">
   <div class="card-head">
@@ -88,9 +37,10 @@
       {% if can('registrar_compras') %}<a class="btn btn-secondary" href="/compras/novo?sugestao=1">Registrar pedido de compra</a>{% endif %}{% endif %}
       <a class="link" href="/compras">Compras a caminho →</a></div>
   </div>
-  <p class="muted small">O fornecedor leva {{ lead }} dias para entregar; a sugestão compra o suficiente para {{ coverage }} dias de vendas depois que chegar.
-    Ajuste em Agentes → Vigia de estoque. O prazo e o estoque mínimo marcados no produto (ou o prazo do fornecedor) valem mais.
-    Pedidos de compra registrados em <a class="link" href="/compras">Compras</a> ("a caminho") são descontados.</p>
+  <p class="muted small">Quanto comprar para {{ coverage }} dias de vendas, contando os {{ lead }} dias que o fornecedor leva para entregar.</p>
+  <details class="howto"><summary>Como é calculado?</summary><div class="howto-body">
+    <p>O fornecedor leva {{ lead }} dias para entregar; a sugestão compra o suficiente para {{ coverage }} dias de vendas depois que chegar. Ajuste em Agentes → Vigia de estoque.</p>
+    <p>O prazo e o estoque mínimo marcados no produto (ou o prazo do fornecedor) valem mais. Pedidos de compra registrados em <a class="link" href="/compras">Compras</a> ("a caminho") são descontados.</p></div></details>
   {% if purchase %}
   <div class="table-wrap">
     <table class="table">
@@ -120,12 +70,15 @@
   {% endif %}
 </section>
 
+{% if stopped %}
 <section class="card" id="pararam" aria-labelledby="pararam-title">
   <div class="card-head">
     <h2 id="pararam-title" class="card-title">Pararam de vender <span class="count">{{ stopped|length }}</span></h2>
   </div>
-  <p class="muted small">Vendiam toda semana (em pelo menos {{ min_weeks }} das últimas {{ base_weeks }}) e não venderam nada nos últimos {{ quiet_days }} dias, mesmo com estoque. Costuma ser anúncio pausado, perda do catálogo ou da Full, ou concorrente mais barato.</p>
-  {% if stopped %}
+  <p class="muted small">Vendiam toda semana e não venderam nada nos últimos {{ quiet_days }} dias, mesmo com estoque.</p>
+  <details class="howto"><summary>Como é calculado?</summary><div class="howto-body">
+    <p>Vendiam toda semana (em pelo menos {{ min_weeks }} das últimas {{ base_weeks }}) e não venderam nada nos últimos {{ quiet_days }} dias, mesmo com estoque.</p>
+    <p>Costuma ser anúncio pausado, perda do catálogo ou da Full, ou concorrente mais barato.</p></div></details>
   <div class="table-wrap">
     <table class="table">
       <thead><tr><th>Produto</th><th class="num">Vendia por semana</th><th>Última venda</th><th class="num">Disponível</th><th>Anúncios</th><th>Pista</th></tr></thead>
@@ -143,18 +96,20 @@
       </tbody>
     </table>
   </div>
-  {% else %}
-  <p class="muted">Nenhum produto que vendia toda semana parou de vender. ✓</p>
-  {% endif %}
 </section>
+{% else %}
+<p class="card notice-line" id="pararam"><span class="text-ok" aria-hidden="true">✓</span> <strong>Pararam de vender:</strong> nenhum produto que vendia toda semana parou.</p>
+{% endif %}
 
 <section class="card" id="parados" aria-labelledby="parados-title">
   <div class="card-head">
     <h2 id="parados-title" class="card-title">Produtos parados <span class="count">{{ idle.items|length }}</span></h2>
     {% if idle.items %}<p class="t-strong">{{ idle.tied_cents|brl }} empatados</p>{% endif %}
   </div>
-  <p class="muted small">Com estoque e sem vender há mais de {{ idle_days }} dias, ou com estoque para mais de {{ excess_days }} dias no ritmo atual.
-    Dinheiro empatado = disponível × custo (Onix; sem ele, Olist). Ajuste em Agentes → Vigia de estoque.</p>
+  <p class="muted small">Sem vender há mais de {{ idle_days }} dias, ou com estoque para mais de {{ excess_days }} dias.</p>
+  <details class="howto"><summary>Como é calculado?</summary><div class="howto-body">
+    <p>Com estoque e sem vender há mais de {{ idle_days }} dias, ou com estoque para mais de {{ excess_days }} dias no ritmo atual.</p>
+    <p>Dinheiro empatado = disponível × custo (Onix; sem ele, Olist). Ajuste em Agentes → Vigia de estoque.</p></div></details>
   {% if idle_history_note %}
   <p class="qcard-reason">O painel ainda está buscando o histórico de vendas no Olist{% if idle_since %} (por enquanto desde {{ idle_since }}){% endif %}.
     Até completar {{ idle_days }} dias, um produto pode aparecer como parado sem estar.</p>

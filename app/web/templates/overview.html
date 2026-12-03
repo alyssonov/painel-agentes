@@ -5,7 +5,7 @@
 {% block content %}
 
 {% macro delta_pill(value) %}
-  {% if value is none %}<span class="delta flat" title="Sem base de comparação">—</span>
+  {% if value is none %}{# sem base de comparação: não mostra nada #}
   {% else %}<span class="delta {{ 'up' if value >= 0 else 'down' }}">{{ '↗' if value >= 0 else '↘' }} {{ value|abs|pct(0) }}</span>{% endif %}
 {% endmacro %}
 
@@ -105,69 +105,80 @@
   <h2 class="section-title">Este mês <span class="muted small">({{ month.month_label }}, comparado com o mesmo período do mês passado)</span></h2>
   {% if can('ver_financeiro') %}<a class="link" href="/margem?periodo=30">Ver lucro real →</a>{% endif %}
 </div>
-{% if goal %}
-<section class="card goal-card {{ 'goal-ok' if goal.on_track else 'goal-warn' }}" id="meta" aria-labelledby="goal-title">
-  <div class="goal-head">
-    <h2 id="goal-title" class="card-title">Meta do mês: {{ goal.goal|brl }}</h2>
-    <span class="goal-pct">{{ '%.0f'|format(goal.pct) }}%</span>
+{# Meta do mês e ponto de equilíbrio num cartão só, lado a lado (layout de 03/12/2026). #}
+{% set be = break_even %}
+{% set be_hint = can('ver_financeiro') and show_break_even_hint %}
+{% if goal or be or be_hint or can('configurar_loja') %}
+<section class="card goals-card" aria-label="Meta e ponto de equilíbrio">
+  {% if goal %}
+  <div class="goal-pane {{ 'goal-ok' if goal.on_track or goal.done else 'goal-warn' }}" id="meta">
+    <div class="goal-head">
+      <h2 class="card-title">Meta do mês: {{ goal.goal|brl }}</h2>
+      <span class="goal-pct">{{ '%.0f'|format(goal.pct) }}%</span>
+    </div>
+    <progress class="goal-bar" max="100" value="{{ '%.1f'|format(goal.pct) }}">{{ '%.0f'|format(goal.pct) }}%</progress>
+    {% if goal.done %}
+    <p class="goal-line"><span class="pill pill-ok">Meta batida!</span> {{ goal.achieved|brl }} vendidos até agora.</p>
+    {% else %}
+    <p class="goal-line"><strong>{{ goal.achieved|brl }}</strong> vendidos ·
+      {% if goal.on_track %}<span class="pill pill-ok">dá para bater</span>{% else %}<span class="pill pill-warn">abaixo da meta</span>{% endif %}</p>
+    <p class="goal-more">Para bater: <strong>{{ goal.per_day_needed|brl }} por dia</strong> nos {{ goal.days_left }} dia(s) que faltam · No ritmo atual, o mês fecha em {{ goal.projection|brl }}{% if goal.early %} (fica mais certo depois dos primeiros dias){% endif %}</p>
+    {% endif %}
+    {% if can('configurar_loja') %}
+    <details class="goal-edit"><summary class="link small">Mudar a meta</summary>
+      <form method="post" action="/meta" class="inline-form">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <label class="field field-inline"><span class="sr-only">Meta do mês (R$)</span>
+          <span class="input-group"><span class="addon">R$</span><input type="text" name="meta" inputmode="decimal" value="{{ '%.2f'|format(goal.goal / 100)|replace('.', ',') }}"></span></label>
+        <button class="btn btn-secondary btn-sm" type="submit">Salvar</button>
+      </form>
+    </details>
+    {% endif %}
   </div>
-  <progress class="goal-bar" max="100" value="{{ '%.1f'|format(goal.pct) }}">{{ '%.0f'|format(goal.pct) }}%</progress>
-  <p class="goal-text">
-    {% if goal.done %}<strong class="text-ok">Meta batida!</strong> {{ goal.achieved|brl }} vendidos até agora.
-    {% else %}{{ goal.achieved|brl }} vendidos. No ritmo atual, o mês fecha em <strong>{{ goal.projection|brl }}</strong>
-      {% if goal.on_track %}<span class="text-ok">— dá para bater</span>{% else %}<span class="text-warn">— abaixo da meta</span>{% endif %}.
-      Para bater: <strong>{{ goal.per_day_needed|brl }} por dia</strong> nos {{ goal.days_left }} dia(s) que faltam (contando hoje).{% if goal.early %} <span class="muted small">A previsão fica mais certa depois dos primeiros dias do mês.</span>{% endif %}{% endif %}
-  </p>
-  {% if can('configurar_loja') %}
-  <details class="goal-edit"><summary class="link small">Mudar a meta</summary>
+  {% elif can('configurar_loja') %}
+  <div class="goal-pane goal-empty" id="meta">
+    <h2 class="card-title">Meta do mês</h2>
+    <p class="goal-more">Defina quanto quer faturar por mês e acompanhe aqui, com a previsão no ritmo atual.</p>
     <form method="post" action="/meta" class="inline-form">
       <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
       <label class="field field-inline"><span class="sr-only">Meta do mês (R$)</span>
-        <span class="input-group"><span class="addon">R$</span><input type="text" name="meta" inputmode="decimal" value="{{ '%.2f'|format(goal.goal / 100)|replace('.', ',') }}"></span></label>
-      <button class="btn btn-secondary btn-sm" type="submit">Salvar</button>
+        <span class="input-group"><span class="addon">R$</span><input type="text" name="meta" inputmode="decimal" placeholder="ex.: 120.000"></span></label>
+      <button class="btn btn-primary btn-sm" type="submit">Definir meta</button>
     </form>
-  </details>
-  {% endif %}
-</section>
-{% elif can('configurar_loja') %}
-<section class="card goal-card goal-empty" id="meta">
-  <form method="post" action="/meta" class="inline-form">
-    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-    <span class="goal-empty-text"><strong>Meta do mês:</strong> defina quanto quer faturar por mês e acompanhe aqui, com a previsão no ritmo atual.</span>
-    <label class="field field-inline"><span class="sr-only">Meta do mês (R$)</span>
-      <span class="input-group"><span class="addon">R$</span><input type="text" name="meta" inputmode="decimal" placeholder="ex.: 120.000"></span></label>
-    <button class="btn btn-primary btn-sm" type="submit">Definir meta</button>
-  </form>
-</section>
-{% endif %}
-{% if break_even %}{% set be = break_even %}
-<section class="card goal-card {{ 'goal-ok' if be.done else 'goal-warn' }}" id="equilibrio" aria-labelledby="be-title">
-  <div class="goal-head">
-    <h2 id="be-title" class="card-title">Ponto de equilíbrio{% if be.target %}: {{ be.target|brl }}{% endif %}</h2>
-    {% if be.target %}<span class="goal-pct">{{ '%.0f'|format(be.pct) }}%</span>{% endif %}
   </div>
-  {% if be.target %}
-  <progress class="goal-bar" max="100" value="{{ '%.1f'|format(be.pct) }}">{{ '%.0f'|format(be.pct) }}%</progress>
-  <p class="goal-text">
-    {% if be.done %}<strong class="text-ok">Despesas do mês pagas!</strong> Daqui para frente, o que sobrar de cada venda é lucro.
-    {% else %}Faltam <strong>{{ be.missing|brl }}</strong> em vendas para pagar as despesas do mês ({{ be.expenses|brl }}):
-      <strong>{{ be.per_day|brl }} por dia</strong> nos {{ be.days_left }} dia(s) que faltam (contando hoje).{% endif %}
-    <span class="muted small">Cada venda deixa {{ be.contribution_pct|pct }} depois de custo, taxas, frete, imposto e publicidade.</span>
-  </p>
-  {% else %}
-  <p class="goal-text"><strong class="text-danger">As vendas do mês ainda não pagam as despesas:</strong> depois de custo, taxas, frete, imposto e publicidade, não sobra nada de cada venda ({{ be.contribution_pct|pct if be.contribution_pct is not none else 'sem vendas ainda' }}). Despesas do mês: {{ be.expenses|brl }}.</p>
   {% endif %}
-  <p class="small"><a class="link" href="/financeiro/dre">Ver o DRE do mês →</a></p>
+  {% if be %}
+  <div class="goal-pane {{ 'goal-ok' if be.done else 'goal-warn' }}" id="equilibrio">
+    <div class="goal-head">
+      <h2 class="card-title">Ponto de equilíbrio{% if be.target %}: {{ be.target|brl }}{% endif %}</h2>
+      {% if be.target %}<span class="goal-pct">{{ '%.0f'|format(be.pct) }}%</span>{% endif %}
+    </div>
+    {% if be.target %}
+    <progress class="goal-bar" max="100" value="{{ '%.1f'|format(be.pct) }}">{{ '%.0f'|format(be.pct) }}%</progress>
+    {% if be.done %}
+    <p class="goal-line"><span class="pill pill-ok">Despesas do mês pagas!</span> O que sobrar daqui em diante é lucro.</p>
+    {% else %}
+    <p class="goal-line">Faltam <strong>{{ be.missing|brl }}</strong> para pagar as despesas · <span class="pill pill-warn">ainda não pagou</span></p>
+    <p class="goal-more">Precisa de <strong>{{ be.per_day|brl }} por dia</strong> nos {{ be.days_left }} dia(s) que faltam · cada venda deixa {{ be.contribution_pct|pct }} depois dos custos</p>
+    {% endif %}
+    {% else %}
+    <p class="goal-line"><strong class="text-danger">As vendas do mês ainda não pagam as despesas</strong> ({{ be.expenses|brl }}).</p>
+    <p class="goal-more">Depois de custo, taxas, frete, imposto e publicidade, não sobra nada de cada venda ({{ be.contribution_pct|pct if be.contribution_pct is not none else 'sem vendas ainda' }}).</p>
+    {% endif %}
+    <p class="small"><a class="link" href="/financeiro/dre">Ver o DRE do mês →</a></p>
+  </div>
+  {% elif be_hint %}
+  <div class="goal-pane goal-empty"><h2 class="card-title">Ponto de equilíbrio</h2>
+    <p class="goal-more">Lance as despesas fixas (aluguel, salários…) em <a class="link" href="/financeiro/despesas">Despesas</a> para ver aqui quanto falta vender para pagá-las.</p></div>
+  {% endif %}
 </section>
-{% elif can('ver_financeiro') and show_break_even_hint %}
-<p class="muted small">Lance as despesas fixas (aluguel, salários…) em <a class="link" href="/financeiro/despesas">Despesas</a> para ver aqui o ponto de equilíbrio do mês.</p>
 {% endif %}
 <section class="stats" aria-label="Resumo do mês">
   <article class="card stat">
     <div class="stat-top"><span class="stat-icon" aria-hidden="true"><svg class="icon"><use href="#i-coins"/></svg></span>{{ delta_pill(month.delta(m.revenue, p.revenue)) }}</div>
     <p class="stat-label">Faturamento do mês</p>
     <p class="stat-value">{{ m.revenue|brl }}</p>
-    <p class="stat-foot">mês passado até hoje: {{ p.revenue|brl }}</p>
+    <p class="stat-foot">{% if p.revenue %}mês passado até hoje: {{ p.revenue|brl }}{% else %}sem vendas no mês passado para comparar{% endif %}</p>
   </article>
   {% if can('ver_financeiro') %}
   <article class="card stat {{ 'tone-bad' if m.profit < 0 }}">
@@ -187,7 +198,7 @@
     <div class="stat-top"><span class="stat-icon" aria-hidden="true"><svg class="icon"><use href="#i-tag"/></svg></span>{{ delta_pill(month.delta(m.ticket or 0, p.ticket) if p.ticket else none) }}</div>
     <p class="stat-label">Ticket médio</p>
     <p class="stat-value">{{ m.ticket|brl if m.ticket else '—' }}</p>
-    <p class="stat-foot">mês passado: {{ p.ticket|brl if p.ticket else '—' }}</p>
+    <p class="stat-foot">{% if p.ticket %}mês passado: {{ p.ticket|brl }}{% else %}valor médio por pedido{% endif %}</p>
   </article>
 </section>
 
@@ -229,7 +240,7 @@
 <section class="card agents-wide" aria-labelledby="agents-title">
   <div class="card-head">
     <h2 id="agents-title" class="card-title">Agentes agora</h2>
-    <a class="link" href="/agentes">Ver todos</a>
+    <a class="link" href="/agentes">Ver todos os agentes</a>
   </div>
   {% include "partials/agents.html" %}
 </section>

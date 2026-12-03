@@ -1,7 +1,7 @@
 {% extends "app_layout.html" %}
 {% block title %}Concorrentes{% endblock %}
 {% block page_title %}Precificação{% endblock %}
-{% block page_subtitle %}<p class="muted">Concorrentes de olho: cole o link de anúncios de outras lojas no Mercado Livre. O painel confere o preço, o frete grátis e a Full a cada 3 horas e avisa quando o concorrente baixa o preço. Só leitura: o seu preço não muda sozinho.</p>{% endblock %}
+{% block page_subtitle %}<p class="muted">Anúncios de outras lojas que o painel vigia, avisando quando baixam o preço.</p><details class="howto"><summary>Como funciona?</summary><div class="howto-body"><p>Cole o link de anúncios de outras lojas no Mercado Livre. O painel confere o preço, o frete grátis e a Full a cada 3 horas.</p><p>Só leitura: o seu preço não muda sozinho.</p></div></details>{% endblock %}
 {% block content %}
 {% set pricing_tab = 'concorrentes' %}{% include "partials/pricing_tabs.html" %}
 

@@ -1,7 +1,7 @@
 {% extends "app_layout.html" %}
 {% block title %}Correção de preço{% endblock %}
 {% block page_title %}Precificação{% endblock %}
-{% block page_subtitle %}<p class="muted">Correção de preço: quanto falta para cada anúncio chegar na margem que você quer e o plano para ir subindo aos poucos, no máximo {{ '%.0f'|format(weekly_pct) }}% por semana (sem vendas em 30 dias: pode subir de uma vez). Nada muda nos anúncios: você corrige no Mercado Livre e na Shopee e marca a caixinha (pode marcar mais de uma na mesma semana).</p>{% endblock %}
+{% block page_subtitle %}<p class="muted">Quanto falta para cada anúncio chegar na sua margem, subindo no máximo {{ '%.0f'|format(weekly_pct) }}% por semana.</p><details class="howto"><summary>Como funciona?</summary><div class="howto-body"><p>O plano sobe o preço aos poucos, no máximo {{ '%.0f'|format(weekly_pct) }}% por semana (sem vendas em 30 dias: pode subir de uma vez).</p><p>Nada muda nos anúncios: você corrige no Mercado Livre e na Shopee e marca a caixinha (pode marcar mais de uma na mesma semana).</p></div></details>{% endblock %}
 {% block content %}
 {% set pricing_tab = 'correcao' %}{% include "partials/pricing_tabs.html" %}
 
@@ -36,7 +36,7 @@
 </form>
 
 <section class="card">
-  <p class="muted small">{{ total }} anúncio(s). Semana de {{ monday.strftime('%d/%m') }}.</p>
+  <p class="muted small">{{ total }} anúncio(s) · semana de {{ monday.strftime('%d/%m') }}.</p>
   {% if rows %}
   <div class="pf-list">
   {% for r in rows %}
@@ -141,10 +141,16 @@
     {% if page < pages %}<a class="btn btn-secondary" href="{{ base }}&pagina={{ page + 1 }}">Próximos →</a>{% endif %}
   </div>
   {% endif %}
+  {% elif mostrar == 'abaixo' and not busca and not canal %}
+  <div class="empty-friendly"><p class="empty-icon" aria-hidden="true">✓</p>
+    <p class="empty-title">Nenhum anúncio abaixo da margem</p>
+    <p class="muted">Todos os anúncios com custo cadastrado estão na margem de {{ '%g'|format(target) }}% ou acima.</p>
+    {% if summary.sem_custo %}<a class="btn btn-ghost" href="/precificacao?mostrar=sem_custo">Ver os {{ summary.sem_custo }} sem custo</a>{% endif %}</div>
   {% else %}
-  <p class="muted">Nenhum anúncio neste filtro.</p>
+  <div class="empty-friendly"><p class="empty-title">Nenhum anúncio neste filtro</p>
+    <p class="muted">Mude o filtro ou <a class="link" href="/precificacao">limpe a busca</a>.</p></div>
   {% endif %}
-  <p class="muted small">Margem = (preço − taxa do marketplace − frete pago pela loja − custo − imposto − outros custos por venda − publicidade) ÷ preço. Publicidade: o % informado acima (vazio = 0).
-    Taxas: com venda conferida nos últimos 30 dias, vale a taxa REAL (o que o marketplace descontou de verdade: preço − valor recebido, incluindo frete e tarifas), aplicada sobre a tabela. Sem venda: Mercado Livre pela referência oficial de cada anúncio (ou a % da Tabela de taxas); Shopee pela Tabela de taxas, por faixa de preço — o plano evita as faixas em que sobra menos (ex.: logo acima de R$ 79,99). O plano é refeito toda semana a partir do preço atual do anúncio.</p>
+  <details class="howto"><summary>Como é calculado?</summary><div class="howto-body"><p><strong>Margem</strong> = (preço − taxa do marketplace − frete pago pela loja − custo − imposto − outros custos por venda − publicidade) ÷ preço. Publicidade: o % informado acima (vazio = 0).</p>
+    <p><strong>Taxas:</strong> com venda conferida nos últimos 30 dias, vale a taxa REAL (o que o marketplace descontou de verdade: preço − valor recebido, incluindo frete e tarifas), aplicada sobre a tabela. Sem venda: Mercado Livre pela referência oficial de cada anúncio (ou a % da Tabela de taxas); Shopee pela Tabela de taxas, por faixa de preço — o plano evita as faixas em que sobra menos (ex.: logo acima de R$ 79,99). O plano é refeito toda semana a partir do preço atual do anúncio.</p></div></details>
 </section>
 {% endblock %}

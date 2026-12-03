@@ -145,7 +145,7 @@ def test_pagina_aprovar_com_preco_editado(logged_client, db):
     action = _proposal(db, r)
     db.add(ref(item_id="MLB9", title="Luminária", verdict="abaixo_do_custo", profit_at_suggested_cents=-906))
     db.commit()
-    html = logged_client.get("/estoque-precos").text
+    html = logged_client.get("/precificacao/sugestoes").text
     assert "Sugestões de preço" in html and "R$ 68,00 → R$ 61,62" in html
     assert "baixar o preço não compensa" in html and "Luminária" in html
     token = csrf_from(html)

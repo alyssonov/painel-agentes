@@ -77,6 +77,12 @@ class AgentView:
     status: str  # ok | erro | pausado | sem_execucao
     metric: str
     last_run_label: str | None
+    pending: int = 0  # ações propostas por ele esperando aprovação
+
+    @property
+    def needs_you(self) -> bool:
+        """Aparece na Visão geral: tem algo esperando você ou deu erro."""
+        return self.pending > 0 or self.status == "erro"
 
 
 @dataclass
@@ -357,6 +363,11 @@ def _agents(db: Session) -> list[AgentView]:
     # Última execução de cada agente.
     latest_ids = select(func.max(AgentRun.id)).group_by(AgentRun.agent_id)
     runs = {r.agent_id: r for r in db.scalars(select(AgentRun).where(AgentRun.id.in_(latest_ids)))}
+    from app.models.action import Action
+    from app.models.enums import ActionStatus
+    pending = dict(db.execute(
+        select(Action.agent_slug, func.count()).where(Action.status == ActionStatus.PENDING)
+        .group_by(Action.agent_slug)).all())
     views = []
     for agent in agents:
         run = runs.get(agent.id)
@@ -374,6 +385,7 @@ def _agents(db: Session) -> list[AgentView]:
             status=status,
             metric=(run.summary if run and run.summary else "Ainda não rodou"),
             last_run_label=to_local(run.finished_at or run.started_at).strftime("%H:%M") if run else None,
+            pending=pending.get(agent.slug, 0),
         ))
     return views
 

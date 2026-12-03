@@ -53,13 +53,14 @@ PAGE_GUIDE = {
     "/anuncios/massa": "Ações em massa nos anúncios (ML e Shopee): pausar/reativar, preço na Shopee (por variação), "
                        "compatibilidade (aceitar sugestões do ML, copiar de um anúncio modelo, adicionar uma moto) "
                        "e título/descrição com IA — tudo com aprovação.",
-    "/estoque-precos": "Estoque: esgotados, acabando, divergências Olist × anúncio, sugestões de preço, sugestão de "
-                       "compra e produtos parados.",
+    "/estoque-precos": "Estoque: esgotados, acabando, divergências Olist × anúncio, sugestão de "
+                       "compra, produtos que pararam de vender e produtos parados.",
     "/compras": "Compras: fornecedores (/compras/fornecedores) e pedidos de compra (a caminho, recebidos).",
     "/precificacao": "Precificação → Correção de preço: escolhe a margem desejada e vê quanto falta em cada anúncio "
                      "(ML e Shopee), com plano semanal de subida (até 3% por semana; sem vendas em 30 dias sobe de "
-                     "uma vez) e caixinha para marcar o que já corrigiu. Abas: Calculadora (/precificacao/calculadora), "
-                     "Preços em massa (/precificacao/massa) e Tabela de taxas.",
+                     "uma vez) e caixinha para marcar o que já corrigiu. Abas: Preços (Correção, Sugestões de preço "
+                     "/precificacao/sugestoes, Preços em massa, Calculadora), Concorrência (Concorrentes, Catálogo do "
+                     "ML), Promoções e Impostos e taxas (Impostos e custos, Tabela de taxas).",
     "/perguntas": "Perguntas: perguntas dos compradores com respostas sugeridas pela IA para aprovar.",
     "/pos-venda": "Pós-venda: mensagens dos compradores e reclamações, com respostas sugeridas para aprovar.",
     "/reputacao": "Reputação: indicadores do Mercado Livre (reclamações, atrasos, cancelamentos) e da Shopee "

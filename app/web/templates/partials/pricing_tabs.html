@@ -1,13 +1,30 @@
-{# Abas da Precificação. Use: {% set pricing_tab = 'correcao' %}{% include "partials/pricing_tabs.html" %} #}
+{# Abas da Precificação em 2 níveis (layout de 03/12/2026): 4 grupos e, dentro de cada um, as páginas.
+   Use: {% set pricing_tab = 'correcao' %}{% include "partials/pricing_tabs.html" %} #}
+{% set groups = [
+  ('Preços', [('correcao', '/precificacao', 'Correção de preço', 'usar_precificacao'),
+              ('sugestoes', '/precificacao/sugestoes', 'Sugestões de preço', 'usar_precificacao'),
+              ('massa', '/precificacao/massa', 'Preços em massa', 'aprovar_precos_anuncios'),
+              ('calculadora', '/precificacao/calculadora', 'Calculadora', 'usar_precificacao')]),
+  ('Concorrência', [('concorrentes', '/precificacao/concorrentes', 'Concorrentes', 'usar_precificacao'),
+                    ('catalogo', '/precificacao/catalogo', 'Catálogo do ML', 'usar_precificacao')]),
+  ('Promoções', [('promocoes', '/precificacao/promocoes', 'Promoções do ML', 'usar_precificacao')]),
+  ('Impostos e taxas', [('impostos', '/precificacao/impostos', 'Impostos e custos', 'usar_precificacao'),
+                        ('taxas', '/precificacao/taxas', 'Tabela de taxas', 'configurar_loja')]),
+] %}
+<div class="pricing-nav">
 <nav class="segmented segmented-light pricing-tabs" aria-label="Precificação">
-  {% for key, href, label, perm in [('correcao', '/precificacao', 'Correção de preço', 'usar_precificacao'),
-                                    ('impostos', '/precificacao/impostos', 'Impostos e custos', 'usar_precificacao'),
-                                    ('calculadora', '/precificacao/calculadora', 'Calculadora', 'usar_precificacao'),
-                                    ('promocoes', '/precificacao/promocoes', 'Promoções do ML', 'usar_precificacao'),
-                                    ('concorrentes', '/precificacao/concorrentes', 'Concorrentes', 'usar_precificacao'),
-                                    ('catalogo', '/precificacao/catalogo', 'Catálogo do ML', 'usar_precificacao'),
-                                    ('massa', '/precificacao/massa', 'Preços em massa (ML)', 'aprovar_precos_anuncios'),
-                                    ('taxas', '/precificacao/taxas', 'Tabela de taxas', 'configurar_loja')] %}
-    {% if can(perm) %}<a class="seg{% if pricing_tab == key %} is-active{% endif %}" href="{{ href }}"{% if pricing_tab == key %} aria-current="page"{% endif %}>{{ label }}</a>{% endif %}
+  {% for label, pages in groups %}
+    {% set ns = namespace(first=none, active=false) %}
+    {% for key, href, _l, perm in pages if can(perm) %}{% if ns.first is none %}{% set ns.first = href %}{% endif %}{% if key == pricing_tab %}{% set ns.active = true %}{% endif %}{% endfor %}
+    {% if ns.first %}<a class="seg{% if ns.active %} is-active{% endif %}" href="{{ ns.first }}"{% if ns.active %} aria-current="true"{% endif %}>{{ label }}</a>{% endif %}
   {% endfor %}
 </nav>
+{% for label, pages in groups %}
+  {% set mine = [] %}{% for p in pages if can(p[3]) %}{% set _ = mine.append(p) %}{% endfor %}
+  {% if mine|length > 1 and pricing_tab in mine|map(attribute=0)|list %}
+  <nav class="subtabs" aria-label="{{ label }}">
+    {% for key, href, l, perm in mine %}<a class="subtab{% if key == pricing_tab %} is-active{% endif %}" href="{{ href }}"{% if key == pricing_tab %} aria-current="page"{% endif %}>{{ l }}</a>{% endfor %}
+  </nav>
+  {% endif %}
+{% endfor %}
+</div>

@@ -2,7 +2,7 @@
 {% block title %}Impostos e custos{% endblock %}
 {% block head_extra %}<script src="/static/js/mapa.js?v={{ asset_v }}" defer></script>{% endblock %}
 {% block page_title %}Precificação{% endblock %}
-{% block page_subtitle %}<p class="muted">Impostos e custos: o imposto e o gasto por venda que entram em todas as contas de preço e de lucro, e o imposto de cada estado do comprador — a média pelas suas vendas é o número indicado para a precificação.</p>{% endblock %}
+{% block page_subtitle %}<p class="muted">O imposto e o gasto por venda que entram em todas as contas de preço e de lucro.</p><details class="howto"><summary>Como funciona?</summary><div class="howto-body"><p>O imposto de cada estado do comprador é ponderado pelas suas vendas: essa média é o número indicado para a precificação.</p></div></details>{% endblock %}
 {% block content %}
 
 {% include "partials/pricing_tabs.html" %}

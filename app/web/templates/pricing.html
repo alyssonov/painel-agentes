@@ -2,7 +2,7 @@
 {% block title %}Precificação{% endblock %}
 {% block head_extra %}<script src="/static/js/calculadora.js?v={{ asset_v }}" defer></script>{% endblock %}
 {% block page_title %}Precificação{% endblock %}
-{% block page_subtitle %}<p class="muted"><strong>Saia do Prejuízo:</strong> cansado de vender muito e receber pouco? Descubra o preço de venda certo ou a margem do preço que você cobra hoje. Só faz contas: nada é alterado nos anúncios.</p>{% endblock %}
+{% block page_subtitle %}<p class="muted"><strong>Saia do Prejuízo:</strong> descubra o preço de venda certo ou a margem do preço de hoje.</p><details class="howto"><summary>Como funciona?</summary><div class="howto-body"><p>Cansado de vender muito e receber pouco? A calculadora mostra cada parte do preço (taxa, frete, custo, imposto, lucro).</p><p>Só faz contas: nada é alterado nos anúncios.</p></div></details>{% endblock %}
 {% block content %}
 {% set pricing_tab = 'calculadora' %}{% include "partials/pricing_tabs.html" %}
 <noscript><p class="form-error">A calculadora precisa do JavaScript ligado no navegador.</p></noscript>

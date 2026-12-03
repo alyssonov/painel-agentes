@@ -1,0 +1,67 @@
+{% extends "app_layout.html" %}
+{% block title %}Sugestões de preço{% endblock %}
+{% block page_title %}Precificação{% endblock %}
+{% block page_subtitle %}<p class="muted">Preços que o Monitor de preços sugere mudar, comparando com a concorrência.</p>{% endblock %}
+{% block content %}
+{% set pricing_tab = 'sugestoes' %}{% include "partials/pricing_tabs.html" %}
+<section class="card" id="precos" aria-labelledby="precos-title">
+  <div class="card-head">
+    <h2 id="precos-title" class="card-title">Sugestões de preço <span class="count">{{ price_queue|length }}</span></h2>
+    {% if can('aprovar_precos_anuncios') %}<a class="link" href="/precificacao/massa">Aprovar em lote ou mudar vários preços →</a>{% endif %}
+  </div>
+  <details class="howto"><summary>Como funciona?</summary>
+    <div class="howto-body"><p>Compara com as referências de preço oficiais do Mercado Livre e com o custo do produto (Onix; sem ele, Olist).</p>
+    <p>O agente nunca sugere um preço com lucro real abaixo da margem mínima (Agentes → Monitor de preços). Nada muda sem a sua aprovação.</p></div></details>
+  {% if price_queue %}
+  <div class="qlist">
+  {% for item in price_queue %}{% set a = item.a %}{% set ref = item.ref %}
+    <article class="qcard{% if a.status == 'falhou' %} qcard-human{% endif %}">
+      <div class="qcard-top">
+        <span class="chip chip-ml">Mercado Livre</span>
+        <span class="muted small">{{ ref.item_id }}{% if ref.compared %} · comparou {{ ref.compared }} anúncio(s){% endif %}</span>
+        {% if a.status == 'falhou' %}<span class="badge badge-erro">Não foi alterado</span>
+        {% else %}<span class="badge badge-info">{{ verdict_labels.get(a.topic, a.topic) }}</span>{% endif %}
+      </div>
+      <p class="qcard-product">{{ ref.title or ref.item_id }}</p>
+      <p class="qcard-question">{{ item.old|brl }} → {{ item.new|brl }}</p>
+      <p class="muted small">{{ a.reason }}</p>
+      {% if a.status == 'falhou' and a.result %}<p class="form-error">{{ a.result }}</p>{% endif %}
+      <form method="post" action="/estoque-precos/preco/{{ a.id }}/aprovar" class="sale-search">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <label class="sr-only" for="preco-{{ a.id }}">Novo preço</label>
+        <input id="preco-{{ a.id }}" name="preco" class="field" inputmode="decimal" value="{{ '%.2f'|format(item.new / 100)|replace('.', ',') }}">
+        <button class="btn btn-primary" type="submit">Aprovar</button>
+      </form>
+      <form method="post" action="/estoque-precos/preco/{{ a.id }}/descartar" class="qcard-ignore">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <button class="btn btn-ghost small" type="submit">Descartar (manter o preço)</button>
+      </form>
+    </article>
+  {% endfor %}
+  </div>
+  {% else %}
+  <div class="empty-friendly"><p class="empty-icon" aria-hidden="true">✓</p><p class="empty-title">Nenhuma sugestão de preço esperando você</p>
+  <p class="muted">O Monitor de preços avisa aqui quando a concorrência mudar.</p></div>
+  {% endif %}
+
+  {% if price_watch %}
+  <details class="price-watch">
+    <summary class="t-strong">Anúncios em que baixar o preço não compensa ({{ price_watch|length }})</summary>
+    <div class="table-wrap">
+      <table class="table">
+        <thead><tr><th>Anúncio</th><th class="num">Seu preço</th><th class="num">Concorrência</th><th class="num">Lucro no preço da concorrência</th><th>Situação</th></tr></thead>
+        <tbody>
+        {% for r in price_watch %}
+          <tr><td><span class="t-strong">{{ r.title or r.item_id }}</span><br><span class="muted small">{{ r.item_id }}</span></td>
+            <td class="num">{{ r.current_cents|brl }}</td><td class="num">{{ r.suggested_cents|brl }}</td>
+            <td class="num {{ 'text-danger' if (r.profit_at_suggested_cents or 0) < 0 }}">{{ r.profit_at_suggested_cents|brl if r.profit_at_suggested_cents is not none else '—' }}</td>
+            <td><span class="badge badge-{{ 'erro' if r.verdict == 'abaixo_do_custo' else 'atencao' if r.verdict == 'nao_compensa' else 'info' }}">{{ verdict_labels.get(r.verdict, r.verdict) }}</span></td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <p class="muted small">Quando a concorrência vende abaixo do que dá lucro para você, vale rever o custo com o fornecedor, montar kit ou destacar o anúncio por outros motivos (fotos, frete, avaliações).</p>
+  </details>
+  {% endif %}
+</section>
+{% endblock %}

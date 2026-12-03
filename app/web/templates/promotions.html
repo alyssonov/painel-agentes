@@ -1,7 +1,7 @@
 {% extends "app_layout.html" %}
 {% block title %}Promoções do ML{% endblock %}
 {% block page_title %}Precificação{% endblock %}
-{% block page_subtitle %}<p class="muted">Promoções do Mercado Livre: para cada anúncio convidado (ou já participando), quanto sobra no preço da promoção — com a mesma conta da Correção de preço. Nas campanhas tradicionais e com co-participação, você propõe entrar ou sair aqui e aprova logo abaixo; os outros tipos continuam na Central de promoções do Mercado Livre.</p>{% endblock %}
+{% block page_subtitle %}<p class="muted">Quanto sobra em cada anúncio no preço da promoção do Mercado Livre.</p><details class="howto"><summary>Como funciona?</summary><div class="howto-body"><p>Usa a mesma conta da Correção de preço, para cada anúncio convidado ou já participando.</p><p>Nas campanhas tradicionais e com co-participação, você propõe entrar ou sair aqui e aprova logo abaixo; os outros tipos continuam na Central de promoções do Mercado Livre.</p></div></details>{% endblock %}
 {% block content %}
 {% set pricing_tab = 'promocoes' %}{% include "partials/pricing_tabs.html" %}
 

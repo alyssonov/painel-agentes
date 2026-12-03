@@ -63,13 +63,13 @@ def stock_page(request: Request, filtro: str = "atencao", db: Session = Depends(
     purchase = purchase_suggestions(db, rows, lead_days=lead, coverage_days=coverage)
     idle_days, excess_days = int(rules.get("dias_sem_venda", 60)), int(rules.get("excesso_dias", 180))
     idle = idle_products(db, rows, idle_days=idle_days, excess_days=excess_days, demo=not has_real_data(db))
-    price_queue, price_watch = _price_view(db)
+    price_queue, _watch = _price_view(db)
     from app.services.sales_drop import BASE_WEEKS, MIN_WEEKS, QUIET_DAYS, stopped_products
 
     stopped = stopped_products(db, demo=not has_real_data(db), available={r.product_id: r.available for r in rows})
     return render(request, "stock.html", {
         "stopped": stopped, "quiet_days": QUIET_DAYS, "base_weeks": BASE_WEEKS, "min_weeks": MIN_WEEKS,
-        "price_queue": price_queue, "price_watch": price_watch, "verdict_labels": VERDICT_LABELS,
+        "price_queue": price_queue,
         "idle": idle, "idle_labels": IDLE_LABELS, "idle_history_note": has_real_data(db) and not idle.history_complete, "idle_days": idle_days, "excess_days": excess_days,
         "idle_since": to_local(idle.history_since).strftime("%d/%m/%Y") if idle.history_since else None,
         "rows": shown, "total": len(rows), "counts": counts, "filtro": filtro, "status_labels": STATUS_LABELS,
@@ -358,6 +358,15 @@ def sale_detail(request: Request, order_id: int, db: Session = Depends(get_db), 
 
 
 
+@router.get("/precificacao/sugestoes")
+def price_suggestions_page(request: Request, db: Session = Depends(get_db), user: User = Depends(current_user)):
+    """Sugestões do Monitor de preços (saíram da página de Estoque em 03/12/2026)."""
+    price_queue, price_watch = _price_view(db)
+    return render(request, "price_suggestions.html", {
+        "price_queue": price_queue, "price_watch": price_watch, "verdict_labels": VERDICT_LABELS,
+    }, db=db)
+
+
 def _price_view(db: Session):
     """Fila de preços para aprovar + anúncios em que baixar não compensa (só informação)."""
     queue = []
@@ -407,7 +416,7 @@ def approve_price(request: Request, action_id: int, preco: str = Form(""), db: S
                 flash(request, f"O preço não foi alterado: {action.result}", "erro")
         except actions.ActionNotAllowed as exc:
             flash(request, str(exc), "erro")
-    return RedirectResponse("/estoque-precos#precos", status_code=303)
+    return RedirectResponse("/precificacao/sugestoes", status_code=303)
 
 
 @router.post("/estoque-precos/preco/{action_id}/descartar", dependencies=[Depends(verify_csrf)])
@@ -420,7 +429,7 @@ def reject_price(request: Request, action_id: int, db: Session = Depends(get_db)
             flash(request, "Sugestão descartada. O preço não mudou.")
         except actions.ActionNotAllowed as exc:
             flash(request, str(exc), "erro")
-    return RedirectResponse("/estoque-precos#precos", status_code=303)
+    return RedirectResponse("/precificacao/sugestoes", status_code=303)
 
 
 @router.get("/estoque-precos/full")
