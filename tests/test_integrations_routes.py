@@ -60,7 +60,6 @@ def test_conexao_completa(logged_client, olist_env, db, monkeypatch):
     r = logged_client.get(f"/integracoes/olist/retorno?code=codigo&state={state}")
     assert "Olist conectado" in r.text
     assert "Loja do Dono" in r.text
-    assert "mostrando dados reais" in r.text  # a faixa deixa de dizer "dados fictícios"
 
     db.expire_all()
     account = db.scalar(select(IntegrationAccount).where(IntegrationAccount.is_demo.is_(False)))

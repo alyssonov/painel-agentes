@@ -11,7 +11,7 @@ from app.services import dashboard
 
 def test_visao_geral_mostra_simulacao(logged_client):
     html = logged_client.get("/").text
-    assert "Modo simulação" in html and "sim-chip" in html
+    assert "sim-chip" not in html  # etiqueta do topo removida (decisão do dono, 03/12/2026)
     for texto in ("Faturamento hoje", "Margem média real", "Perguntas respondidas", "Reputação",
                   "O que pede atenção", "Agentes agora", "Pedidos de hoje",
                   "A separar", "Embalado", "Enviado", "Com problema"):

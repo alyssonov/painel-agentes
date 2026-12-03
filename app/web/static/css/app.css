@@ -77,9 +77,6 @@ details > summary { cursor: pointer; }
 :focus-visible { outline: none; box-shadow: var(--focus); border-radius: 6px; }
 
 /* Aviso do modo simulação: etiqueta discreta no topo (detalhe ao passar o mouse). */
-.sim-chip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px;
-  background: var(--warn-soft); color: var(--warn); font-size: 12px; font-weight: 700; white-space: nowrap; cursor: help; }
-.sim-chip .icon { width: 14px; height: 14px; }
 /* Nome da loja de quem está logado (topo de todas as telas). */
 .store-chip { display: inline-flex; align-items: center; gap: 7px; padding: 5px 12px; border-radius: 999px;
   border: 1px solid var(--line); background: var(--card); color: var(--ink-2); font-size: 13px; font-weight: 600;
