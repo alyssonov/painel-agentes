@@ -17,22 +17,69 @@
 </div>
 
 {% set editable = can('configurar_loja') %}
-<form class="card" method="post" action="/precificacao/impostos" aria-labelledby="uf-imposto">
-  <input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="voltar" value="/margem/estados">
+<form class="card" method="post" action="/margem/estados/imposto" aria-labelledby="uf-imposto" id="uf-imposto-form">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
   <div class="card-head"><h2 id="uf-imposto" class="card-title">Imposto por estado</h2>
     <span class="muted small">{% if company.cnpj %}Olist: CNPJ {{ company.cnpj }} · {{ company.uf or 'estado não informado' }}{% else %}Os dados da empresa chegam do Olist na próxima leitura.{% endif %}</span></div>
-  <p class="muted small">Cada estado do comprador tem um imposto diferente (ICMS do seu estado + DIFAL do estado do comprador + PIS/Cofins). Informe a sua empresa e o painel calcula a % de cada estado e a média pelas suas vendas dos últimos 90 dias — o número para a precificação.</p>
-  {% include "partials/tax_company_form.html" %}
+  <p class="muted small">Cada estado do comprador tem um imposto diferente (ICMS do seu estado + DIFAL do estado do comprador + PIS/Cofins). Informe a sua empresa e o painel calcula a % de cada estado e a média pelas suas vendas dos últimos 90 dias — o número que vai para a Precificação.</p>
+  <div class="hist-filters tax-form">
+    <label class="field"><span>Regime tributário</span><select name="regime"{% if not editable %} disabled{% endif %}>
+      {% for value, label in regimes %}<option value="{{ value }}"{% if cfg.regime == value %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+    <label class="field"><span>Estado de onde sai a mercadoria</span><select name="origem"{% if not editable %} disabled{% endif %}>
+      <option value="">—</option>{% for uf in ufs %}<option value="{{ uf }}"{% if cfg.origin == uf %} selected{% endif %}>{{ uf }} · {{ names[uf] }}</option>{% endfor %}</select></label>
+    <label class="field"><span>CNPJ <span class="muted small">{{ 'do Olist' if company.cnpj and company.cnpj == cfg.cnpj else 'para conferir o benefício com o contador' }}</span></span><input name="cnpj" inputmode="numeric" maxlength="18" placeholder="00.000.000/0000-00" value="{{ cfg.cnpj }}"{% if not editable %} disabled{% endif %}></label>
+    {% if cfg.regime != 'simples' %}
+    <label class="field"><span>PIS/Cofins (%)</span><input name="pis_cofins" inputmode="decimal" size="6" value="{{ fmt_pct(cfg.pis_cofins) }}"{% if not editable %} disabled{% endif %}></label>
+    <label class="check"><input type="checkbox" name="beneficio" value="1"{% if cfg.benefit %} checked{% endif %}{% if not editable %} disabled{% endif %}> Tenho benefício fiscal (TARE, TTD…) ou a carga efetiva do contador</label>
+    <label class="field"><span>Carga efetiva do ICMS nas vendas para outros estados (%) <span class="muted small">do termo ou do contador, já com os créditos</span></span><input name="carga_inter" inputmode="decimal" size="6" value="{{ fmt_pct(cfg.benefit_inter) if cfg.benefit else '' }}"{% if not editable %} disabled{% endif %}></label>
+    <label class="field"><span>Carga efetiva do ICMS dentro do estado (%) <span class="muted small">vazio = alíquota cheia</span></span><input name="carga_intra" inputmode="decimal" size="6" value="{{ fmt_pct(cfg.benefit_intra) if cfg.benefit_intra is not none else '' }}"{% if not editable %} disabled{% endif %}></label>
+    <label class="check"><input type="checkbox" name="importado" value="1"{% if cfg.imported %} checked{% endif %}{% if not editable %} disabled{% endif %}> Produtos importados (interestadual de 4%)</label>
+    {% endif %}
+  </div>
+  {% if not cfg.origin and cfg.regime != 'simples' %}<p class="notice small"><span class="badge badge-atencao">Atenção</span> Escolha o estado de onde sai a mercadoria (o Olist informa na próxima leitura) e salve: sem ele não dá para saber o que é venda para outro estado.</p>{% endif %}
   <div class="uf-tax-foot">
     <p class="uf-tax-avg"><span class="muted small">Imposto médio pelas suas vendas</span><br>
       <strong class="stat-value">{{ (fmt_pct(tax.average|round(2)) ~ '%') if tax.average is not none else '—' }}</strong>
-      <span class="muted small">· usado hoje na precificação: {{ fmt_pct(current_tax) or '0' }}%</span></p>
+      <span class="muted small">· usado hoje na precificação: {{ fmt_pct(current_tax) or '0' }}%{% if tax.invoices_read %} · {{ tax.invoices_read }} nota(s) lida(s){% endif %}</span></p>
     <div class="actions">
       {% if editable %}<button class="btn" type="submit">Salvar e recalcular</button>{% endif %}
-      {% if editable and tax.average is not none and (tax.average - current_tax)|abs >= 0.01 %}<button class="btn btn-primary" type="submit" formaction="/precificacao/impostos/usar">Usar {{ fmt_pct(tax.average|round(2)) }}% na precificação</button>{% endif %}
-      {% if can("usar_precificacao") %}<a class="btn btn-ghost" href="/precificacao/impostos">Ver a conta de cada estado →</a>{% endif %}
+      {% if editable and tax.average is not none and (tax.average - current_tax)|abs >= 0.01 %}<button class="btn btn-primary" type="submit" formaction="/margem/estados/imposto/usar">Usar {{ fmt_pct(tax.average|round(2)) }}% na precificação</button>{% endif %}
     </div>
   </div>
+  <details class="uf-tax-table">
+    <summary>Ver a conta de cada estado{% if editable %} (e ajustar as alíquotas){% endif %}</summary>
+  {% if cfg.regime == 'simples' %}
+  <p class="muted small">Simples Nacional: a mesma % para todos os estados — alíquota efetiva do Anexo I (comércio) pelo faturamento dos últimos 12 meses ({{ tax.rbt12_cents|brl }}): <strong>{{ fmt_pct(tax.simples_rate|round(2)) }}%</strong>. Em geral não há DIFAL na venda para pessoa física de outro estado (decisão do STF, ADI 5464); alguns estados cobram mesmo assim — confirme com a contabilidade.</p>
+  {% else %}
+  <p class="muted small">Para outro estado: {{ 'carga efetiva do ICMS' if cfg.benefit else 'interestadual (7% ou 12%)' }} + DIFAL do estado do comprador (alíquota interna + FCP − interestadual) + PIS/Cofins sobre o preço sem o ICMS. {% if cfg.regime == 'real' %}Lucro Real: 9,25% menos os créditos das compras; produtos com PIS/Cofins monofásico (muitas autopeças) têm 0% na revenda — ajuste o número com a contabilidade. {% endif %}IRPJ e CSLL ficam fora: incidem sobre o lucro, não sobre o preço.</p>
+  {% endif %}
+
+  <div class="table-wrap">
+    <table class="table">
+      <thead><tr><th>Estado do comprador</th><th class="num">Suas vendas</th><th class="num">Interna + FCP</th><th class="num">ICMS seu estado</th><th class="num">DIFAL</th><th class="num">PIS/Cofins</th><th class="num">Total (tabela)</th><th class="num">Pelas notas</th></tr></thead>
+      <tbody>
+      {% for r in tax.rows %}
+        <tr>
+          <td><span class="t-strong">{{ r.name }}</span> <span class="muted small">{{ r.uf }}{% if r.uf == cfg.origin %} · seu estado{% endif %}</span></td>
+          <td class="num">{% if r.share %}{{ r.share|pct }}<br><span class="muted small">{{ r.revenue|brl }}</span>{% else %}<span class="muted">—</span>{% endif %}</td>
+          <td class="num tax-rate">{% if editable %}<input name="interna_{{ r.uf }}" inputmode="decimal" size="4" value="{{ fmt_pct(r.internal) }}" aria-label="Alíquota interna de {{ r.name }}"> + <input name="fcp_{{ r.uf }}" inputmode="decimal" size="3" value="{{ fmt_pct(r.fcp) or '0' }}" aria-label="FCP de {{ r.name }}">{% else %}{{ fmt_pct(r.internal) }} + {{ fmt_pct(r.fcp) or '0' }}{% endif %}</td>
+          {% if cfg.regime == 'simples' %}
+          <td class="num" colspan="3"><span class="muted small">no Simples</span></td>
+          {% else %}
+          <td class="num">{{ fmt_pct(r.origin_part|round(2)) }}%{% if r.benefit_applied %}<br><span class="muted small">carga efetiva</span>{% elif r.interstate is not none %}<br><span class="muted small">interestadual</span>{% endif %}</td>
+          <td class="num">{{ (fmt_pct(r.difal|round(2)) ~ '%') if r.interstate is not none else '—' }}</td>
+          <td class="num">{{ fmt_pct(r.pis_cofins|round(2)) }}%</td>
+          {% endif %}
+          <td class="num t-strong">{{ fmt_pct(r.total|round(2)) }}%</td>
+          <td class="num">{% if r.real_total is not none %}<span class="t-strong">{{ fmt_pct(r.real_total|round(2)) }}%</span><br><span class="muted small">{{ r.invoices }} nota(s){% if r.difal_gap is not none and r.difal_gap|abs >= 0.5 %} · <span class="badge badge-atencao">DIFAL {{ '+' if r.difal_gap > 0 }}{{ fmt_pct(r.difal_gap|round(1)) }} pp</span>{% endif %}</span>
+            {% elif r.invoices %}<span class="muted small">{{ r.invoices }} nota(s) — poucas</span>{% else %}<span class="muted">—</span>{% endif %}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <p class="muted small">"Pelas notas": ICMS do seu estado (ou a carga efetiva informada, já que o benefício e os créditos não aparecem na nota) + DIFAL/FCP e PIS/Cofins destacados nas notas emitidas no Olist para aquele estado (só com {{ min_invoices }} notas ou mais). "DIFAL ± pp": a nota mostra um DIFAL diferente da tabela — confira a alíquota daquele estado (pode ser o FCP, produto com alíquota própria ou substituição tributária). {{ source }}. A média usa o faturamento dos últimos 90 dias por estado (o mesmo de Vendas por estado).</p>
+  </details>
 </form>
 {% if v.unknown_orders %}
 <p class="notice small"><span class="badge badge-info">Aviso</span> {{ v.unknown_orders }} de {{ v.total_orders }} pedido(s) ainda sem estado ({{ v.unknown_revenue|brl }}). O painel está lendo o estado dos pedidos antigos no Olist, aos poucos; os novos já chegam com o estado.</p>

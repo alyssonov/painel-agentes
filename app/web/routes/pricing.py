@@ -136,95 +136,9 @@ def promotions_page(request: Request, aba: str = "convites", db: Session = Depen
 
 
 @router.get("/impostos")
-def taxes_page(request: Request, db: Session = Depends(get_db), user: User = Depends(current_user)):
-    """Imposto por estado: a % de imposto para cada estado do comprador e a média para a Precificação."""
-    from app.agents.config import has_real_data
-    from app.services import state_taxes as st
-
-    view = st.tax_view(db, demo=not has_real_data(db))
-    current = float(get_setting(db, "tax_rate_pct") or 0)
-    return render(request, "state_taxes.html", {
-        "v": view, "regimes": st.REGIMES, "ufs": sorted(st.RATES), "names": st.NAMES, "source": st.SOURCE,
-        "current_tax": current, "fmt_pct": _fmt_pct, "min_invoices": st.MIN_INVOICES}, db=db)
-
-
-# Páginas para onde os formulários de imposto podem voltar (lista fixa: sem redirecionamento aberto).
-TAX_BACK = ("/precificacao/impostos", "/margem/estados")
-
-
-def _tax_back(form) -> str:
-    back = str(form.get("voltar") or "")
-    return back if back in TAX_BACK else TAX_BACK[0]
-
-
-@router.post("/impostos", dependencies=[Depends(verify_csrf)])
-async def taxes_save(request: Request, db: Session = Depends(get_db), user: User = Depends(current_user)):
-    from app.services import state_taxes as st
-
-    form = await request.form()
-    cfg = st.load_config(db)
-    before = st.TaxConfig(**vars(cfg))
-    regime = str(form.get("regime") or "")
-    cfg.regime = regime if regime in dict(st.REGIMES) else cfg.regime
-    origin = str(form.get("origem") or "").upper()
-    cfg.origin = origin if origin in st.RATES else ""
-    cfg.benefit = form.get("beneficio") == "1"
-    cfg.benefit_inter = max(0.0, parse_percent(str(form.get("carga_inter") or "")) or 0.0)
-    intra = parse_percent(str(form.get("carga_intra") or ""))
-    cfg.benefit_intra = max(0.0, intra) if intra is not None else None
-    pis = parse_percent(str(form.get("pis_cofins") or ""))
-    cfg.pis_cofins = max(0.0, pis) if pis is not None else st.PIS_COFINS_DEFAULT[cfg.regime]
-    cfg.imported = form.get("importado") == "1"
-    if "cnpj" in form:
-        cfg.cnpj = st.format_cnpj(str(form.get("cnpj") or ""))
-    back = _tax_back(form)
-    if form.get("tabela") != "1":  # formulário curto (Vendas por estado): mantém os ajustes da tabela
-        st.save_config(db, cfg)
-        audit.record(db, actor=f"user:{user.id}", event="precificacao.imposto_estado",
-                     details={"antes": {k: v for k, v in vars(before).items() if k != "rates"},
-                              "depois": {k: v for k, v in vars(cfg).items() if k != "rates"}})
-        db.commit()
-        flash(request, "Dados da empresa salvos. O imposto de cada estado foi recalculado.")
-        return RedirectResponse(back, status_code=303)
-    rates = {}
-    for uf, (internal, fcp) in st.RATES.items():
-        new_internal = parse_percent(str(form.get(f"interna_{uf}") or ""))
-        new_fcp = parse_percent(str(form.get(f"fcp_{uf}") or ""))
-        pair = [new_internal if new_internal is not None else internal, new_fcp if new_fcp is not None else fcp]
-        if (pair[0], pair[1]) != (internal, fcp):
-            rates[uf] = pair
-    cfg.rates = rates
-    st.save_config(db, cfg)
-    audit.record(db, actor=f"user:{user.id}", event="precificacao.imposto_estado",
-                 details={"antes": {k: v for k, v in vars(before).items() if k != "rates"},
-                          "depois": {k: v for k, v in vars(cfg).items() if k != "rates"},
-                          "ajustes_tabela": sorted(rates)})
-    db.commit()
-    flash(request, "Regras de imposto salvas.")
-    return RedirectResponse(back, status_code=303)
-
-
-@router.post("/impostos/usar", dependencies=[Depends(verify_csrf)])
-async def taxes_use(request: Request, db: Session = Depends(get_db), user: User = Depends(current_user)):
-    """Grava a média ponderada como alíquota de impostos da loja (usada no lucro e na precificação)."""
-    from app.agents.config import has_real_data
-    from app.services import state_taxes as st
-    from app.services.store_settings import set_setting
-
-    back = _tax_back(await request.form())
-    view = st.tax_view(db, demo=not has_real_data(db))
-    if view.average is None:
-        flash(request, "Ainda não há vendas com estado para calcular a média.", "erro")
-        return RedirectResponse(back, status_code=303)
-    before = float(get_setting(db, "tax_rate_pct") or 0)
-    value = round(view.average, 2)
-    set_setting(db, "tax_rate_pct", value)
-    set_setting(db, "tax_rate_is_demo", not has_real_data(db))
-    audit.record(db, actor=f"user:{user.id}", event="loja.imposto", target_type="regra", target_id="tax_rate_pct",
-                 details={"antes": before, "depois": value, "origem": "imposto_por_estado"})
-    db.commit()
-    flash(request, f"Pronto: a alíquota de impostos da loja agora é {_fmt_pct(value)}%.")
-    return RedirectResponse(back, status_code=303)
+def taxes_page():
+    """Endereço antigo: o imposto por estado fica só em Vendas por estado (um lugar só)."""
+    return RedirectResponse("/margem/estados#uf-imposto", status_code=303)
 
 
 @router.get("/calculadora")

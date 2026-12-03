@@ -1038,3 +1038,5 @@ form > .card { margin-bottom: 16px; }
 .uf-tax-foot { display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: center; justify-content: space-between; margin-top: 12px; }
 .uf-tax-avg { margin: 0; }
 .uf-tax-foot .actions { margin: 0; }
+.uf-tax-table { margin-top: 16px; border-top: 1px solid var(--line); padding-top: 12px; }
+.uf-tax-table > summary { cursor: pointer; color: var(--accent); font-weight: 500; margin-bottom: 8px; }
