@@ -43,6 +43,7 @@ from app.sync.ml_ads import sync_ads
 from app.sync.ml_compat import sync_compatibilities
 from app.sync.item_views import sync_ml_views
 from app.sync.ml_promotions import sync_promotions
+from app.sync.ml_competitors import sync_competitors
 from app.sync.common import (
     SyncAlreadyRunning,
     describe_unexpected,
@@ -122,7 +123,7 @@ def run_ml_sync(session_factory: sessionmaker[Session], client_factory: ClientFa
                               ("precos", sync_price_references), ("avaliacoes", sync_reviews),
                               ("qualidade", sync_listing_quality), ("publicidade", sync_ads),
                               ("compatibilidade", sync_compatibilities), ("visitas", sync_ml_views),
-                              ("promocoes", sync_promotions)):
+                              ("promocoes", sync_promotions), ("concorrentes", sync_competitors)):
                 try:
                     counts[key] = step(db, client, account, seller_id, started)
                 except AuthExpired:

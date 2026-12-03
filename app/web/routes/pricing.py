@@ -135,6 +135,67 @@ def promotions_page(request: Request, aba: str = "convites", db: Session = Depen
                   db=db)
 
 
+@router.get("/concorrentes")
+def competitors_page(request: Request, db: Session = Depends(get_db), user: User = Depends(current_user)):
+    """Concorrentes de olho: preço de anúncios de outras lojas no ML x o meu (só leitura)."""
+    from app.agents.config import has_real_data
+    from app.models import Product
+    from app.services.competitors import competitors_view
+    from sqlalchemy import select
+
+    view = competitors_view(db, demo=not has_real_data(db))
+    products = db.execute(select(Product.id, Product.sku, Product.name).order_by(Product.name)).all()
+    return render(request, "competitors.html", {"v": view, "products": products, "fmt_pct": _fmt_pct}, db=db)
+
+
+@router.post("/concorrentes", dependencies=[Depends(verify_csrf)])
+def competitors_add(request: Request, link: str = Form(""), sku: str = Form(""), db: Session = Depends(get_db),
+                    user: User = Depends(current_user)):
+    from sqlalchemy import func, select
+
+    from app.agents.config import has_real_data
+    from app.models import CompetitorWatch, Product
+    from app.sync.ml_competitors import MAX_WATCHES, parse_item_id
+
+    item_id = parse_item_id(link)
+    if not item_id:
+        flash(request, "Não reconheci o anúncio. Cole o link de um anúncio do Mercado Livre (com MLB-… no "
+                       "endereço). Link de catálogo (/p/MLB…) não serve: abra a oferta do vendedor.", "erro")
+        return RedirectResponse("/precificacao/concorrentes", status_code=303)
+    demo = not has_real_data(db)
+    if db.scalar(select(func.count()).select_from(CompetitorWatch)) >= MAX_WATCHES:
+        flash(request, f"Limite de {MAX_WATCHES} concorrentes. Remova algum antes de adicionar outro.", "erro")
+        return RedirectResponse("/precificacao/concorrentes", status_code=303)
+    if db.scalar(select(CompetitorWatch).where(CompetitorWatch.item_id == item_id)):
+        flash(request, "Esse anúncio já está na lista.")
+        return RedirectResponse("/precificacao/concorrentes", status_code=303)
+    product = db.scalar(select(Product).where(Product.sku == sku.strip())) if sku.strip() else None
+    watch = CompetitorWatch(item_id=item_id, product_id=product.id if product else None, is_demo=demo)
+    db.add(watch)
+    db.flush()
+    audit.record(db, actor=f"user:{user.id}", event="precificacao.concorrente_adicionado",
+                 target_type="concorrente", target_id=item_id, details={"sku": product.sku if product else None})
+    db.commit()
+    flash(request, f"{item_id} adicionado. O painel lê o anúncio na próxima leitura do Mercado Livre "
+                   "(alguns minutos)." if not demo else f"{item_id} adicionado (simulação: não lê o anúncio).")
+    return RedirectResponse("/precificacao/concorrentes", status_code=303)
+
+
+@router.post("/concorrentes/{watch_id}/remover", dependencies=[Depends(verify_csrf)])
+def competitors_remove(watch_id: int, request: Request, db: Session = Depends(get_db),
+                       user: User = Depends(current_user)):
+    from app.models import CompetitorWatch
+
+    watch = db.get(CompetitorWatch, watch_id)
+    if watch:
+        audit.record(db, actor=f"user:{user.id}", event="precificacao.concorrente_removido",
+                     target_type="concorrente", target_id=watch.item_id)
+        db.delete(watch)
+        db.commit()
+        flash(request, "Concorrente removido da lista.")
+    return RedirectResponse("/precificacao/concorrentes", status_code=303)
+
+
 @router.get("/impostos")
 def taxes_page():
     """Endereço antigo: o imposto por estado fica só em Vendas por estado (um lugar só)."""

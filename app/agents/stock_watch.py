@@ -88,6 +88,38 @@ def idle_alert(db: Session, rows, rules: dict) -> AlertSpec | None:
                      "Produtos parados.", "pagina")
 
 
+DROP_SOURCE = "queda_vendas"
+MAX_DROP_ALERTS = 5
+
+
+def sales_drop_alerts(db: Session, rows) -> list[AlertSpec]:
+    """Produto que vendia toda semana e parou (com estoque) e dia de vendas bem abaixo do normal."""
+    from app.core.money import format_brl
+    from app.services.sales_drop import BASE_WEEKS, QUIET_DAYS, stopped_products, weak_day
+
+    specs = []
+    stopped = stopped_products(db, available={r.product_id: r.available for r in rows})
+    for s in stopped[:MAX_DROP_ALERTS]:
+        last = f" Última venda em {s.last_sale:%d/%m}." if s.last_sale else ""
+        specs.append(AlertSpec(f"parou:{s.product_id}", AlertSeverity.WARNING,
+                               f"{s.name} parou de vender ({QUIET_DAYS} dias sem venda)",
+                               f"Vendia cerca de {_num(s.weekly_avg)} por semana (vendeu em {s.weeks_selling} das "
+                               f"últimas {BASE_WEEKS} semanas).{last} {s.hint}", "produto"))
+    if len(stopped) > MAX_DROP_ALERTS:
+        specs.append(AlertSpec("parou:resumo", AlertSeverity.INFO,
+                               f"Mais {len(stopped) - MAX_DROP_ALERTS} produto(s) pararam de vender",
+                               "Veja a lista em Estoque e preços → Pararam de vender.", "pagina"))
+    weak = weak_day(db)
+    if weak:
+        specs.append(AlertSpec(f"dia_fraco:{weak.day.isoformat()}", AlertSeverity.WARNING,
+                               f"Ontem ({weak.weekday}) vendeu {format_brl(weak.revenue_cents)}: "
+                               f"{round((1 - weak.ratio) * 100)}% abaixo do normal",
+                               f"Numa {weak.weekday} normal a loja vende cerca de {format_brl(weak.usual_cents)}. "
+                               "Confira se algum anúncio forte pausou, perdeu o catálogo ou ficou sem estoque, "
+                               "e se as contas estão conectadas.", "pagina"))
+    return specs
+
+
 def run_stock_watch(session_factory: sessionmaker[Session]):
     with session_factory() as db:
         if not has_real_data(db):
@@ -103,6 +135,7 @@ def run_stock_watch(session_factory: sessionmaker[Session]):
                 specs.append(idle_spec)
             sync_alerts(db, SLUG, specs)
             sync_alerts(db, CALENDAR_SOURCE, calendar_alerts(db))
+            sync_alerts(db, DROP_SOURCE, sales_drop_alerts(db, rows))
             db.commit()
             parts = [f"{low} produto(s) com estoque baixo ou esgotado" if low else "Estoque em dia"]
             if divergent:

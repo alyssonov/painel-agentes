@@ -17,6 +17,7 @@ from app.models.integration import IntegrationAccount
 from app.models.invoice import Invoice
 from app.models.item_views import ItemViews
 from app.models.promotion import Promotion, PromotionItem
+from app.models.competitor import CompetitorWatch
 from app.models.listing import Listing
 from app.models.listing_quality import ListingQuality
 from app.models.order import Order, OrderItem
@@ -42,6 +43,7 @@ __all__ = [
     "ListingCompat",
     "ItemViews",
     "Promotion",
+    "CompetitorWatch",
     "PromotionItem",
     "AdGroup",
     "Automation",

@@ -64,7 +64,11 @@ def stock_page(request: Request, filtro: str = "atencao", db: Session = Depends(
     idle_days, excess_days = int(rules.get("dias_sem_venda", 60)), int(rules.get("excesso_dias", 180))
     idle = idle_products(db, rows, idle_days=idle_days, excess_days=excess_days, demo=not has_real_data(db))
     price_queue, price_watch = _price_view(db)
+    from app.services.sales_drop import BASE_WEEKS, MIN_WEEKS, QUIET_DAYS, stopped_products
+
+    stopped = stopped_products(db, demo=not has_real_data(db), available={r.product_id: r.available for r in rows})
     return render(request, "stock.html", {
+        "stopped": stopped, "quiet_days": QUIET_DAYS, "base_weeks": BASE_WEEKS, "min_weeks": MIN_WEEKS,
         "price_queue": price_queue, "price_watch": price_watch, "verdict_labels": VERDICT_LABELS,
         "idle": idle, "idle_labels": IDLE_LABELS, "idle_history_note": has_real_data(db) and not idle.history_complete, "idle_days": idle_days, "excess_days": excess_days,
         "idle_since": to_local(idle.history_since).strftime("%d/%m/%Y") if idle.history_since else None,

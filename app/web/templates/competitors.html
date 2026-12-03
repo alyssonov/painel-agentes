@@ -1,0 +1,56 @@
+{% extends "app_layout.html" %}
+{% block title %}Concorrentes{% endblock %}
+{% block page_title %}Precificação{% endblock %}
+{% block page_subtitle %}<p class="muted">Concorrentes de olho: cole o link de anúncios de outras lojas no Mercado Livre. O painel confere o preço, o frete grátis e a Full a cada 3 horas e avisa quando o concorrente baixa o preço. Só leitura: o seu preço não muda sozinho.</p>{% endblock %}
+{% block content %}
+{% set pricing_tab = 'concorrentes' %}{% include "partials/pricing_tabs.html" %}
+
+<form class="card" method="post" action="/precificacao/concorrentes">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  <div class="card-head"><h2 class="card-title">Acompanhar um concorrente</h2>
+    <span class="muted small">{{ v.rows|length }} na lista{% if v.checked_at %} · lido em {{ v.checked_at|localdate }} às {{ v.checked_at|localtime }}{% endif %}</span></div>
+  <div class="hist-filters tax-form">
+    <label class="field"><span>Link do anúncio do concorrente</span><input name="link" required placeholder="https://produto.mercadolivre.com.br/MLB-…"></label>
+    <label class="field"><span>Meu produto (SKU) <span class="muted small">para comparar o preço</span></span><input name="sku" list="comp-skus" placeholder="opcional"></label>
+    <div class="actions"><button class="btn btn-primary" type="submit">Adicionar</button></div>
+  </div>
+  <datalist id="comp-skus">{% for pid, sku, name in products %}<option value="{{ sku }}">{{ name }}</option>{% endfor %}</datalist>
+</form>
+
+<section class="card">
+  {% if v.rows %}
+  <div class="table-wrap">
+    <table class="table">
+      <thead><tr><th>Anúncio do concorrente</th><th class="num">Preço dele</th><th>Entrega</th><th class="num">Meu preço</th><th class="num">Se eu igualar</th><th>Situação</th><th></th></tr></thead>
+      <tbody>
+      {% for r in v.rows %}
+        {% set w = r.watch %}
+        <tr>
+          <td>{% if w.permalink %}<a class="t-strong" href="{{ w.permalink }}" target="_blank" rel="noopener noreferrer">{{ w.title or w.item_id }}</a>{% else %}<span class="t-strong">{{ w.title or w.item_id }}</span>{% endif %}
+            <br><span class="muted small">{{ w.item_id }}{% if r.product %} · meu: {{ r.product.sku }}{% endif %}</span>
+            {% if w.error %}<br><span class="badge badge-erro">Erro</span> <span class="small">{{ w.error }}</span>{% elif not w.checked_at %}<br><span class="muted small">Aguardando a primeira leitura.</span>{% endif %}</td>
+          <td class="num">{% if w.price_cents %}<span class="t-strong">{{ w.price_cents|brl }}</span>
+            {% if w.original_price_cents and w.original_price_cents > w.price_cents %}<br><span class="muted small">de {{ w.original_price_cents|brl }}</span>{% endif %}
+            {% if r.change_cents %}<br><span class="badge badge-{{ 'atencao' if r.change_cents < 0 else 'info' }}">{{ '▼' if r.change_cents < 0 else '▲' }} {{ (r.change_cents|abs)|brl }}</span>{% if w.price_changed_at %} <span class="muted small">{{ w.price_changed_at|localdate }}</span>{% endif %}{% endif %}
+            {% else %}—{% endif %}</td>
+          <td class="small">{% if w.full %}Full{% endif %}{% if w.full and w.free_shipping %} · {% endif %}{% if w.free_shipping %}Frete grátis{% endif %}{% if w.full is none and w.free_shipping is none %}—{% endif %}
+            {% if w.status and w.status != 'active' %}<br><span class="badge badge-info">{{ 'pausado' if w.status == 'paused' else w.status }}</span>{% endif %}</td>
+          <td class="num">{{ r.my_price_cents|brl if r.my_price_cents else '—' }}{% if r.diff_cents %}<br><span class="muted small">{{ '+' if r.diff_cents > 0 else '−' }}{{ (r.diff_cents|abs)|brl }}</span>{% endif %}</td>
+          <td class="num">{% if r.margin_at_their_price is not none %}margem {{ r.margin_at_their_price|pct }}<br><span class="muted small">{{ r.profit_at_their_price|brl }} por venda</span>{% else %}<span class="muted small">{{ 'informe o SKU' if not r.product else 'sem custo' }}</span>{% endif %}</td>
+          <td>{% if r.verdict == 'mais_caro' %}<span class="badge badge-atencao">Você está mais caro</span>
+            {% elif r.verdict == 'mais_barato' %}<span class="badge badge-ok">Você está mais barato</span>
+            {% elif r.verdict == 'igual' %}<span class="badge badge-info">Mesmo preço</span>
+            {% else %}<span class="muted small">—</span>{% endif %}
+            {% if r.margin_at_their_price is not none and r.verdict == 'mais_caro' %}<br><span class="small {{ 'text-danger' if r.margin_at_their_price < v.floor else '' }}">{{ 'Igualar fica abaixo da sua margem mínima' if r.margin_at_their_price < v.floor else 'Dá para igualar com margem' }}</span>{% endif %}</td>
+          <td><form method="post" action="/precificacao/concorrentes/{{ w.id }}/remover"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="btn btn-ghost btn-sm" type="submit" aria-label="Remover {{ w.item_id }}">Remover</button></form></td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <p class="muted small">"Se eu igualar": a sua margem vendendo pelo preço do concorrente, com a mesma conta da Correção de preço (custo, tarifa do seu anúncio, frete, imposto e publicidade). Margem mínima: {{ fmt_pct(v.floor) }}%. Mudar o seu preço continua em Correção de preço ou no anúncio.</p>
+  {% else %}
+  <p class="muted">Nenhum concorrente na lista ainda. Cole acima o link de um anúncio de outra loja.</p>
+  {% endif %}
+</section>
+{% endblock %}

@@ -40,6 +40,7 @@ from app.models import (
     ProductReview,
     Promotion,
     PromotionItem,
+    CompetitorWatch,
     Question,
     StockSnapshot,
 )
@@ -154,7 +155,8 @@ def clear_demo(db: Session, *, pause_agents: bool = False) -> None:
     demo_product_ids = select(Product.id).where(Product.is_demo.is_(True))
     db.execute(delete(StockSnapshot).where(StockSnapshot.product_id.in_(demo_product_ids)))
     db.execute(delete(Product).where(Product.is_demo.is_(True)))
-    for model in (Question, Alert, AgentRun, AiUsage, IntegrationAccount, Promotion, PromotionItem):
+    for model in (Question, Alert, AgentRun, AiUsage, IntegrationAccount, Promotion, PromotionItem,
+                  CompetitorWatch):
         db.execute(delete(model).where(model.is_demo.is_(True)))
     if pause_agents and had_demo:
         for agent in db.scalars(select(Agent)):
@@ -527,6 +529,15 @@ def seed_demo(db: Session, *, now: datetime | None = None, rng_seed: int | None 
                                  original_price_cents=price, meli_pct=5.0 if ptype == "MARKETPLACE_CAMPAIGN" else None,
                                  seller_pct=10.0 if ptype == "MARKETPLACE_CAMPAIGN" else None,
                                  checked_at=now, is_demo=True))
+
+    # --- Concorrentes de olho (fictícios) ------------------------------------
+    for n, (prod, delta, ship) in enumerate(zip(products[:3], (-0.08, 0.06, -0.15), (True, False, True))):
+        price = round((prod.price_cents or 0) * (1 + delta))
+        db.add(CompetitorWatch(item_id=f"MLB99900000{n}", product_id=prod.id, title=f"{prod.name} (outra loja)",
+                               price_cents=price, previous_price_cents=round(price * 1.05) if n == 0 else None,
+                               price_changed_at=now - timedelta(hours=5) if n == 0 else None,
+                               free_shipping=ship, full=n == 2, status="active", available=20,
+                               checked_at=now, is_demo=True))
 
     # --- Uso de IA (fictício) ------------------------------------------------
     for _ in range(18):
