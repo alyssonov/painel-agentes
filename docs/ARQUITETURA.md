@@ -1003,3 +1003,28 @@ mode "veiculo"; `app/services/vehicles.py`): Shopee acha marca/modelo/ano pelo n
 domínio de veículos pelo dump de compatibilidades e manda `products_families` (até 10
 anos). Título e descrição com IA também na Shopee (`app/agents/listings_shopee.py`, fila
 `fila_anuncios_ia_shopee`). Tela Reputação (`/reputacao`) com os indicadores das duas lojas.
+
+## Layout simplificado e dinâmico (03/12/2026)
+
+Decisão do dono: aplicar os pacotes de layout de leitura e dinâmico.
+
+- **Leitura:** texto longo no topo das páginas vira 1 linha + `details.howto`
+  ("Como é calculado?" / "Como funciona?"). Estado vazio usa `.empty-friendly`
+  (uma frase, sem tabela vazia). Título da página = nome do item no menu.
+- **Precificação** em 2 níveis (`partials/pricing_tabs.html`): grupos Preços
+  (Correção, Sugestões de preço, Em massa, Calculadora), Concorrência
+  (Concorrentes, Catálogo do ML), Promoções e Impostos e taxas. As **Sugestões de
+  preço** saíram do Estoque para `/precificacao/sugestoes` (o Estoque só mostra um
+  aviso com link). As rotas de aprovar/descartar continuam em `/estoque-precos/preco/...`.
+- **Visão geral:** meta + ponto de equilíbrio num cartão (`.goals-card`);
+  cartões do mês sem "—"/"R$ 0,00" quando não há comparação; "Agentes agora" com
+  resumo e só os agentes que pedem algo (`AgentView.pending` = ações pendentes;
+  `needs_you` = pendente ou com erro).
+- **Dinâmico** (`app/web/static/js/app.js`): formulários POST dentro de
+  `[data-card]` são enviados por `fetch` — o cartão sai e o aviso (flash da
+  resposta) aparece no canto (`showToast`); se der erro de rede, envia do jeito
+  normal. Filtros `.hist-filters` aplicam ao mudar a opção. Blocos `[data-auto][id]`
+  da Visão geral se atualizam a cada minuto (não mexe no bloco em uso); o quadro
+  de pedidos usa HTMX `every 60s`. Tabelas longas usam `.table-wrap.is-tall`
+  (cabeçalho fixo). Pedidos: botões rápidos por situação e separador por dia.
+- **Celular:** adiado a pedido do dono (03/12/2026) — não é prioridade agora.

@@ -219,3 +219,9 @@ automáticas, nada manual).
   `shipments`) + atrasados; Full fica de fora. Sem conta real (simulação), o
   quadro mostra os pedidos fictícios do dia.
 - Linguagem do painel: português simples, sem jargão técnico.
+- Leitura (decisão de 03/12/2026, ver `docs/ARQUITETURA.md`, "Layout simplificado"):
+  subtítulo de 1 linha + "Como é calculado?" (`details.howto`) no lugar de texto
+  longo; estado vazio com uma frase (`.empty-friendly`); título da página igual
+  ao nome no menu; Precificação em 4 grupos com subabas. Aprovar/descartar em
+  cartões `[data-card]` funciona sem recarregar (aviso no canto); filtros aplicam
+  sozinhos.
