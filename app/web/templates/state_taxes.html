@@ -40,9 +40,9 @@
       <option value="">—</option>{% for uf in ufs %}<option value="{{ uf }}"{% if cfg.origin == uf %} selected{% endif %}>{{ uf }} · {{ names[uf] }}</option>{% endfor %}</select></label>
     {% if cfg.regime != 'simples' %}
     <label class="field"><span>PIS/Cofins (%)</span><input name="pis_cofins" inputmode="decimal" size="6" value="{{ fmt_pct(cfg.pis_cofins) }}"{% if not editable %} disabled{% endif %}></label>
-    <label class="check"><input type="checkbox" name="beneficio" value="1"{% if cfg.benefit %} checked{% endif %}{% if not editable %} disabled{% endif %}> Tenho benefício fiscal de ICMS (TARE, TTD, Compete…)</label>
-    <label class="field"><span>Carga do benefício nas vendas para outros estados (%)</span><input name="carga_inter" inputmode="decimal" size="6" value="{{ fmt_pct(cfg.benefit_inter) if cfg.benefit else '' }}"{% if not editable %} disabled{% endif %}></label>
-    <label class="field"><span>Carga nas vendas dentro do estado (%) <span class="muted small">vazio = sem benefício</span></span><input name="carga_intra" inputmode="decimal" size="6" value="{{ fmt_pct(cfg.benefit_intra) if cfg.benefit_intra is not none else '' }}"{% if not editable %} disabled{% endif %}></label>
+    <label class="check"><input type="checkbox" name="beneficio" value="1"{% if cfg.benefit %} checked{% endif %}{% if not editable %} disabled{% endif %}> Tenho benefício fiscal (TARE, TTD…) ou a carga efetiva do contador</label>
+    <label class="field"><span>Carga efetiva do ICMS nas vendas para outros estados (%) <span class="muted small">do termo ou do contador, já com os créditos</span></span><input name="carga_inter" inputmode="decimal" size="6" value="{{ fmt_pct(cfg.benefit_inter) if cfg.benefit else '' }}"{% if not editable %} disabled{% endif %}></label>
+    <label class="field"><span>Carga efetiva do ICMS dentro do estado (%) <span class="muted small">vazio = alíquota cheia</span></span><input name="carga_intra" inputmode="decimal" size="6" value="{{ fmt_pct(cfg.benefit_intra) if cfg.benefit_intra is not none else '' }}"{% if not editable %} disabled{% endif %}></label>
     <label class="check"><input type="checkbox" name="importado" value="1"{% if cfg.imported %} checked{% endif %}{% if not editable %} disabled{% endif %}> Produtos importados (interestadual de 4%)</label>
     {% endif %}
   </div>
@@ -50,7 +50,7 @@
   {% if cfg.regime == 'simples' %}
   <p class="muted small">Simples Nacional: a mesma % para todos os estados — alíquota efetiva do Anexo I (comércio) pelo faturamento dos últimos 12 meses ({{ v.rbt12_cents|brl }}): <strong>{{ fmt_pct(v.simples_rate|round(2)) }}%</strong>. Em geral não há DIFAL na venda para pessoa física de outro estado (decisão do STF, ADI 5464); alguns estados cobram mesmo assim — confirme com a contabilidade.</p>
   {% else %}
-  <p class="muted small">Para outro estado: {{ 'carga do benefício' if cfg.benefit else 'interestadual (7% ou 12%)' }} + DIFAL do estado do comprador (alíquota interna + FCP − interestadual) + PIS/Cofins sobre o preço sem o ICMS. {% if cfg.regime == 'real' %}Lucro Real: 9,25% menos os créditos das compras; produtos com PIS/Cofins monofásico (muitas autopeças) têm 0% na revenda — ajuste o número com a contabilidade. {% endif %}IRPJ e CSLL ficam fora: incidem sobre o lucro, não sobre o preço.</p>
+  <p class="muted small">Para outro estado: {{ 'carga efetiva do ICMS' if cfg.benefit else 'interestadual (7% ou 12%)' }} + DIFAL do estado do comprador (alíquota interna + FCP − interestadual) + PIS/Cofins sobre o preço sem o ICMS. {% if cfg.regime == 'real' %}Lucro Real: 9,25% menos os créditos das compras; produtos com PIS/Cofins monofásico (muitas autopeças) têm 0% na revenda — ajuste o número com a contabilidade. {% endif %}IRPJ e CSLL ficam fora: incidem sobre o lucro, não sobre o preço.</p>
   {% endif %}
 
   <div class="table-wrap">
@@ -65,7 +65,7 @@
           {% if cfg.regime == 'simples' %}
           <td class="num" colspan="3"><span class="muted small">no Simples</span></td>
           {% else %}
-          <td class="num">{{ fmt_pct(r.origin_part|round(2)) }}%{% if r.benefit_applied %}<br><span class="muted small">benefício</span>{% elif r.interstate is not none %}<br><span class="muted small">interestadual</span>{% endif %}</td>
+          <td class="num">{{ fmt_pct(r.origin_part|round(2)) }}%{% if r.benefit_applied %}<br><span class="muted small">carga efetiva</span>{% elif r.interstate is not none %}<br><span class="muted small">interestadual</span>{% endif %}</td>
           <td class="num">{{ (fmt_pct(r.difal|round(2)) ~ '%') if r.interstate is not none else '—' }}</td>
           <td class="num">{{ fmt_pct(r.pis_cofins|round(2)) }}%</td>
           {% endif %}
@@ -78,6 +78,6 @@
     </table>
   </div>
   {% if editable %}<div class="actions"><button class="btn btn-primary" type="submit">Salvar e recalcular</button></div>{% endif %}
-  <p class="muted small">"Pelas notas": ICMS do seu estado (ou a carga do benefício, que não aparece na nota) + DIFAL/FCP e PIS/Cofins destacados nas notas emitidas no Olist para aquele estado (só com {{ min_invoices }} notas ou mais). "DIFAL ± pp": a nota mostra um DIFAL diferente da tabela — confira a alíquota daquele estado (pode ser o FCP, produto com alíquota própria ou substituição tributária). {{ source }}. A média usa o faturamento dos últimos 90 dias por estado (o mesmo de Vendas por estado).</p>
+  <p class="muted small">"Pelas notas": ICMS do seu estado (ou a carga efetiva informada, já que o benefício e os créditos não aparecem na nota) + DIFAL/FCP e PIS/Cofins destacados nas notas emitidas no Olist para aquele estado (só com {{ min_invoices }} notas ou mais). "DIFAL ± pp": a nota mostra um DIFAL diferente da tabela — confira a alíquota daquele estado (pode ser o FCP, produto com alíquota própria ou substituição tributária). {{ source }}. A média usa o faturamento dos últimos 90 dias por estado (o mesmo de Vendas por estado).</p>
 </form>
 {% endblock %}
