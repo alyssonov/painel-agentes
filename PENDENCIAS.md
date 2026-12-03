@@ -26,7 +26,7 @@ Situações: 🔴 bloqueia algo · 🟡 em andamento · ⚪ ainda não necessár
 | T9 | Informar o **saldo de hoje** e o **dia de vencimento** das despesas | Financeiro → Caixa previsto / Despesas | 🟡 |
 | T10 | Criar as **tarefas do dia** da equipe | Operação → Tarefas | 🟡 |
 | T11 | Testar a **conferência de embalagem** com o leitor (o painel aprende os códigos na primeira vez) | Pedidos → Conferir embalagem | 🟡 |
-| T12 | Ligar o **sino** (avisos com som) em cada computador e abrir o **modo TV** no monitor do galpão | topo / Visão geral → Abrir no modo TV | ⚪ quando quiser |
+| T12 | Abrir o **modo TV** no monitor do galpão | Visão geral → Abrir no modo TV | ⚪ quando quiser |
 
 ## A. Decisões (preciso da sua resposta antes de mexer)
 
@@ -175,7 +175,7 @@ Situações: 🔴 bloqueia algo · 🟡 em andamento · ⚪ ainda não necessár
 | Login como no Olist (`usuario@loja`), login de criador (`nome@criador`), e-mail opcional | 30/11–01/12/2026 |
 | Filtro por tipo de aviso em "O que pede atenção hoje" (por pessoa) | 01/12/2026 |
 | "Entrar" falhando com sessão expirada (tela de entrada guardada pelo navegador) | 01/12/2026 |
-| Meta do mês, busca única (Ctrl+K), modo TV, produtividade, avisos com som, datas fortes, produtos que vendem juntos, conferência com leitor, tarefas do dia, caixa previsto, resumo semanal com IA, o que fazer com produtos parados | 01/12/2026 |
+| Meta do mês, modo TV, produtividade, datas fortes, produtos que vendem juntos, conferência com leitor, tarefas do dia, caixa previsto, resumo semanal com IA, o que fazer com produtos parados | 01/12/2026 |
 
 ## D. Próximas ideias
 

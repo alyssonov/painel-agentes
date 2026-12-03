@@ -122,7 +122,7 @@ details > summary { cursor: pointer; }
 .topbar .muted { margin-top: 2px; }
 .topbar-user { display: flex; align-items: center; gap: 6px; flex: none; }
 .topbar > div:first-child { min-width: 0; }
-@media (max-width: 1200px) { .topbar { flex-wrap: wrap; } .topbar-user { flex-wrap: wrap; flex: 1 1 100%; } .gs-results { left: 0; right: auto; } }
+@media (max-width: 1200px) { .topbar { flex-wrap: wrap; } .topbar-user { flex-wrap: wrap; flex: 1 1 100%; } }
 .topbar > div:first-child { flex: 1 1 320px; }
 .topbar-user form { margin: 0; }
 .icon-btn { display: grid; place-items: center; width: 36px; height: 36px; border-radius: var(--radius-sm); border: 1px solid var(--line);
@@ -836,28 +836,6 @@ form > .card { margin-bottom: 16px; }
 .goal-empty form { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 .goal-empty-text { flex: 1 1 320px; font-size: 14px; color: var(--ink-2); }
 
-/* Busca única do topo (Ctrl+K). */
-.gs { position: relative; margin: 0; }
-.gs-box { display: flex; align-items: center; gap: 8px; height: 34px; padding: 0 10px; width: 200px; border-radius: var(--radius-sm);
-  border: 1px solid var(--line); background: var(--field); color: var(--muted); }
-.gs-box:focus-within { border-color: var(--accent); box-shadow: var(--focus); }
-.gs-box .icon { width: 15px; height: 15px; flex: none; }
-.gs-box input { flex: 1; min-width: 0; height: auto; padding: 0; border: 0 !important; border-radius: 0; box-shadow: none !important;
-  background: transparent; color: var(--ink); font: inherit; font-size: 13px; outline: none; }
-.gs-results { position: absolute; right: 0; top: calc(100% + 6px); z-index: 40; width: 420px; max-width: calc(100vw - 32px); }
-.gs-panel { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius-lg); box-shadow: var(--shadow);
-  padding: 8px; max-height: 70vh; overflow-y: auto; }
-.gs-group + .gs-group { margin-top: 6px; border-top: 1px solid var(--line); padding-top: 6px; }
-.gs-label { font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--nav-group); padding: 4px 8px; }
-.gs-hit { display: flex; flex-direction: column; padding: 7px 8px; border-radius: var(--radius-sm); color: var(--ink); text-decoration: none; }
-.gs-hit:hover, .gs-hit:focus { background: var(--card-2); outline: none; }
-.gs-title { font-size: 14px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.gs-detail { font-size: 12px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.gs-more { display: inline-block; padding: 4px 8px; }
-.gs-empty { padding: 10px 8px; color: var(--muted); font-size: 14px; }
-.gs-list { list-style: none; padding: 0; margin: 6px 0 14px; display: grid; gap: 6px; }
-.gs-page-field input { width: 360px; max-width: 100%; }
-@media (max-width: 640px) { .gs, .gs-box { width: 100%; } .gs { flex: 1 1 100%; } .gs-results { left: 0; right: auto; width: 100%; } }
 
 /* Modo TV do galpão (/tv): letras grandes, leitura de longe. */
 .page-tv { background: var(--bg); }
@@ -896,16 +874,6 @@ form > .card { margin-bottom: 16px; }
 @media (max-width: 900px) { .tv { padding: 16px; } .tv-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .tv-list { grid-template-columns: 1fr; } .tv-stat-value { font-size: 56px; } .tv-clock { font-size: 36px; } .tv-title { font-size: 28px; } }
 
-/* Sino dos avisos com som + avisos no canto da tela. */
-.icon-btn .icon { width: 16px; height: 16px; }
-.bell.is-on { color: var(--accent); border-color: var(--accent); background: var(--accent-soft); }
-.toasts { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); z-index: 60; display: grid; gap: 8px;
-  width: min(420px, calc(100vw - 32px)); }
-.toast { display: block; padding: 12px 16px; border-radius: var(--radius-lg); background: var(--card); border: 1px solid var(--line);
-  border-left: 4px solid var(--info-bar); box-shadow: var(--shadow); color: var(--ink); font-weight: 600; text-decoration: none; }
-.toast-venda { border-left-color: var(--ok-bar); }
-.toast-pergunta { border-left-color: var(--warn-bar); }
-.toast-urgente { border-left-color: var(--danger-bar); }
 
 /* Conferência de embalagem (/envios/conferir). */
 .pk { display: grid; gap: 14px; max-width: 900px; }

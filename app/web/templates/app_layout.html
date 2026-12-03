@@ -29,14 +29,6 @@
         {% block page_subtitle %}{% endblock %}
       </div>
       <div class="topbar-user">
-        <form class="gs" method="get" action="/busca" role="search">
-          <label class="gs-box"><svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>
-            <span class="sr-only">Buscar no painel</span>
-            <input type="search" name="q" placeholder="Buscar (Ctrl+K)" autocomplete="off" data-busca-global
-                   hx-get="/busca/rapida" hx-trigger="input changed delay:250ms, search" hx-target="#gs-resultados"
-                   hx-sync="this:replace"></label>
-          <div id="gs-resultados" class="gs-results"></div>
-        </form>
         {% if dry_run %}
         {% set sim_text = 'mostrando dados reais (só leitura)' if real_data else 'dados fictícios' %}
         <span class="sim-chip" role="status" title="Modo simulação: {{ sim_text }}. Nada é enviado aos clientes nem alterado nas lojas.">
@@ -45,9 +37,6 @@
         </span>
         {% endif %}
         {% if store_name %}<span class="store-chip" title="Loja"><svg class="icon" aria-hidden="true"><use href="#i-store"/></svg><span class="sr-only">Loja: </span>{{ store_name }}</span>{% endif %}
-        <button type="button" class="icon-btn bell" data-avisos aria-pressed="false" title="Ligar avisos com som"
-                aria-label="Ligar avisos com som (pergunta nova, venda nova, problema urgente)">
-          <svg class="icon" aria-hidden="true"><use href="#i-bell"/></svg></button>
         <form method="post" action="/logout">
           <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
           <button class="btn btn-ghost" type="submit" title="Sair">
@@ -63,7 +52,6 @@
   </main>
   <div class="chart-tip" id="chart-tip" role="status" hidden></div>
   {% if can('usar_assistente') and not current_path.startswith('/assistente') %}
-  <div class="toasts" data-toasts aria-live="polite"></div>
   <button type="button" class="asst-fab" data-asst-abrir aria-expanded="false" aria-controls="asst-pop" aria-label="Abrir o assistente de IA">
     <svg class="icon"><use href="#i-bot"/></svg><span class="asst-fab-label" aria-hidden="true">Assistente</span>
   </button>
