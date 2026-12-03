@@ -111,7 +111,13 @@ details > summary { cursor: pointer; }
 .nav { display: flex; flex-direction: column; gap: 14px; }
 .nav-group { display: flex; flex-direction: column; gap: 2px; }
 .nav-group-title { font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .08em;
-  color: var(--nav-group); padding: 0 12px 4px; }
+  color: var(--nav-group); padding: 2px 12px 4px; display: flex; justify-content: space-between; align-items: center;
+  width: 100%; background: none; border: 0; font-family: inherit; cursor: pointer; text-align: left; border-radius: 6px; }
+.nav-group-title::after { content: "▾"; font-size: 11px; }
+.nav-group-title:hover { color: var(--ink-2); }
+.nav-group-title:focus-visible { outline: none; box-shadow: var(--focus); }
+.nav-group.is-closed .nav-group-title::after { content: "▸"; }
+.nav-group.is-closed .nav-item { display: none; }
 .nav-item { position: relative; display: flex; align-items: center; gap: 11px; padding: 8px 12px;
   border-radius: var(--radius-sm); text-decoration: none; color: var(--ink-2); font-weight: 500; font-size: 14px; }
 .nav-item .icon { color: var(--muted); }
@@ -312,7 +318,7 @@ input[type=checkbox], input[type=radio] { accent-color: var(--accent); width: 16
 .overview-grid { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 14px; align-items: stretch; }
 .overview-grid-even { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
 .integration-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
-.agent-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 14px; align-items: stretch;
+.agent-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 14px; align-items: stretch;
   grid-auto-rows: 1fr; /* todos os cartões do mesmo tamanho (o maior define) */ }
 .report-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); gap: 16px; align-items: start; }
 .report-side { display: flex; flex-direction: column; gap: 16px; }
@@ -369,6 +375,11 @@ a.seg { text-decoration: none; display: inline-block; }
 .agent-side { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; }
 .agent-card { display: flex; flex-direction: column; gap: 12px; }
 .agent-card.is-soon { opacity: .7; }
+.agent-area { font-size: 12px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: var(--nav-group); margin: 6px 0 -6px; }
+.agent-today { display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: baseline; padding: 8px 12px; border-radius: var(--radius-sm);
+  background: var(--card-2); border: 1px solid var(--line); font-size: 13.5px; }
+.readonly-tag { display: inline-block; vertical-align: middle; margin-left: 4px; padding: 1px 8px; border-radius: 999px; font-size: 11px;
+  font-weight: 600; background: var(--neutral-soft); color: var(--muted); white-space: nowrap; }
 .rules summary { font-weight: 600; color: var(--link); }
 .rules-form { display: flex; flex-direction: column; gap: 10px; margin-top: 10px; }
 
@@ -541,6 +552,7 @@ form > .card { margin-bottom: 16px; }
   .nav { flex-direction: row; overflow-x: auto; padding-bottom: 8px; gap: 2px; }
   .nav-group { flex-direction: row; gap: 2px; }
   .nav-group-title { display: none; }
+  .nav-group.is-closed .nav-item { display: flex; }
   .nav-item { white-space: nowrap; }
   .nav-item.is-active::before { display: none; }
   .conn-grid { grid-template-columns: minmax(0, 1fr); }
@@ -1121,3 +1133,17 @@ form > .card { margin-bottom: 16px; }
 .qchip-warn { border-color: var(--warn-bar); color: var(--warn); }
 .day-sep td { background: var(--card-2); color: var(--ink-2); font-size: 12px; font-weight: 700; text-transform: uppercase;
   letter-spacing: .04em; padding-top: 7px; padding-bottom: 7px; }
+/* Caixa previsto: gráfico do saldo e dias agrupados. */
+.cash-chart { width: 100%; height: 220px; display: block; overflow: visible; }
+.cash-line { fill: none; stroke: var(--chart-1); stroke-width: 3; vector-effect: non-scaling-stroke; }
+.cash-zero { stroke: var(--chart-base); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.cash-out { stroke: var(--warn); stroke-width: 1.5; stroke-dasharray: 4 4; vector-effect: non-scaling-stroke; }
+.cash-pt { fill: transparent; cursor: pointer; }
+.cash-pt:hover, .cash-pt:focus { fill: var(--accent-soft); outline: none; }
+.cash-neg { fill: var(--danger); pointer-events: none; }
+.cash-label { fill: var(--muted); font-size: 11px; text-anchor: middle; }
+.cash-legend .lg-out { color: var(--warn); font-weight: 700; }
+.cash-legend .lg-neg { color: var(--danger); }
+.cash-group td { background: var(--card-2); }
+.link-button { background: none; border: 0; padding: 0; font: inherit; font-size: 13px; color: var(--ink-2); cursor: pointer; text-align: left; }
+.link-button:hover { color: var(--link); }

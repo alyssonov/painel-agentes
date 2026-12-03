@@ -3,25 +3,32 @@
 {% block page_title %}Agentes{% endblock %}
 {% block page_subtitle %}<p class="muted">Cada agente cuida de uma parte da loja. Ligue, pause e ajuste as regras de cada um.</p>{% endblock %}
 {% block content %}
+{% if not ai_configured %}{% set setup = 'ia' %}{% set setup_what = 'sem ela, o Respondedor de perguntas e o Criador de anúncios não sugerem textos' %}{% include "partials/setup_notice.html" %}{% endif %}
+{# Agentes separados por área (decisão de 03/12/2026). Agente novo: acrescente o slug numa área. #}
+{% set areas = [('Atendimento', ['perguntas', 'posvenda', 'avaliacoes', 'reputacao']),
+                ('Preços e anúncios', ['precos', 'anuncios', 'margem', 'impulsionar']),
+                ('Estoque e envio', ['estoque', 'despacho', 'nfe']),
+                ('Relatórios', ['relatorio'])] %}
+{% set placed = areas|map(attribute=1)|sum(start=[]) %}
+{% set others = cards|rejectattr('agent.slug', 'in', placed)|list %}
+{% for area, slugs in areas + ([('Outros', others|map(attribute='agent.slug')|list)] if others else []) %}
+<h2 class="agent-area">{{ area }}</h2>
 <div class="agent-grid">
-{% for c in cards %}
+{% for slug in slugs %}{% for c in cards if c.agent.slug == slug %}
   {% set a = c.agent %}
   <section class="card agent-card{% if not c.implemented %} is-soon{% endif %}" aria-labelledby="ag-{{ a.slug }}">
     <div class="integration-head">
-      <h2 id="ag-{{ a.slug }}" class="card-title">{{ a.name }}</h2>
+      <h2 id="ag-{{ a.slug }}" class="card-title">{{ a.name }}{% if c.implemented and a.slug in ('estoque', 'avaliacoes', 'margem', 'nfe', 'despacho', 'reputacao') %} <span class="readonly-tag" title="Só lê e avisa: não altera nada no Olist nem nos marketplaces">Só lê</span>{% elif c.implemented and a.slug in ('anuncios', 'precos', 'posvenda', 'impulsionar') %} <span class="readonly-tag" title="Sugere mudanças, mas nada acontece sem a sua aprovação">Pede aprovação</span>{% endif %}</h2>
       {% if not c.implemented %}<span class="badge badge-pausado">Chega na fase {{ c.phase }}</span>
       {% elif a.enabled %}<span class="badge badge-ok">Ativo</span>{% else %}<span class="badge badge-pausado">Pausado</span>{% endif %}
     </div>
     <p class="muted">{{ a.description }}</p>
 
     {% if c.implemented %}
-      <dl class="facts">
-        <div><dt>Hoje</dt><dd>{{ c.metric }}</dd></div>
-        <div><dt>Última rodada</dt><dd>{{ c.last_run or '—' }}{% if c.run_status == 'erro' %} (com erro){% endif %}</dd></div>
-      </dl>
+      <p class="agent-today"><span><strong>Hoje:</strong> {{ c.metric }}</span>
+        <span class="muted small{% if c.run_status == 'erro' %} text-danger{% endif %}">última rodada {{ c.last_run or '—' }}{% if c.run_status == 'erro' %} (com erro){% endif %}</span></p>
 
       {% if a.slug == 'perguntas' %}
-        {% if not ai_configured %}<p class="notice small">Falta a chave da Claude API (<code>ANTHROPIC_API_KEY</code> no <code>.env</code>). Sem ela o agente não sugere respostas.</p>{% endif %}
         {% if not ml_connected %}<p class="notice small">Conecte o Mercado Livre em <a class="link" href="/integracoes">Contas conectadas</a>.</p>{% endif %}
       {% endif %}
 
@@ -50,8 +57,7 @@
           Roda a cada {{ c.interval }} minutos.
         {% elif a.slug == 'relatorio' %}Envia o resumo do dia por e-mail para quem estiver cadastrado em <a class="link" href="/relatorios">Relatórios</a>.
         Confere a cada {{ c.interval }} minutos se já está na hora.
-        {% else %}Só lê e avisa: não altera nada no Olist nem nos marketplaces.
-        Roda a cada {{ c.interval }} minutos.{% endif %}
+        {% else %}Roda a cada {{ c.interval }} minutos.{% endif %}
       </p>
 
       {% if c.rules %}
@@ -83,6 +89,7 @@
       {% endif %}
     {% endif %}
   </section>
-{% endfor %}
+{% endfor %}{% endfor %}
 </div>
+{% endfor %}
 {% endblock %}

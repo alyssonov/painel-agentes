@@ -1,9 +1,10 @@
 {% extends "app_layout.html" %}
 {% block title %}Impulsionar na Shopee{% endblock %}
 {% block page_title %}Anúncios{% endblock %}
-{% block page_subtitle %}<p class="muted">Impulsionar na Shopee: a Shopee deixa colocar até {{ slots }} anúncios no topo por {{ hours }} horas, de graça. O agente escolhe os que têm estoque e mais vendem e propõe a cada rodada; {% if agent and agent.mode == 'automatico' %}está no <strong>automático</strong>: impulsiona sozinho.{% else %}está no <strong>manual</strong>: nada é enviado sem a sua aprovação.{% endif %}</p>{% endblock %}
+{% block page_subtitle %}<p class="muted">Até {{ slots }} anúncios no topo da Shopee por {{ hours }} horas, de graça. O agente escolhe os que têm estoque e mais vendem; {% if agent and agent.mode == 'automatico' %}está no <strong>automático</strong>: impulsiona sozinho.{% else %}está no <strong>manual</strong>: nada é enviado sem a sua aprovação.{% endif %}</p>{% endblock %}
 {% block content %}
-<div class="toolbar"><a class="btn btn-ghost" href="/anuncios">← Anúncios</a><div class="toolbar-actions">{% if agent %}<a class="btn btn-secondary" href="/agentes#ag-{{ agent.slug }}">Regras do agente →</a>{% endif %}</div></div>
+{% set listing_tab = 'impulsionar' %}{% include "partials/listing_tabs.html" %}
+<div class="toolbar"><span></span><div class="toolbar-actions">{% if agent %}<a class="btn btn-secondary" href="/agentes#ag-{{ agent.slug }}">Regras do agente →</a>{% endif %}</div></div>
 
 <section class="card" aria-labelledby="boost-pending">
   <div class="card-head"><h2 id="boost-pending" class="card-title">Proposta do agente</h2>

@@ -161,6 +161,45 @@
   {% endif %}
 </section>
 
+<section class="card conn" id="ligar-ia" aria-labelledby="ia-title">
+  <header class="conn-head">
+    <div><h2 id="ia-title" class="conn-name">Inteligência artificial (Claude)</h2><p class="conn-sub">Sugestões de resposta, textos e resumos</p></div>
+    {% if ai_configured %}<span class="badge badge-ok">Ligada</span>{% else %}<span class="badge badge-pausado">Desligada</span>{% endif %}
+  </header>
+  {% if not ai_configured %}
+    <p class="conn-missing">Sem ela, os agentes não sugerem respostas nem textos, e o resumo da semana vem só com os números.</p>
+    <details class="conn-help"><summary>Como configurar</summary>
+      <ol class="steps">
+        <li>Crie uma chave em console.anthropic.com (API Keys) e coloque crédito em Billing.</li>
+        <li>No arquivo <code>.env</code>, preencha <code>ANTHROPIC_API_KEY</code> com a chave.</li>
+        <li>Feche a janela do painel e ligue de novo.</li>
+      </ol>
+    </details>
+  {% else %}
+    <p class="conn-tip">O gasto diário tem um teto definido no <code>.env</code> (<code>AI_DAILY_BUDGET_BRL</code>).</p>
+  {% endif %}
+</section>
+
+<section class="card conn" id="ligar-email" aria-labelledby="email-title">
+  <header class="conn-head">
+    <div><h2 id="email-title" class="conn-name">E-mail dos relatórios e avisos</h2><p class="conn-sub">Relatório diário, resumo da semana e automações</p></div>
+    {% if email_configured %}<span class="badge badge-ok">Ligado</span>{% else %}<span class="badge badge-pausado">Desligado</span>{% endif %}
+  </header>
+  {% if not email_configured %}
+    <p class="conn-missing">Sem ele, os relatórios e avisos por e-mail não saem.</p>
+    <details class="conn-help"><summary>Como configurar</summary>
+      <ol class="steps">
+        <li>No Gmail: myaccount.google.com &gt; Segurança &gt; ative a <b>Verificação em duas etapas</b>.</li>
+        <li>Ainda em Segurança, abra <b>Senhas de app</b>, crie uma chamada “Gerente do Ano” e copie a senha de 16 letras.</li>
+        <li>No arquivo <code>.env</code>, preencha <code>SMTP_USER</code> (o e-mail) e <code>SMTP_PASSWORD</code> (a senha de app).</li>
+        <li>Feche a janela do painel e ligue de novo.</li>
+      </ol>
+    </details>
+  {% else %}
+    <p class="conn-tip">Os destinatários ficam em <a class="link" href="/relatorios">Relatórios</a>.</p>
+  {% endif %}
+</section>
+
 </div>
 
 <p class="muted small" id="imposto">O imposto e os outros custos por venda (embalagem, etiqueta…) agora ficam em <a class="link" href="/precificacao/impostos">Precificação → Impostos e custos</a>.</p>

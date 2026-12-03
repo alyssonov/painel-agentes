@@ -114,7 +114,7 @@ class AIClient:
         if self._transport is not None:
             return self._transport
         if not get_settings().anthropic_api_key:
-            raise AINotConfigured("Falta a chave da Claude API (ANTHROPIC_API_KEY no .env).")
+            raise AINotConfigured("A IA ainda não está ligada (Contas conectadas → Inteligência artificial; falta ANTHROPIC_API_KEY).")
         return anthropic_transport
 
     def complete_json(self, *, task: str, agent_slug: str, system: str, user: str, schema: dict,

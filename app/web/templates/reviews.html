@@ -1,8 +1,9 @@
 {% extends "app_layout.html" %}
 {% block title %}Avaliações e devoluções{% endblock %}
-{% block page_title %}Avaliações e devoluções{% endblock %}
-{% block page_subtitle %}<p class="muted">Últimos 90 dias, por produto: nota das avaliações, avaliações negativas e reclamações/devoluções (avaliações do Mercado Livre e da Shopee; reclamações do Mercado Livre). <a class="link-light" href="/pos-venda">← Voltar para Pós-venda</a></p>{% endblock %}
+{% block page_title %}Pós-venda{% endblock %}
+{% block page_subtitle %}<p class="muted">Últimos 90 dias, por produto: nota das avaliações, avaliações negativas e reclamações/devoluções (avaliações do Mercado Livre e da Shopee; reclamações do Mercado Livre).</p>{% endblock %}
 {% block content %}
+{% set postsale_tab = 'avaliacoes' %}{% include "partials/postsale_tabs.html" %}
 <section class="stats" aria-label="Resumo">
   <article class="card stat {{ 'tone-warn' if claims else 'tone-ok' }}">
     <p class="stat-label">Reclamações e devoluções</p><p class="stat-value">{{ claims }}</p>

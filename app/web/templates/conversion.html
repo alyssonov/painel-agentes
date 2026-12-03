@@ -1,13 +1,13 @@
 {% extends "app_layout.html" %}
 {% block title %}Conversão dos anúncios{% endblock %}
-{% block page_title %}Conversão dos anúncios{% endblock %}
-{% block page_subtitle %}<p class="muted">De cada 100 visitas, quantas viram venda — por marketplace e por anúncio — e quanto das vendas vem da publicidade. Anúncio com muita visita e pouca venda costuma ter problema de preço, foto, título ou compatibilidade.</p>{% endblock %}
+{% block page_title %}Anúncios{% endblock %}
+{% block page_subtitle %}<p class="muted">De cada 100 visitas, quantas viram venda — e quanto das vendas vem da publicidade.</p><details class="howto"><summary>Como ler?</summary><div class="howto-body"><p>Mostra a conversão por marketplace e por anúncio. Anúncio com muita visita e pouca venda costuma ter problema de preço, foto, título ou compatibilidade.</p></div></details>{% endblock %}
 {% block content %}
+{% set listing_tab = 'conversao' %}{% include "partials/listing_tabs.html" %}
 <div class="toolbar">
   <div class="segmented segmented-light" role="group" aria-label="Marketplace">
     {% for value, label in [('', 'Todos'), ('ml', 'Mercado Livre'), ('shopee', 'Shopee')] %}<a class="seg{% if canal == value %} is-active{% endif %}" href="?canal={{ value }}&aba={{ aba }}">{{ label }}</a>{% endfor %}
   </div>
-  <div class="toolbar-actions"><a class="btn btn-secondary" href="/anuncios">← Anúncios</a></div>
 </div>
 
 <section class="stats" aria-label="Conversão por marketplace">

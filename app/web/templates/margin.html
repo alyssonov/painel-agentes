@@ -9,11 +9,6 @@
     <a class="seg{% if periodo == value %} is-active{% endif %}" href="?periodo={{ value }}">{{ label }}</a>
     {% endfor %}
   </div>
-  <div class="toolbar-actions">
-    <a class="btn btn-secondary" href="/margem/graficos">Gráficos →</a>
-    <a class="btn btn-secondary" href="/margem/recebimentos">Previsão de recebimentos →</a>
-    <a class="btn btn-secondary" href="/margem/curva-abc">Curva ABC dos produtos →</a>
-  </div>
 </div>
 
 <form class="card sale-search" method="get" action="/margem/venda" role="search">
@@ -80,8 +75,8 @@
   <div class="card-head"><h2 class="card-title">Por produto</h2><span class="muted small">{{ period_label }} · prejuízo primeiro</span></div>
   <form class="hist-filters no-print" method="get" action="/margem">
     <input type="hidden" name="periodo" value="{{ periodo }}">
-    <label class="field"><span>Margem</span><select name="filtro">{% for value, label in filters %}<option value="{{ value }}"{% if filtro == value %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
-    <label class="field"><span>%</span><input name="pct" inputmode="decimal" placeholder="ex.: 10" value="{{ pct }}" size="6"></label>
+    <label class="field"><span>Mostrar produtos</span><select name="filtro">{% for value, label in filters %}<option value="{{ value }}"{% if filtro == value %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+    <label class="field"><span>Margem (%)</span><input name="pct" inputmode="decimal" placeholder="ex.: 10" value="{{ pct }}" size="6"></label>
     {% set qs = 'periodo=' ~ periodo ~ ('&filtro=' ~ filtro ~ '&pct=' ~ pct if filtro else '') %}
     <div class="actions"><button class="btn btn-primary" type="submit">Filtrar</button>
       <a class="btn btn-secondary" href="/margem/produtos.csv?{{ qs }}">Baixar planilha (Excel)</a>

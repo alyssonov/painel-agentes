@@ -72,7 +72,7 @@ def test_previsao_dia_a_dia(db):
 def test_pagina_de_recebimentos(logged_client, db):
     html = logged_client.get("/margem/recebimentos").text  # simulação: dados fictícios
     assert "Previsão de recebimentos" in html and "Próximos 7 dias" in html and "style=" not in html
-    assert "Previsão de recebimentos" in logged_client.get("/margem").text
+    assert 'href="/margem/recebimentos"' in logged_client.get("/margem").text  # pelo menu
 
 
 def test_valor_recebido_vai_para_a_venda(db):

@@ -1,0 +1,5 @@
+{# Abas de Pós-venda (decisão de 03/12/2026). Use: {% set postsale_tab = 'mensagens' %}{% include "partials/postsale_tabs.html" %} #}
+<nav class="segmented segmented-light pricing-tabs" aria-label="Pós-venda">
+  <a class="seg{% if postsale_tab == 'mensagens' %} is-active{% endif %}" href="/pos-venda"{% if postsale_tab == 'mensagens' %} aria-current="page"{% endif %}>Mensagens e reclamações</a>
+  <a class="seg{% if postsale_tab == 'avaliacoes' %} is-active{% endif %}" href="/pos-venda/avaliacoes"{% if postsale_tab == 'avaliacoes' %} aria-current="page"{% endif %}>Avaliações e devoluções por produto</a>
+</nav>

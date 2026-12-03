@@ -46,7 +46,7 @@ def test_conversao_por_anuncio_e_pela_publicidade(logged_client, db):
     assert items["MLB2"].views == 200 and items["MLB2"].low  # 0,5% contra média de 1,5%
     html = logged_client.get("/anuncios/conversao").text
     assert "Muita visita, pouca venda" in html and "Retrovisor" in html
-    assert "Conversão (visitas → vendas)" in logged_client.get("/anuncios").text
+    assert 'href="/anuncios/conversao"' in logged_client.get("/anuncios").text  # aba Conversão
 
 
 def test_sem_fotos_suficientes(db):

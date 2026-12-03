@@ -19,7 +19,7 @@
     <article class="qcard{% if a.needs_human %} qcard-human{% endif %}" data-card>
       <div class="qcard-top">
         <span class="chip chip-{{ q.channel }}">{{ item.channel_label }}</span>
-        <span class="muted small">{{ item.asked }}</span>
+        <span class="muted small" title="Perguntada em {{ item.asked }}">{{ q.asked_at|ago }}</span>
         {% if a.status == 'falhou' %}<span class="badge badge-erro">Não foi enviada</span>
         {% elif a.needs_human %}<span class="badge badge-atencao">Precisa de você</span>
         {% else %}<span class="badge conf-{{ a.confidence }}">Confiança {{ a.confidence }}</span>{% endif %}
@@ -55,7 +55,7 @@
     <article class="qcard" data-card>
       <div class="qcard-top">
         <span class="chip chip-{{ q.channel }}">{{ item.channel_label }}</span>
-        <span class="muted small">{{ item.asked }}</span>
+        <span class="muted small" title="Perguntada em {{ item.asked }}">{{ q.asked_at|ago }}</span>
         <span class="badge badge-info">Sem sugestão ainda</span>
       </div>
       {% if q.listing_title %}<p class="qcard-product">{{ q.listing_title }}</p>{% endif %}
@@ -76,17 +76,18 @@
 </section>
 
 <section class="card" aria-labelledby="hoje-title">
-  <div class="card-head"><h2 id="hoje-title" class="card-title">Respondidas hoje</h2></div>
+  <div class="card-head"><h2 id="hoje-title" class="card-title">Respondidas hoje{% if answered %} <span class="count">{{ answered|length }}</span>{% endif %}</h2></div>
   {% if answered %}
   <ul class="answered">
     {% for item in answered %}
-    <li>
+    <li{% if loop.index > 5 %} data-more hidden{% endif %}>
       <p class="answered-q"><span class="chip chip-{{ item.q.channel }}">{{ item.channel_label }}</span> “{{ item.q.text }}”</p>
       <p class="answered-a">{{ item.q.answer_text }}</p>
       <p class="muted small">às {{ item.at }}{% if item.q.status == 'respondida_simulacao' %} · simulação (não enviada){% endif %}</p>
     </li>
     {% endfor %}
   </ul>
+  {% if answered|length > 5 %}<button type="button" class="link-button" data-show-more>Ver todas as {{ answered|length }}</button>{% endif %}
   {% else %}
   <p class="muted">Nenhuma ainda hoje.</p>
   {% endif %}

@@ -5,7 +5,7 @@
 {% block content %}
 
 {% if not email_configured %}
-<p class="notice">O e-mail que envia os avisos ainda não está configurado (<code>SMTP_USER</code> e <code>SMTP_PASSWORD</code> no <code>.env</code>, o mesmo do relatório diário). Dá para ligar as automações, mas nada sai até configurar.</p>
+{% set setup = 'email' %}{% set setup_what = 'dá para ligar as automações, mas nada sai até configurar' %}{% include "partials/setup_notice.html" %}
 {% endif %}
 
 <section class="card auto-general" aria-labelledby="geral-title">

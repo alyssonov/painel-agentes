@@ -106,7 +106,7 @@ def purchase_csv(db: Session = Depends(get_db), user: User = Depends(current_use
 
 
 MARGIN_PERIODS = PERIODS + [("mes", "Este mês"), ("90", "90 dias")]
-MARGIN_FILTERS = [("", "Todos"), ("abaixo", "Margem abaixo de"), ("acima", "Margem acima de")]
+MARGIN_FILTERS = [("", "Todos"), ("abaixo", "Com margem abaixo de…"), ("acima", "Com margem acima de…")]
 
 
 def _margin_period(periodo: str):

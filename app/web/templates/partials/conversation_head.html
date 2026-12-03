@@ -1,7 +1,7 @@
 {# Cabeçalho de uma conversa pós-venda: pedido, envio e últimas mensagens. #}
 <div class="qcard-top">
   <span class="chip chip-{{ c.channel }}">{{ item.channel_label }}</span>
-  <span class="muted small">{{ item.order_label }} · última mensagem {{ item.last_at }}</span>
+  <span class="muted small">{{ item.order_label }} · <span title="Última mensagem em {{ item.last_at }}">última mensagem {{ item.c.last_message_at|ago }}</span></span>
   {% if item.blocked %}<span class="badge badge-erro">Bloqueada</span>
   {% elif item.action is defined and item.action.status == 'falhou' %}<span class="badge badge-erro">Não foi enviada</span>
   {% elif item.action is defined and item.action.needs_human %}<span class="badge badge-atencao">Precisa de você</span>

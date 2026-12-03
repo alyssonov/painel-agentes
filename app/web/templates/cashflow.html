@@ -34,22 +34,44 @@
 <p class="notice notice-danger">⚠ O caixa fica negativo em <strong>{{ flow.first_negative.day.strftime('%d/%m') }}</strong>
   ({{ flow.first_negative.balance|brl }}). Vale adiantar recebimentos, segurar compras ou renegociar um vencimento.</p>
 {% endif %}
+{% macro day_row(d, group=none) %}
+        <tr{% if group %} data-row-group="{{ group }}" hidden{% endif %}><td>{{ d.day.strftime('%d/%m') }} <span class="muted small">{{ ['seg', 'ter', 'qua', 'qui', 'sex', 'sáb', 'dom'][d.day.weekday()] }}</span></td>
+          <td class="num">{{ d.inflow|brl if d.inflow else '—' }}</td>
+          <td class="num">{% if d.outflow %}{{ d.outflow|brl }}<br><span class="muted small">{{ d.outflow_names|join(', ') }}</span>{% else %}—{% endif %}</td>
+          <td class="num t-strong {{ 'text-danger' if d.balance < 0 }}">{{ d.balance|brl }}</td>
+          <td class="cash-bar-cell"><progress class="cash-bar{{ ' is-neg' if d.balance < 0 }}" max="{{ peak }}" value="{{ d.balance|abs }}"></progress></td></tr>
+{% endmacro %}
+{% if chart %}
+<section class="card" aria-labelledby="saldo-title">
+  <div class="card-head"><h2 id="saldo-title" class="card-title">Saldo dia a dia</h2>
+    <span class="muted small cash-legend"><span class="lg-out">┆</span> dia com despesa · <span class="lg-neg">●</span> saldo negativo</span></div>
+  <svg class="cash-chart" viewBox="0 0 {{ chart.width }} {{ chart.height }}" preserveAspectRatio="none" role="img" aria-label="Saldo previsto para cada dia dos próximos 30 dias">
+    <line class="cash-zero" x1="40" x2="{{ chart.width - 40 }}" y1="{{ chart.zero_y }}" y2="{{ chart.zero_y }}"/>
+    {% for x, y, base, tip in chart.outflows %}<line class="cash-out" x1="{{ x }}" x2="{{ x }}" y1="{{ y }}" y2="{{ base }}"/>{% endfor %}
+    <path class="cash-line" d="{{ chart.path }}"/>
+    {% for x, y, tip in chart.points %}<circle class="cash-pt" cx="{{ x }}" cy="{{ y }}" r="7" data-tip="{{ tip }}" tabindex="0"/>{% endfor %}
+    {% for x, y, tip in chart.negatives %}<circle class="cash-neg" cx="{{ x }}" cy="{{ y }}" r="5" data-tip="{{ tip }}"/>{% endfor %}
+    {% for x, label in chart.labels %}<text class="cash-label" x="{{ x }}" y="{{ chart.height - 6 }}">{{ label }}</text>{% endfor %}
+  </svg>
+</section>
+{% endif %}
 <section class="card">
   <div class="table-wrap">
     <table class="table">
       <thead><tr><th>Dia</th><th class="num">Entra</th><th class="num">Sai</th><th class="num">Saldo</th><th></th></tr></thead>
       <tbody>
-      {% for d in flow.days %}{% if d.inflow or d.outflow or loop.first or loop.last %}
-        <tr><td>{{ d.day.strftime('%d/%m') }} <span class="muted small">{{ ['seg', 'ter', 'qua', 'qui', 'sex', 'sáb', 'dom'][d.day.weekday()] }}</span></td>
-          <td class="num">{{ d.inflow|brl if d.inflow else '—' }}</td>
-          <td class="num">{% if d.outflow %}{{ d.outflow|brl }}<br><span class="muted small">{{ d.outflow_names|join(', ') }}</span>{% else %}—{% endif %}</td>
-          <td class="num t-strong {{ 'text-danger' if d.balance < 0 }}">{{ d.balance|brl }}</td>
-          <td class="cash-bar-cell"><progress class="cash-bar{{ ' is-neg' if d.balance < 0 }}" max="{{ peak }}" value="{{ d.balance|abs }}"></progress></td></tr>
-      {% endif %}{% endfor %}
+      {% for r in rows %}
+        {% if r.key is defined %}
+        <tr class="cash-group"><td colspan="5"><button type="button" class="link-button" data-toggle-rows="{{ r.key }}" aria-expanded="false">
+          ▸ {{ r.days[0].day.strftime('%d/%m') }} a {{ r.days[-1].day.strftime('%d/%m') }} · {{ r.days|length }} dias sem despesa
+          · entra {{ r.inflow|brl }} · saldo chega a {{ r.end_balance|brl }}</button></td></tr>
+        {% for d in r.days %}{{ day_row(d, r.key) }}{% endfor %}
+        {% else %}{{ day_row(r) }}{% endif %}
+      {% endfor %}
       </tbody>
     </table>
   </div>
-  <p class="muted small">Mostra só os dias com entrada ou saída. Despesa sem dia de vencimento entra no dia {{ default_due }} (ajuste em Despesas).
+  <p class="muted small">Dias com despesa ou saldo negativo aparecem sempre; os outros ficam juntos (clique para abrir). Despesa sem dia de vencimento entra no dia {{ default_due }} (ajuste em Despesas).
     A Shopee fica de fora: ela não informa a data de liberação do dinheiro no que o painel lê.
     {% if flow.overdue_in %}Há {{ flow.overdue_in|brl }} com data de liberação já vencida no Mercado Pago (ver Recebimentos), fora desta conta.{% endif %}</p>
 </section>

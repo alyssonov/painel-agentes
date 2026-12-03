@@ -197,7 +197,8 @@ automáticas, nada manual).
   geral; Operação (Pedidos, Produtos, Anúncios, Estoque, Compras, Tarefas, Precificação); Atendimento
   (Perguntas, Pós-venda, Reputação); Financeiro (Lucro real, Recebimentos, DRE do mês, Caixa previsto,
   Despesas, Publicidade, Gráficos, Curva ABC); Inteligência (Assistente, Agentes, Automações, Relatórios, Datas fortes); Administração (Equipe, Contas
-  conectadas). O menu só mostra o que a pessoa pode abrir. O item ativo é o endereço mais
+  conectadas). Grupos recolhíveis (Financeiro, Inteligência e Administração começam
+  fechados, salvo o da página aberta). O menu só mostra o que a pessoa pode abrir. O item ativo é o endereço mais
   específico (`active_nav`). O status das contas fica só na página Contas
   conectadas (sem quadro no pé do menu — decisão do dono em 26/11/2026), em
   cartões compactos que cabem na tela sem rolar.

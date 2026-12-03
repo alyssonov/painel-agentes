@@ -76,7 +76,9 @@ def cash_page(request: Request, db: Session = Depends(get_db), user: User = Depe
 
     flow = cash_flow(db, local_today(), demo=not has_real_data(db))
     peak = max([abs(d.balance) for d in flow.days] + [1])
+    from app.services.cashflow import balance_chart, table_rows
     return render(request, "cashflow.html", {"flow": flow, "peak": peak, "default_due": DEFAULT_DUE_DAY,
+                                             "chart": balance_chart(flow), "rows": table_rows(flow),
                                              "today": local_today()}, db=db)
 
 

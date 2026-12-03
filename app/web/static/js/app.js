@@ -287,3 +287,47 @@ document.querySelectorAll("form.hist-filters[method=get]").forEach(function (for
       .catch(function () {});
   }, 60000);
 })();
+
+// Menu lateral: grupos que abrem e fecham. A escolha fica guardada neste navegador;
+// o grupo da página aberta nunca fica fechado.
+(function () {
+  var KEY = "menu-grupos";
+  var saved = {};
+  try { saved = JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch (e) { saved = {}; }
+  function set(group, open) {
+    group.classList.toggle("is-closed", !open);
+    var b = group.querySelector(".nav-group-title");
+    if (b) b.setAttribute("aria-expanded", open ? "true" : "false");
+  }
+  document.querySelectorAll("[data-nav-group]").forEach(function (group) {
+    var name = group.dataset.navGroup;
+    if (name in saved && !group.hasAttribute("data-has-active")) set(group, saved[name]);
+  });
+  document.addEventListener("click", function (event) {
+    var button = event.target.closest(".nav-group-title");
+    if (!button) return;
+    var group = button.closest("[data-nav-group]");
+    var open = group.classList.contains("is-closed");
+    set(group, open);
+    saved[group.dataset.navGroup] = open;
+    try { localStorage.setItem(KEY, JSON.stringify(saved)); } catch (e) {}
+  });
+})();
+
+// Linhas agrupadas de tabela (ex.: Caixa previsto): clique abre e fecha os dias do grupo.
+document.addEventListener("click", function (event) {
+  var button = event.target.closest("[data-toggle-rows]");
+  if (!button) return;
+  var open = button.getAttribute("aria-expanded") !== "true";
+  button.setAttribute("aria-expanded", open ? "true" : "false");
+  button.textContent = button.textContent.replace(open ? "▸" : "▾", open ? "▾" : "▸");
+  document.querySelectorAll('[data-row-group="' + button.dataset.toggleRows + '"]').forEach(function (row) { row.hidden = !open; });
+});
+
+// "Ver todas as N": mostra os itens escondidos da mesma lista (ex.: Respondidas hoje).
+document.addEventListener("click", function (event) {
+  var button = event.target.closest("[data-show-more]");
+  if (!button) return;
+  button.parentElement.querySelectorAll("[data-more]").forEach(function (item) { item.hidden = false; });
+  button.remove();
+});

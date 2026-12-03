@@ -39,7 +39,7 @@ def test_pagina_e_planilha(logged_client, db):
     html = logged_client.get("/margem/curva-abc?periodo=30").text
     assert "Classe A" in html and "Produto GRANDE" in html and "Baixar planilha" in html
     assert "style=" not in html  # CSP: sem estilo inline
-    assert "Curva ABC dos produtos" in logged_client.get("/margem").text
+    assert 'href="/margem/curva-abc"' in logged_client.get("/margem").text  # item do menu
     text = logged_client.get("/margem/curva-abc.csv?periodo=30&criterio=lucro").content.decode("utf-8-sig")
     lines = text.splitlines()
     assert lines[0].startswith("Posição;Classe;SKU") and lines[1].startswith("1;A;GRANDE;Produto GRANDE;9;")

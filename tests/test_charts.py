@@ -46,4 +46,4 @@ def test_pagina_de_graficos(logged_client, db):
     assert "data-tip=" in html and "style=" not in html  # CSP: sem estilo inline
     assert "Ver os números em tabela" in html
     assert logged_client.get("/margem/graficos?periodo=abc").status_code == 200
-    assert "Gráficos →" in logged_client.get("/margem").text
+    assert 'href="/margem/graficos"' in logged_client.get("/margem").text  # pelo menu

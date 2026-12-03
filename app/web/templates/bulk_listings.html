@@ -1,8 +1,9 @@
 {% extends "app_layout.html" %}
 {% block title %}Ações em massa{% endblock %}
-{% block page_title %}Ações em massa nos anúncios{% endblock %}
-{% block page_subtitle %}<p class="muted">Escolha os anúncios do Mercado Livre e da Shopee, escolha a ação e o painel cria uma mudança para cada um. <strong>Nada muda nos marketplaces até você aprovar</strong>{% if dry_run %} — e no modo simulação nada é enviado{% endif %}. Preço do Mercado Livre: <a class="link" href="/precificacao/massa">Precificação em massa</a>.</p>{% endblock %}
+{% block page_title %}Anúncios{% endblock %}
+{% block page_subtitle %}<p class="muted">Escolha os anúncios e a ação; o painel cria uma mudança para cada um. <strong>Nada muda nos marketplaces até você aprovar</strong>{% if dry_run %} — e no modo simulação nada é enviado{% endif %}. Preço do Mercado Livre: <a class="link" href="/precificacao/massa">Precificação em massa</a>.</p>{% endblock %}
 {% block content %}
+{% set listing_tab = 'massa' %}{% include "partials/listing_tabs.html" %}
 
 <form class="card hist-filters" method="get" action="/anuncios/massa">
   <input type="hidden" name="ver" value="1">

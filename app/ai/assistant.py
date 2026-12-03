@@ -190,7 +190,7 @@ def ask(db: Session, user: User, history: list[tuple[str, str]], question: str,
     settings = get_settings()
     if transport is None:
         if not settings.anthropic_api_key:
-            raise AINotConfigured("O assistente precisa da chave da Claude API (ANTHROPIC_API_KEY no .env).")
+            raise AINotConfigured("O assistente ainda não está ligado: falta ligar a IA (Contas conectadas → Inteligência artificial; ANTHROPIC_API_KEY).")
         transport = anthropic_chat
     model, effort = model_for(TASK)
     system = build_system(user)

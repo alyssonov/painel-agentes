@@ -1029,3 +1029,19 @@ Decisão do dono: aplicar os pacotes de layout de leitura e dinâmico.
   (cabeçalho fixo). Pedidos: botões rápidos por situação e separador por dia.
 - **Barras de rolagem:** finas (8px), cor `--line`, azul ao passar o mouse (opção A do dono), no topo do `app.css`.
 - **Celular:** adiado a pedido do dono (03/12/2026) — não é prioridade agora.
+- **Segunda rodada (03/12/2026, itens aprovados pelo dono; ficaram de fora o número de pendências no menu e a troca do botão do robô):**
+  - **Menu recolhível:** cada grupo tem título-botão (▾/▸). Financeiro, Inteligência e
+    Administração começam fechados, exceto o grupo da página aberta; a escolha fica no
+    navegador (`localStorage` "menu-grupos").
+  - **Avisos de configuração amigáveis** (`partials/setup_notice.html`): Agentes,
+    Relatórios e Automações dizem só o que falta ("A IA ainda não está ligada…"); os
+    passos técnicos ficam em Contas conectadas (`#ligar-ia`, `#ligar-email`).
+  - **Agentes por área** (Atendimento, Preços e anúncios, Estoque e envio, Relatórios),
+    com etiqueta "Só lê" / "Pede aprovação" e uma linha "Hoje".
+  - **Abas:** Anúncios (`partials/listing_tabs.html`: Qualidade, Conversão, Tendências,
+    Impulsionar, Ações em massa) e Pós-venda (`partials/postsale_tabs.html`).
+  - **Lucro real:** sem botões repetidos do menu; filtro "Mostrar produtos".
+  - **Caixa previsto:** gráfico "Saldo dia a dia" (`balance_chart`) e tabela com os dias
+    tranquilos agrupados (`table_rows`; dia com despesa ou saldo negativo aparece sempre).
+  - **Perguntas e Pós-venda:** tempo relativo ("há 3 h", filtro `ago` /
+    `timeutil.time_ago`) e "Respondidas hoje" mostra 5 + "Ver todas as N".

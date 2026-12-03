@@ -52,3 +52,87 @@ def test_titulos_iguais_ao_menu(logged_client):
     for path, title in (("/margem", "Lucro real"), ("/financeiro/despesas", "Despesas"),
                         ("/calendario", "Datas fortes"), ("/margem/recebimentos", "Recebimentos")):
         assert f'<h1 class="page-title">{title}</h1>' in logged_client.get(path).text, path
+
+
+# --- Melhorias de 03/12/2026 (itens 2 a 8 e 10) ---
+
+def test_menu_com_grupos_recolhiveis(logged_client):
+    html = logged_client.get("/pedidos").text
+    assert 'class="nav-group-title"' in html and "aria-expanded" in html
+    # Grupos longos começam fechados; o grupo da página aberta fica aberto.
+    assert 'data-nav-group="Financeiro"' in html and "is-closed" in html
+    margin = logged_client.get("/margem").text
+    assert 'class="nav-group" data-nav-group="Financeiro"' in margin or \
+        'class="nav-group" data-nav-group="Financeiro" data-has-active' in margin
+
+
+def test_aviso_amigavel_e_passos_em_contas_conectadas(logged_client, monkeypatch):
+    from app.config import get_settings
+    monkeypatch.setattr(get_settings(), "anthropic_api_key", "", raising=False)
+    agents = logged_client.get("/agentes").text
+    assert "setup-notice" in agents and "/integracoes#ligar-ia" in agents
+    integ = logged_client.get("/integracoes").text
+    assert 'id="ligar-ia"' in integ and 'id="ligar-email"' in integ
+
+
+def test_agentes_por_area(logged_client):
+    html = logged_client.get("/agentes").text
+    for area in ("Atendimento", "Preços e anúncios", "Estoque e envio"):
+        assert f'class="agent-area">{area}' in html
+    assert "agent-today" in html and "Só lê" in html and "Pede aprovação" in html
+
+
+def test_anuncios_e_pos_venda_em_abas(logged_client):
+    for path in ("/anuncios", "/anuncios/conversao", "/anuncios/tendencias"):
+        html = logged_client.get(path).text
+        assert "listing-tabs" in html and '<h1 class="page-title">Anúncios</h1>' in html, path
+    for path in ("/pos-venda", "/pos-venda/avaliacoes"):
+        html = logged_client.get(path).text
+        assert "Mensagens e reclamações" in html and 'aria-current="page"' in html, path
+        assert '<h1 class="page-title">Pós-venda</h1>' in html, path
+
+
+def test_tempo_relativo():
+    from datetime import datetime, timedelta
+    from app.core.timeutil import time_ago
+    now = datetime(2026, 12, 3, 12, 0)
+    assert time_ago(None) == ""
+    assert time_ago(now, now) == "agora"
+    assert time_ago(now - timedelta(minutes=12), now) == "há 12 min"
+    assert time_ago(now - timedelta(hours=3, minutes=5), now) == "há 3 h"
+    assert time_ago(now - timedelta(days=1, hours=2), now) == "há 1 dia"
+    assert time_ago(now - timedelta(days=4), now) == "há 4 dias"
+
+
+def test_caixa_previsto_grafico_e_dias_agrupados():
+    from datetime import date, timedelta
+    from app.services.cashflow import CashDay, CashFlow, CashGroup, balance_chart, table_rows
+    d0 = date(2026, 12, 3)
+    days = [CashDay(d0 + timedelta(days=i), inflow=100, balance=1000 + 100 * i) for i in range(6)]
+    days[3].outflow, days[3].outflow_names, days[3].balance = 5000, ["Aluguel"], -2000
+    flow = CashFlow(start_balance=1000, balance_date=d0, days=days, total_in=600, total_out=5000, overdue_in=0)
+    rows = table_rows(flow)
+    # 3 dias tranquilos juntos, o dia da despesa sozinho, depois os 2 restantes juntos.
+    assert isinstance(rows[0], CashGroup) and len(rows[0].days) == 3
+    assert rows[1] is days[3]
+    assert isinstance(rows[2], CashGroup) and rows[2].end_balance == days[5].balance
+    chart = balance_chart(flow)
+    assert chart.path.startswith("M") and len(chart.points) == 6
+    assert len(chart.negatives) == 1 and len(chart.outflows) == 1
+    empty = CashFlow(start_balance=None, balance_date=None, days=days, total_in=0, total_out=0, overdue_in=0)
+    assert balance_chart(empty) is None
+
+
+def test_respondidas_hoje_mostra_5(logged_client, db):
+    from datetime import timedelta
+    from app.core.db import utcnow
+    from app.models import Question
+    from app.models.enums import QuestionStatus
+    now = utcnow()
+    for i in range(7):
+        db.add(Question(channel="mercado_livre", external_id=f"lay-{i}", text=f"Pergunta {i}",
+                        asked_at=now - timedelta(minutes=30), answered_at=now - timedelta(minutes=i),
+                        answer_text="Sim", status=QuestionStatus.ANSWERED))
+    db.commit()
+    html = logged_client.get("/perguntas").text
+    assert "data-show-more" in html and "Ver todas as" in html and html.count("data-more hidden") >= 2

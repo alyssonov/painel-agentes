@@ -1,0 +1,7 @@
+{# Aviso simples quando falta ligar a IA ou o e-mail. O passo a passo técnico fica em
+   Contas conectadas. Use: {% set setup = 'ia' %}{% include "partials/setup_notice.html" %} #}
+<p class="notice small setup-notice">
+  {% if setup == 'ia' %}<strong>A IA ainda não está ligada</strong>{% if setup_what %} — {{ setup_what }}{% endif %}.
+  {% else %}<strong>O envio por e-mail ainda não está ligado</strong>{% if setup_what %} — {{ setup_what }}{% endif %}.{% endif %}
+  Fale com quem instalou o painel{% if can('configurar_loja') %} ou <a class="link" href="/integracoes#ligar-{{ 'ia' if setup == 'ia' else 'email' }}">veja como configurar</a>{% endif %}.
+</p>

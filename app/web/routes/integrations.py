@@ -82,6 +82,9 @@ def integrations_page(request: Request, db: Session = Depends(get_db), user: Use
         "tax_rate_pct": float(get_setting(db, "tax_rate_pct") or 0),
         "other_costs_cents": int(get_setting(db, "other_costs_cents") or 0),
         "tax_rate_is_demo": bool(get_setting(db, "tax_rate_is_demo")),
+        # IA e e-mail: o passo a passo técnico fica só aqui (as outras telas mostram um aviso simples).
+        "ai_configured": bool(settings.anthropic_api_key),
+        "email_configured": settings.email_configured,
     }, db=db)
 
 

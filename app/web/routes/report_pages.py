@@ -37,6 +37,7 @@ def reports_page(request: Request, db: Session = Depends(get_db), user: User = D
     return render(request, "reports.html", {
         "recipients": get_setting(db, "report_recipients") or "",
         "email_configured": get_settings().email_configured,
+        "ai_configured": bool(get_settings().anthropic_api_key),
         "email_from": get_settings().email_from or get_settings().smtp_user,
         "hour": int(agent_rules(agent)["hora_envio"]) if agent else 19,
         "enabled": bool(agent and agent.enabled),

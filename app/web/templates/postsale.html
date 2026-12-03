@@ -3,10 +3,7 @@
 {% block page_title %}Pós-venda{% endblock %}
 {% block page_subtitle %}<p class="muted">Mensagens dos compradores e reclamações. O agente sugere as respostas; nada é enviado sem a sua aprovação.</p>{% endblock %}
 {% block content %}
-<div class="toolbar">
-  <span></span>
-  <a class="btn btn-secondary" href="/pos-venda/avaliacoes">Avaliações e devoluções por produto →</a>
-</div>
+{% set postsale_tab = 'mensagens' %}{% include "partials/postsale_tabs.html" %}
 
 <section class="card" aria-labelledby="recl-title">
   <div class="card-head">
@@ -101,17 +98,18 @@
 </section>
 
 <section class="card" aria-labelledby="hoje-title">
-  <div class="card-head"><h2 id="hoje-title" class="card-title">Respondidas hoje</h2></div>
+  <div class="card-head"><h2 id="hoje-title" class="card-title">Respondidas hoje{% if answered %} <span class="count">{{ answered|length }}</span>{% endif %}</h2></div>
   {% if answered %}
   <ul class="answered">
     {% for item in answered %}
-    <li>
+    <li{% if loop.index > 5 %} data-more hidden{% endif %}>
       <p class="answered-q">{{ item.order_label }}</p>
       <p class="answered-a">{{ item.text }}</p>
       <p class="muted small">às {{ item.at }}{% if item.simulated %} · simulação (não enviada){% endif %}</p>
     </li>
     {% endfor %}
   </ul>
+  {% if answered|length > 5 %}<button type="button" class="link-button" data-show-more>Ver todas as {{ answered|length }}</button>{% endif %}
   {% else %}
   <p class="muted">Nenhuma ainda hoje.</p>
   {% endif %}

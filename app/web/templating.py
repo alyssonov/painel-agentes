@@ -12,7 +12,7 @@ from app.config import get_settings
 from app.core.permissions import required_permission
 from app.core.money import format_brl, format_pct
 from app.core.security import get_or_create_csrf_token
-from app.core.timeutil import to_local
+from app.core.timeutil import time_ago, to_local
 from app.services.dashboard import integrations
 
 TEMPLATES_DIR = Path(__file__).parent / "templates"
@@ -24,6 +24,7 @@ templates.env.globals["asset_v"] = str(int(time.time()))
 templates.env.filters["pct"] = format_pct
 # Data (UTC no banco) → dia no fuso da loja, ex.: 03/11/2026
 templates.env.filters["localdate"] = lambda dt: to_local(dt).strftime("%d/%m/%Y") if dt else ""
+templates.env.filters["ago"] = time_ago  # "há 3 h" (a data completa vai no title)
 templates.env.filters["localtime"] = lambda dt: to_local(dt).strftime("%H:%M") if dt else ""
 
 
