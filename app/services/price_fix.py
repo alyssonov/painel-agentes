@@ -15,6 +15,14 @@ Conta da margem (a mesma da calculadora, ``app/services/pricing_calc.py``):
 - Shopee: tabela de taxas por faixa de preço (Precificação → Tabela de taxas).
 - Custo: Onix (sem ele, Olist). Imposto e "outros custos por venda": Contas conectadas.
 Publicidade não entra (varia por dia). Só leitura: nada muda nos anúncios.
+
+Faixas de taxa da Shopee (regra do dono, 03/12/2026): a taxa muda por faixa de preço (até R$ 79,99:
+20% + R$ 4; acima: 14% + R$ 16...). Logo acima de cada faixa existe uma "zona ruim": o preço é maior,
+mas sobra MENOS do que no teto da faixa de baixo (ex.: R$ 84 rende menos que R$ 79,99). O plano:
+- nunca para dentro da zona ruim: um passo que cairia nela fica no teto da faixa (R$ 79,99);
+- se o preço ideal cai na zona ruim, o ideal vira o teto da faixa (rende mais e é mais barato);
+- para passar da faixa, o passo pula direto para o fim da zona ruim (avisado na tela);
+- se o anúncio já está na zona ruim, a tela avisa que baixar para o teto dá mais lucro.
 """
 
 from collections import defaultdict
@@ -61,6 +69,7 @@ SHOWS = {
     "sem_vendas": "Sem vendas em 30 dias",
     "estoque_zero": "Estoque zero",
     "sem_custo": "Sem custo (não dá para calcular)",
+    "faixa_ruim": "Shopee: preço numa faixa ruim de taxa",
     "todos": "Todos",
 }
 
@@ -86,9 +95,45 @@ def save_options(db: Session, target_pct: float, ending_90: bool) -> None:
     set_setting(db, ENDING_KEY, bool(ending_90))
 
 
+@dataclass(frozen=True)
+class Zone:
+    """Zona ruim logo acima de uma faixa de taxa: de ``ceiling`` (exclusive) até ``end`` (exclusive)."""
+    ceiling: int  # teto da faixa de baixo (ex.: 7999)
+    end: int      # primeiro preço acima que rende pelo menos o mesmo que o teto
+
+    def contains(self, price: int) -> bool:
+        return self.ceiling < price < self.end
+
+
+def bad_zones(costs: Costs, channel: PriceChannel, ceilings: list[int], *, ending_90: bool = True) -> list[Zone]:
+    """Para cada teto de faixa, até onde vai a zona em que sobra menos do que no teto."""
+    zones = []
+    for ceiling in sorted(c for c in ceilings if c):
+        base = evaluate(costs, channel, ceiling).profit_cents
+        price = ceiling + 1
+        limit = int(ceiling * 1.6)
+        while price <= limit and evaluate(costs, channel, price).profit_cents < base:
+            price += 10
+        if price <= ceiling + 1:
+            continue  # subir de faixa não piora nada aqui
+        while price > ceiling + 1 and evaluate(costs, channel, price - 1).profit_cents >= base:
+            price -= 1
+        end = round_up_price(price, True) if ending_90 else price
+        zones.append(Zone(ceiling, end))
+    return zones
+
+
+def _zone_of(price: int, zones: list[Zone]) -> Zone | None:
+    return next((z for z in zones if z.contains(price)), None)
+
+
 def weekly_steps(current: int, ideal: int, sold: int, *, ending_90: bool = True,
-                 weekly_pct: float = WEEKLY_PCT) -> list[int]:
-    """Preços de cada semana até o ideal (o último é o próprio ideal). Vazio = já está no ideal."""
+                 weekly_pct: float = WEEKLY_PCT, zones: list[Zone] | None = None) -> list[int]:
+    """Preços de cada semana até o ideal (o último é o próprio ideal). Vazio = já está no ideal.
+
+    ``zones``: zonas ruins das faixas da Shopee — nenhum passo para dentro delas.
+    """
+    zones = zones or []
     if current <= 0 or ideal <= current:
         return []
     if sold == 0:
@@ -105,6 +150,13 @@ def weekly_steps(current: int, ideal: int, sold: int, *, ending_90: bool = True,
         nxt = max(nxt, price + 1)
         if nxt >= ideal:
             nxt = ideal
+        near = next((z for z in zones if price < z.ceiling and z.ceiling * 0.98 <= nxt <= z.ceiling), None)
+        if near is not None and nxt < ideal:
+            nxt = near.ceiling  # a menos de 2% do teto: vai direto ao teto (sem passo de centavos depois)
+        zone = _zone_of(nxt, zones)
+        if zone is not None:
+            # Não para na zona ruim: fica no teto da faixa; se já está no teto (ou acima), pula a zona.
+            nxt = zone.ceiling if price < zone.ceiling else min(max(zone.end, price + 1), max(ideal, zone.end))
         steps.append(nxt)
         price = nxt
     return steps
@@ -114,6 +166,7 @@ def weekly_steps(current: int, ideal: int, sold: int, *, ending_90: bool = True,
 class Step:
     week: date
     price_cents: int
+    note: str | None = None  # ex.: "teto da faixa da Shopee" / "pula a faixa ruim"
 
 
 @dataclass
@@ -130,6 +183,8 @@ class FixRow:
     estimated_fee: bool
     steps: list[Step] = field(default_factory=list)         # passos a fazer
     done: list[PriceFix] = field(default_factory=list)      # passos já feitos (mais antigos primeiro)
+    zone_warning: Zone | None = None  # o preço de hoje está numa zona ruim da Shopee
+    ideal_at_ceiling: bool = False    # o ideal virou o teto de uma faixa (rende mais que acima dela)
 
     @property
     def gap_cents(self) -> int:
@@ -174,6 +229,11 @@ class FixRow:
         return "Shopee" if self.listing.channel == Channel.SHOPEE else "Mercado Livre"
 
 
+def _ceilings(db: Session) -> list[int]:
+    """Tetos das faixas da Shopee (ex.: 7999, 9999, 19999), da Tabela de taxas."""
+    return [b["max"] for b in load_fees(db)["shopee"]["bands"] if b.get("max")]
+
+
 def _channels(db: Session):
     fees = load_fees(db)
     refs = {r.item_id: r for r in db.scalars(select(PriceReference).where(PriceReference.channel == Channel.ML))}
@@ -216,6 +276,7 @@ def build(db: Session, *, target_pct: float, ending_90: bool, demo: bool = False
     tax = float(get_setting(db, "tax_rate_pct") or 0)
     other = other_costs_cents(db)
     channel_for = _channels(db)
+    ceilings = _ceilings(db)
     sales = _sales(db, demo)
     stock = _stock(db)
     fixes: dict[int, list[PriceFix]] = defaultdict(list)
@@ -244,15 +305,36 @@ def build(db: Session, *, target_pct: float, ending_90: bool, demo: bool = False
         margin = evaluate(costs, pchannel, price).margin_pct
         result = price_for(costs, pchannel, margin_pct=target_pct, ending_90=ending_90)
         ideal = result.listed_cents if result else None
+        zones = bad_zones(costs, pchannel, ceilings, ending_90=ending_90) if main.channel == Channel.SHOPEE else []
+        at_ceiling = False
+        if ideal and zones:
+            # Teto de faixa que já bate a margem (ex.: R$ 79,99): mais barato e sem a taxa da faixa de cima.
+            ok = [z.ceiling for z in zones if z.ceiling < ideal
+                  and (evaluate(costs, pchannel, z.ceiling).margin_pct or -1e9) >= target_pct - 1e-9]
+            zone = _zone_of(ideal, zones)
+            if ok:
+                ideal, at_ceiling = min(ok), True
+            elif zone is not None:  # o teto da faixa rende mais e é mais barato para o cliente
+                ideal, at_ceiling = zone.ceiling, True
         row = FixRow(main, product, price, cost, margin, ideal, units, revenue, qty, estimated)
+        row.ideal_at_ceiling = at_ceiling
+        row.zone_warning = _zone_of(price, zones)
         done = fixes.get(main.id, [])
         # Ciclo atual: só os passos feitos desde a última vez que o anúncio estava no ideal ou acima.
         row.done = [f for f in done if ideal is None or f.target_cents <= ideal][-50:]
         if ideal:
             base = max([price] + [f.target_cents for f in row.done])
             start = today_monday + timedelta(weeks=1) if row.done_this_week else today_monday
-            row.steps = [Step(start + timedelta(weeks=i), p)
-                         for i, p in enumerate(weekly_steps(base, ideal, units, ending_90=ending_90))]
+            prices = weekly_steps(base, ideal, units, ending_90=ending_90, zones=zones)
+            prev, row.steps = base, []
+            for i, p in enumerate(prices):
+                note = None
+                if any(z.ceiling == p for z in zones):
+                    note = "teto da faixa"
+                elif any(prev <= z.ceiling < p and p >= z.end for z in zones) and p > prev * (1 + WEEKLY_PCT / 100) + 1:
+                    note = "pula a faixa ruim"
+                row.steps.append(Step(start + timedelta(weeks=i), p, note))
+                prev = p
         rows.append(row)
     return rows
 
@@ -275,6 +357,7 @@ def filter_and_sort(rows: list[FixRow], *, show: str = "abaixo", sort: str = "lo
             "sem_vendas": r.sold_units == 0,
             "estoque_zero": r.stock is not None and r.stock <= 0,
             "sem_custo": r.margin_pct is None,
+            "faixa_ruim": r.zone_warning is not None,
         }.get(show, True)
         if ok:
             out.append(r)

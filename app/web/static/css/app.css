@@ -958,5 +958,9 @@ form > .card { margin-bottom: 16px; }
   font-weight: 800; cursor: pointer; display: grid; place-items: center; padding: 0; line-height: 1; }
 .pf-box:hover { border-color: var(--accent); }
 .pf-box.is-checked { background: var(--ok-bar); border-color: var(--ok-bar); }
+.pf-zone { grid-column: 1 / -1; margin: 0; padding: 8px 12px; border-radius: var(--radius-sm); background: var(--warn-soft);
+  border-left: 3px solid var(--warn-bar); font-size: 13px; color: var(--ink); }
+.pf-zone.is-info { background: var(--info-soft); border-left-color: var(--info-bar); }
+.pf-note { font-size: 11px; font-weight: 700; color: var(--warn); text-transform: uppercase; letter-spacing: .03em; }
 .pf-pages { margin-top: 12px; align-items: center; }
 @media (max-width: 760px) { .pf-row { grid-template-columns: minmax(0, 1fr); } .pf-nums { grid-template-columns: repeat(2, minmax(0, 1fr)); text-align: left; } }

@@ -52,6 +52,12 @@
         <div><dt>Preço ideal</dt><dd>{{ r.ideal_cents|brl if r.ideal_cents else '—' }}</dd></div>
         <div><dt>Falta</dt><dd>{% if r.below %}{{ r.gap_cents|brl }} <span class="muted small">(+{{ '%.0f'|format(r.gap_pct) }}%)</span>{% elif r.ideal_cents %}<span class="text-ok">✓ ok</span>{% else %}—{% endif %}</dd></div>
       </dl>
+      {% if r.zone_warning %}
+      <p class="pf-zone"><strong>Faixa de taxa da Shopee:</strong> a {{ r.current_cents|brl }} sobra menos do que a {{ r.zone_warning.ceiling|brl }}
+        (acima de {{ r.zone_warning.ceiling|brl }} a taxa fixa da Shopee sobe). Baixar para {{ r.zone_warning.ceiling|brl }} dá mais lucro e fica mais barato para o cliente — ou subir para {{ r.zone_warning.end|brl }} ou mais.</p>
+      {% elif r.ideal_at_ceiling %}
+      <p class="pf-zone is-info">Preço ideal no <strong>teto da faixa da Shopee ({{ r.ideal_cents|brl }})</strong>: logo acima a taxa fixa sobe e sobraria menos.</p>
+      {% endif %}
       {% if r.steps or r.done %}
       <div class="pf-plan">
         <p class="muted small">{% if r.steps %}Plano: {{ r.weeks }} passo(s) até o preço ideal{% if r.sold_units == 0 %} — sem vendas em 30 dias: pode ir direto{% endif %}{% if r.weeks > 3 %} · role para o lado →{% endif %}{% else %}Chegou ao preço ideal ✓{% endif %}</p>
@@ -72,6 +78,7 @@
           <li class="pf-step{% if st.week == monday %} is-now{% endif %}">
             <span class="pf-when">{% if st.week == monday %}Esta semana{% else %}Semana de {{ st.week.strftime('%d/%m') }}{% endif %}</span>
             <strong class="pf-price">{{ st.price_cents|brl }}</strong>
+            {% if st.note %}<span class="pf-note" title="{{ 'Teto da faixa de taxa da Shopee: logo acima, sobra menos' if st.note == 'teto da faixa' else 'Passa direto pela faixa ruim de taxa da Shopee (mais que 3% nesta semana)' }}">{{ st.note }}</span>{% endif %}
             <form method="post" action="/precificacao/correcao/{{ r.listing.id }}">
               <input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="preco" value="{{ st.price_cents }}">
               <input type="hidden" name="volta" value="{{ query }}">
@@ -107,6 +114,6 @@
   <p class="muted">Nenhum anúncio neste filtro.</p>
   {% endif %}
   <p class="muted small">Margem = (preço − taxa do marketplace − frete pago pela loja − custo − imposto − outros custos por venda) ÷ preço. Publicidade não entra.
-    Taxas: Mercado Livre pela referência oficial de cada anúncio (ou a % da Tabela de taxas); Shopee pela Tabela de taxas. O plano é refeito toda semana a partir do preço atual do anúncio.</p>
+    Taxas: Mercado Livre pela referência oficial de cada anúncio (ou a % da Tabela de taxas); Shopee pela Tabela de taxas, por faixa de preço — o plano evita as faixas em que sobra menos (ex.: logo acima de R$ 79,99). O plano é refeito toda semana a partir do preço atual do anúncio.</p>
 </section>
 {% endblock %}

@@ -89,3 +89,36 @@ def test_sem_venda_vai_direto_e_caixinha(logged_client, db):
     logged_client.post("/precificacao/correcao/margem", data={"csrf_token": token, "margem": "25", "final90": "1"})
     assert pf.get_target(db) == 25
     assert "Saia do Prejuízo" in logged_client.get("/precificacao/calculadora").text
+
+
+def test_faixas_da_shopee(db):
+    from app.services.marketplace_fees import DEFAULT_FEES
+    from app.services.pricing_calc import Channel as PC, Costs, band_fee, evaluate
+    ch = PC("Shopee", band_fee(DEFAULT_FEES["shopee"]["bands"]))
+    costs = Costs(cost_cents=4000, tax_pct=6, other_cents=300)
+    zones = pf.bad_zones(costs, ch, [7999, 9999, 19999])
+    z = zones[0]
+    assert z.ceiling == 7999 and 8500 < z.end <= 9500
+    assert evaluate(costs, ch, 8400).profit_cents < evaluate(costs, ch, 7999).profit_cents  # R$ 84 rende menos
+    steps = pf.weekly_steps(7000, 9990, 5, zones=zones)
+    assert 7999 in steps and not any(z.contains(p) for p in steps)  # nunca para na zona ruim
+    assert steps[steps.index(7999) + 1] >= z.end                     # passa a faixa de uma vez
+
+
+def test_ideal_e_aviso_na_zona_ruim(db):
+    from app.services.pricing_calc import Costs, evaluate, price_for
+    listing = _setup(db, price=8400)  # Shopee a R$ 84,00: zona ruim
+    r = pf.build(db, target_pct=10, ending_90=True)[0]
+    assert r.zone_warning is not None and r.zone_warning.ceiling == 7999
+    assert pf.filter_and_sort([r], show="faixa_ruim") == [r]
+    # Margem que R$ 79,99 já bate, mas cujo preço com ,90 passaria de R$ 79,99: o ideal fica no teto.
+    listing.price_cents = 6000
+    db.commit()
+    channel = pf._channels(db)(listing)[0]
+    costs = Costs(cost_cents=3000)
+    m_ceiling = evaluate(costs, channel, 7999).margin_pct
+    target = next(t / 100 for t in range(100, 6000) if t / 100 <= m_ceiling
+                  and price_for(costs, channel, margin_pct=t / 100, ending_90=True).listed_cents > 7999)
+    r = pf.build(db, target_pct=target, ending_90=True)[0]
+    assert r.ideal_at_ceiling and r.ideal_cents == 7999
+    assert r.steps[-1].price_cents == 7999
