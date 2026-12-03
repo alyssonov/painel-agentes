@@ -57,6 +57,16 @@
 
 
 /* --- Base ------------------------------------------------------------------- */
+/* Barras de rolagem finas e discretas (opção A, escolha do dono em 03/12/2026):
+   cor das bordas, sem trilho; azul ao passar o mouse. */
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track, ::-webkit-scrollbar-corner { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--line); border-radius: 999px; }
+::-webkit-scrollbar-thumb:hover { background: var(--accent); }
+::-webkit-scrollbar-button { display: none; }
+@supports not selector(::-webkit-scrollbar) {  /* Firefox */
+  * { scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
+}
 * { box-sizing: border-box; }
 html, body { margin: 0; }
 html { background: var(--bg); }

@@ -1027,4 +1027,5 @@ Decisão do dono: aplicar os pacotes de layout de leitura e dinâmico.
   da Visão geral se atualizam a cada minuto (não mexe no bloco em uso); o quadro
   de pedidos usa HTMX `every 60s`. Tabelas longas usam `.table-wrap.is-tall`
   (cabeçalho fixo). Pedidos: botões rápidos por situação e separador por dia.
+- **Barras de rolagem:** finas (8px), cor `--line`, azul ao passar o mouse (opção A do dono), no topo do `app.css`.
 - **Celular:** adiado a pedido do dono (03/12/2026) — não é prioridade agora.
