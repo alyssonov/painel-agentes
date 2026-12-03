@@ -132,6 +132,9 @@ details > summary { cursor: pointer; }
 .card-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 14px; }
 .card-title { font-size: 16px; font-weight: 700; }
 .link { color: var(--link); font-weight: 600; font-size: 13px; text-decoration: none; }
+/* Nome do produto na lista de Produtos: branco (mais legível), sublinha ao passar o mouse. */
+.product-link { color: var(--ink); font-weight: 600; text-decoration: none; }
+.product-link:hover, .product-link:focus { color: var(--ink); text-decoration: underline; }
 .link:hover { text-decoration: underline; }
 .link-light { color: var(--link); font-weight: 600; }
 .link-muted { color: var(--muted); }
