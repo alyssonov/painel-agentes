@@ -2,8 +2,8 @@
 
 Decisão do dono em 26/11/2026 (PENDENCIAS A2): o Olist continua a fonte da
 verdade e nunca recebe escrita; aqui ficam só informações que o Olist não tem
-ou que vêm de outro lugar (fornecedor, custo do Onix, estoque mínimo, local na
-prateleira, compatibilidade com as motos).
+ou que vêm de outro lugar (fornecedor, custo do Onix, estoque mínimo,
+compatibilidade com as motos). O "local na prateleira" foi removido em 04/12/2026 (não é usado).
 """
 
 from datetime import datetime
@@ -41,7 +41,6 @@ class ProductExtra(CompanyScoped, TimestampMixin, Base):
     onix_found: Mapped[bool | None] = mapped_column(nullable=True)
     min_stock: Mapped[int | None] = mapped_column(Integer, nullable=True)
     lead_time_days: Mapped[int | None] = mapped_column(Integer, nullable=True)  # prazo deste fornecedor
-    location: Mapped[str | None] = mapped_column(String(60), nullable=True)  # prateleira/corredor
     # Compatibilidade com motos: [{"marca": "Honda", "modelo": "CG 160", "de": 2016, "ate": 2024}, ...]
     compatibility: Mapped[list[dict[str, Any]]] = mapped_column(JSON, default=list)
     notes: Mapped[str | None] = mapped_column(Text, nullable=True)

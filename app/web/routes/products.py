@@ -218,7 +218,6 @@ async def save_product(request: Request, product_id: int, db: Session = Depends(
     extra.brand = str(form.get("brand", "")).strip()[:80] or None
     extra.supplier = str(form.get("supplier", "")).strip()[:120] or None
     extra.supplier_code = str(form.get("supplier_code", "")).strip()[:64] or None
-    extra.location = str(form.get("location", "")).strip()[:60] or None
     extra.notes = str(form.get("notes", "")).strip()[:2000] or None
     for field, attr, hi, label in (("min_stock", "min_stock", 1_000_000, "Estoque mínimo"),
                                    ("lead_time_days", "lead_time_days", 365, "Prazo do fornecedor")):

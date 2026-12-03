@@ -43,7 +43,6 @@ class OnixProduct:
     cost_cents: int | None  # o custo escolhido em ONIX_COST_FIELD
     min_qty: int | None
     factory_code: str | None
-    location: str | None
     last_purchase: date | None
 
 
@@ -62,6 +61,5 @@ def parse(data: dict[str, Any], cost_field: str = "custo_prod") -> OnixProduct:
         cost_cents=to_cents(data.get(field)),
         min_qty=min_qty if min_qty else None,
         factory_code=(_clean(data.get("codfab_prod")) or "")[:64] or None,
-        location=(_clean(data.get("local_prod")) or "")[:60] or None,
         last_purchase=last_purchase,
     )

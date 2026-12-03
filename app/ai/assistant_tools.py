@@ -134,7 +134,7 @@ def find_products(db: Session, user: User, inp: dict) -> dict:
                 "preco_olist": _brl(r.product.price_cents), "link": f"/produtos/{r.product.id}"}
         if e:
             item.update({"compativel_com": format_compatibility(e.compatibility).replace("\n", "; ") or None,
-                         "fornecedor": e.supplier, "local": e.location, "estoque_minimo": e.min_stock})
+                         "fornecedor": e.supplier, "estoque_minimo": e.min_stock})
         if finance:
             item["custo_olist"] = _brl(r.product.cost_cents)
             if e and e.onix_cost_cents:

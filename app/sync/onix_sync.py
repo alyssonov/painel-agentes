@@ -7,7 +7,8 @@ no lucro real (app/services/costs.py); sem ele, vale o do Olist — regra do don
 
 - custo do Onix: atualizado sempre (com histórico antes → depois quando muda);
 - marca do Onix: guardada à parte (onix_brand) e usada quando o Olist não tem;
-- estoque mínimo, código de fábrica e local: só preenchem o que estiver VAZIO
+- "Cód. Fábrica": guardado à parte (onix_factory_code), sempre atualizado;
+- estoque mínimo e código no fornecedor: só preenchem o que estiver VAZIO
   (nunca sobrescrevem o que a pessoa escreveu no painel).
 """
 
@@ -165,13 +166,11 @@ def run_onix_sync(session_factory: sessionmaker[Session], *, client: OnixClient 
                 extra.onix_brand = info.brand
                 if not kit:
                     extra.onix_factory_code = (info.factory_code or "")[:64] or None
-                # Estoque mínimo, código de fábrica e local do item avulso não valem para o kit.
+                # Estoque mínimo e código de fábrica do item avulso não valem para o kit.
                 if not kit and extra.min_stock is None and info.min_qty:
                     extra.min_stock = info.min_qty
                 if not kit and not extra.supplier_code and info.factory_code:
                     extra.supplier_code = info.factory_code
-                if not kit and not extra.location and info.location:
-                    extra.location = info.location
                 after = snapshot(extra)
                 if after != before:
                     counts["atualizados"] += 1

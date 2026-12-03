@@ -23,7 +23,7 @@
   {% if rows %}
   <div class="table-wrap">
     <table class="table">
-      <thead><tr><th>Produto</th><th title="Cód. Fábrica do Onix">Código</th><th class="num">Estoque</th><th>Marca</th>{% if can('ver_financeiro') %}<th class="num">Custo</th>{% endif %}<th>Local</th></tr></thead>
+      <thead><tr><th>Produto</th><th title="Cód. Fábrica do Onix">Código</th><th class="num">Estoque</th><th>Marca</th>{% if can('ver_financeiro') %}<th class="num">Custo</th>{% endif %}</tr></thead>
       <tbody>
       {% for r in rows %}{% set e = r.extra %}
         <tr>
@@ -32,7 +32,6 @@
           <td class="num">{{ r.stock if r.stock is not none else '—' }}{% if e and e.min_stock is not none %}<br><span class="small {{ 'text-danger' if r.below_min else 'muted' }}">mín. {{ e.min_stock }}{% if r.below_min %} (abaixo){% endif %}</span>{% endif %}</td>
           <td class="small">{% if r.brand %}<a class="link" href="/produtos?marca={{ r.brand|urlencode }}" title="Ver todos da marca · marca do(a) {{ r.brand_source }}">{{ r.brand }}</a>{% else %}<span class="muted">—</span>{% endif %}</td>
           {% if can('ver_financeiro') %}<td class="num small">{% if e and e.onix_cost_cents %}{{ e.onix_cost_cents|brl }}<br><span class="muted">{{ 'digitado' if e.cost_manual else 'Onix' }}{% if r.cost_differs %} · Olist {{ r.product.cost_cents|brl }}{% endif %}</span>{% elif r.product.cost_cents %}{{ r.product.cost_cents|brl }}<br><span class="muted">Olist</span>{% else %}<span class="muted">—</span>{% endif %}</td>{% endif %}
-          <td class="small">{{ e.location if e and e.location else '—' }}</td>
         </tr>
       {% endfor %}
       </tbody>

@@ -36,7 +36,7 @@ def test_editar_cadastro_nao_mexe_no_olist(logged_client, db):
     token = csrf_from(html)
     r = logged_client.post(f"/produtos/{p.id}", data={
         "csrf_token": token, "supplier": "Distribuidora X", "onix_cost": "21,50", "min_stock": "5",
-        "lead_time_days": "7", "location": "A3-02", "compatibility": "Honda CG 160 2016-2024\nHonda Fan 160 2016-2024"})
+        "lead_time_days": "7", "compatibility": "Honda CG 160 2016-2024\nHonda Fan 160 2016-2024"})
     assert "Cadastro salvo" in r.text and "o Olist não foi alterado" in r.text
     extra = db.scalar(select(ProductExtra).where(ProductExtra.product_id == p.id))
     assert extra.onix_cost_cents == 2150 and extra.min_stock == 5 and len(extra.compatibility) == 2
@@ -59,16 +59,16 @@ def test_planilha_do_onix(logged_client, db):
     _product(db)
     _product(db, sku="RET-01", name="Retentor", cost=500)
     token = csrf_from(logged_client.get("/produtos").text)
-    sheet = ("SKU;Custo;Fornecedor;Estoque mínimo;Compatibilidade;Local\n"
-             "past-cg160;19,90;Dist Y;4;Honda CG 160 2016-2024 | Honda Fan 160 2016;B1\n"
-             "RET-01;;;2;;\n"
-             "NAO-EXISTE;1,00;;;;\n"
-             "RET-01;abc;;;;\n").encode("cp1252")
+    sheet = ("SKU;Custo;Fornecedor;Estoque mínimo;Compatibilidade\n"
+             "past-cg160;19,90;Dist Y;4;Honda CG 160 2016-2024 | Honda Fan 160 2016\n"
+             "RET-01;;;2;\n"
+             "NAO-EXISTE;1,00;;;\n"
+             "RET-01;abc;;;\n").encode("cp1252")
     r = logged_client.post("/produtos/planilha", data={"csrf_token": token},
                            files={"arquivo": ("onix.csv", sheet, "text/csv")})
     assert "2 produto(s) atualizado(s)" in r.text and "NAO-EXISTE" in r.text and "não é um valor" in r.text
     extras = {e.product.sku: e for e in db.scalars(select(ProductExtra))}
-    assert extras["PAST-CG160"].onix_cost_cents == 1990 and extras["PAST-CG160"].location == "B1"
+    assert extras["PAST-CG160"].onix_cost_cents == 1990 and extras["PAST-CG160"].supplier == "Dist Y"
     assert len(extras["PAST-CG160"].compatibility) == 2 and extras["RET-01"].min_stock == 2
     assert db.scalars(select(AuditLog).where(AuditLog.event == "produto.planilha_importada")).one()
     csv = logged_client.get("/produtos.csv").text
@@ -105,9 +105,9 @@ def test_atendimento_so_olha(client, db, user):
 def test_historico_do_produto(logged_client, db):
     p = _product(db)
     token = csrf_from(logged_client.get(f"/produtos/{p.id}").text)
-    logged_client.post(f"/produtos/{p.id}", data={"csrf_token": token, "location": "C9"})
+    logged_client.post(f"/produtos/{p.id}", data={"csrf_token": token, "supplier": "Distribuidora C9"})
     html = logged_client.get(f"/historico?dias=30&registro=produto:{p.id}").text
-    assert "Mudou o cadastro do produto" in html and "Local" in html and "C9" in html
+    assert "Mudou o cadastro do produto" in html and "Distribuidora C9" in html
     assert "Produto: Pastilha de freio dianteira" in html
 
 

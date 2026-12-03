@@ -46,8 +46,7 @@ def _fake(router, products):
 
 def test_leitura_dos_campos():
     p = parse(SEMI_KIT)
-    assert (p.code, p.brand, p.cost_cents, p.min_qty, p.factory_code, p.location) == \
-        ("1550", "ALLEN", 2470, 20, "81730", None)
+    assert (p.code, p.brand, p.cost_cents, p.min_qty, p.factory_code) == ("1550", "ALLEN", 2470, 20, "81730")
     assert parse(SEMI_KIT, "vlmedio_prod").cost_cents == 2549 and parse(SEMI_KIT, "inventado").cost_cents == 2470
     assert to_cents("0.000000") is None and to_cents("null") is None and to_cents("abc") is None
 

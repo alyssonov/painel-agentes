@@ -165,7 +165,7 @@ def list_products(db: Session, q: str = "", flt: str = "", brand: str = "") -> l
     wanted = terms(q)
     if wanted:
         rows = [r for r in rows if matches(wanted, r.product.name, r.product.sku, r.brand, r.factory_code, *(
-            (format_compatibility(r.extra.compatibility), r.extra.supplier, r.extra.location) if r.extra else ()))]
+            (format_compatibility(r.extra.compatibility), r.extra.supplier) if r.extra else ()))]
     if brand == NO_BRAND:
         rows = [r for r in rows if not r.brand]
     elif brand:
@@ -211,7 +211,7 @@ def snapshot(extra: ProductExtra) -> dict[str, Any]:
     """Para o histórico (antes → depois)."""
     return {"marca": extra.brand, "fornecedor": extra.supplier, "codigo_fornecedor": extra.supplier_code,
             "custo_onix": format_brl(extra.onix_cost_cents) if extra.onix_cost_cents is not None else None,
-            "estoque_minimo": extra.min_stock, "prazo_dias": extra.lead_time_days, "localizacao": extra.location,
+            "estoque_minimo": extra.min_stock, "prazo_dias": extra.lead_time_days,
             "compatibilidade": format_compatibility(extra.compatibility).replace("\n", "; ") or None,
             "observacoes": extra.notes, "codigos_de_barras": ", ".join(extra.barcodes or []) or None}
 
@@ -235,11 +235,11 @@ def to_int(value: Any, lo: int = 0, hi: int = 1_000_000) -> int | None:
 
 # --- Planilha ---------------------------------------------------------------------
 
-COLUMNS = ["sku", "marca", "fornecedor", "codigo_fornecedor", "custo_onix", "estoque_minimo", "prazo_dias", "localizacao",
+COLUMNS = ["sku", "marca", "fornecedor", "codigo_fornecedor", "custo_onix", "estoque_minimo", "prazo_dias",
            "compatibilidade", "observacoes"]
 _ALIASES = {"custo": "custo_onix", "custo onix": "custo_onix", "estoque minimo": "estoque_minimo",
             "estoque mínimo": "estoque_minimo", "minimo": "estoque_minimo", "prazo": "prazo_dias",
-            "local": "localizacao", "localização": "localizacao", "compatível": "compatibilidade",
+            "compatível": "compatibilidade",
             "compativel": "compatibilidade", "codigo": "codigo_fornecedor", "código": "codigo_fornecedor",
             "observações": "observacoes", "obs": "observacoes", "código do fornecedor": "codigo_fornecedor"}
 MAX_IMPORT_BYTES = 2_000_000
@@ -335,8 +335,6 @@ def import_csv(db: Session, raw: bytes) -> tuple[ImportResult, list[tuple[Produc
                         result.errors.append(f"Linha {n} ({sku}): {col.replace('_', ' ')} '{data[col]}' inválido.")
                     else:
                         setattr(extra, attr, value)
-            if data.get("localizacao"):
-                extra.location = data["localizacao"][:60]
             if data.get("compatibilidade"):
                 items, bad = parse_compatibility(data["compatibilidade"].replace("|", "\n"))
                 if bad:
@@ -364,7 +362,6 @@ def export_csv(rows: list[ProductRow], *, with_costs: bool) -> str:
                   "custo_onix": format_brl(e.onix_cost_cents).replace("R$", "").strip() if e and e.onix_cost_cents else "",
                   "estoque_minimo": e.min_stock if e and e.min_stock is not None else "",
                   "prazo_dias": e.lead_time_days if e and e.lead_time_days is not None else "",
-                  "localizacao": e.location if e else "",
                   "compatibilidade": format_compatibility(e.compatibility).replace("\n", " | ") if e else "",
                   "observacoes": e.notes if e else ""}
         w.writerow([r.product.name, *[values[c] for c in cols], r.stock if r.stock is not None else "",

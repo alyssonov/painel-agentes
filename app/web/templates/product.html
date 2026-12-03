@@ -28,7 +28,6 @@
       {% if can('ver_financeiro') %}<label class="field"><span>Custo do Onix (R$)</span><input type="text" inputmode="decimal" name="onix_cost" value="{{ ('%.2f'|format(e.onix_cost_cents / 100)).replace('.', ',') if e and e.onix_cost_cents else '' }}" placeholder="ex.: 18,90"></label>{% endif %}
       <label class="field"><span>Estoque mínimo</span><input type="text" inputmode="numeric" name="min_stock" value="{{ e.min_stock if e and e.min_stock is not none else '' }}"></label>
       <label class="field"><span>Prazo do fornecedor (dias)</span><input type="text" inputmode="numeric" name="lead_time_days" value="{{ e.lead_time_days if e and e.lead_time_days is not none else '' }}"></label>
-      <label class="field"><span>Local na loja (prateleira)</span><input type="text" name="location" value="{{ e.location or '' if e else '' }}" maxlength="60" placeholder="ex.: A3-02"></label>
     </div>
     <label class="field"><span>Compatível com (uma moto por linha: marca, modelo e anos)</span>
       <textarea name="compatibility" rows="6" placeholder="Exemplo (apague e escreva as motos deste produto):&#10;Honda CG 160 2016-2024&#10;Yamaha Factor 150 2017">{{ compat_text }}</textarea></label>
@@ -39,7 +38,6 @@
   <dl class="facts">
     <div><dt>Marca</dt><dd>{{ (e.brand if e and e.brand else none) or olist_brand or listing_brand or '—' }}</dd></div>
     <div><dt>Fornecedor</dt><dd>{{ e.supplier if e and e.supplier else '—' }}</dd></div>
-    <div><dt>Local</dt><dd>{{ e.location if e and e.location else '—' }}</dd></div>
     <div><dt>Compatível com</dt><dd>{{ compat_text.replace('\n', ' · ') if compat_text else '—' }}</dd></div>
   </dl>
   {% endif %}

@@ -18,7 +18,7 @@
       <tr>
         <td class="pick-check"><span class="pick-box" aria-hidden="true"></span></td>
         <td class="num t-strong pick-qty">{{ li.quantity }}</td>
-        <td>{{ li.title }}{% if li.location %}<br><span class="muted small">local: {{ li.location }}</span>{% endif %}</td>
+        <td>{{ li.title }}</td>
         <td class="small">{{ li.sku }}</td>
         <td class="num">{% if li.stock is none %}—{% elif li.short %}<span class="text-danger">{{ li.stock }} (falta)</span>{% else %}{{ li.stock }}{% endif %}</td>
         <td class="small">{{ li.orders|join(', ') }}</td>
