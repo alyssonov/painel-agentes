@@ -89,7 +89,7 @@
   </form>
   {% if filtro and pct %}<p class="muted small">{{ products|length }} de {{ r.products|length }} produto(s) com margem {{ 'abaixo de' if filtro == 'abaixo' else 'a partir de' }} {{ pct }}%.</p>{% endif %}
   {% if products %}
-  <div class="table-wrap">
+  <div class="table-wrap is-tall">
     <table class="table">
       <thead><tr><th>Produto</th><th class="num">Vendidos</th><th class="num">Faturamento</th><th class="num">Lucro</th><th class="num">Margem</th></tr></thead>
       <tbody>

@@ -1,7 +1,7 @@
 {% extends "app_layout.html" %}
 {% block title %}Pedidos{% endblock %}
 {% block page_title %}Pedidos{% endblock %}
-{% block page_subtitle %}<p class="muted">Todos os pedidos do Mercado Livre, da Shopee e dos outros canais, com a situação do envio. Só leitura: nada é alterado no Olist nem nos marketplaces.</p>{% endblock %}
+{% block page_subtitle %}<p class="muted">Pedidos do Mercado Livre, da Shopee e dos outros canais, com a situação do envio. Só leitura.</p>{% endblock %}
 {% block content %}
 
 <form class="card hist-filters" method="get" action="/pedidos" role="search">
@@ -18,6 +18,15 @@
   <div class="actions"><button class="btn btn-primary" type="submit">Filtrar</button><a class="btn btn-ghost" href="/pedidos">Limpar</a></div>
 </form>
 
+{# Botões rápidos por situação, com a quantidade (layout de 03/12/2026). #}
+{% set base_q = '/pedidos?periodo=' ~ f.period ~ '&canal=' ~ f.channel ~ '&busca=' ~ (f.q|urlencode) %}
+<nav class="quick-chips" aria-label="Situação dos pedidos">
+  <a class="qchip{% if not f.situation %} is-active{% endif %}" href="{{ base_q }}"{% if not f.situation %} aria-current="page"{% endif %}>Todos <span>{{ r.counts.values()|sum }}</span></a>
+  {% for k, label in situations.items() if r.counts[k] or f.situation == k %}
+  <a class="qchip{% if f.situation == k %} is-active{% endif %}{% if k in ('atrasado', 'problema') %} qchip-{{ 'danger' if k == 'atrasado' else 'warn' }}{% endif %}" href="{{ base_q }}&situacao={{ k }}"{% if f.situation == k %} aria-current="page"{% endif %}>{% if k in ('atrasado', 'problema') %}<span aria-hidden="true">⚠</span> {% endif %}{{ label }} <span>{{ r.counts[k] }}</span></a>
+  {% endfor %}
+</nav>
+
 <div class="toolbar">
   <p class="muted">{{ r.total }} pedido(s){% if r.total %} · {{ r.revenue_cents|brl }} em vendas (sem cancelados){% endif %}
     {% if r.counts.atrasado %} · <a class="link text-danger" href="/pedidos?periodo=30&situacao=atrasado">{{ r.counts.atrasado }} atrasado(s)</a>{% endif %}</p>
@@ -30,13 +39,20 @@
 
 <section class="card">
   {% if r.rows %}
-  <div class="table-wrap">
+  <div class="table-wrap is-tall">
     <table class="table">
       <thead><tr><th>Venda</th><th>Pedido</th><th>Itens</th><th class="num">Valor</th><th>Situação</th><th>Nota</th></tr></thead>
       <tbody>
+      {% set weekdays = ['segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado', 'domingo'] %}
+      {% set months = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'] %}
+      {% set ns = namespace(day=none) %}
       {% for o in r.rows %}
+        {% set d = o.ordered_at.date() %}
+        {% if d != ns.day %}{% set ns.day = d %}
+        <tr class="day-sep"><td colspan="6">{% if d == today %}Hoje · {% elif (today - d).days == 1 %}Ontem · {% endif %}{{ weekdays[d.weekday()] }}, {{ d.day }} de {{ months[d.month - 1] }}</td></tr>
+        {% endif %}
         <tr>
-          <td class="small">{{ o.ordered_at.strftime('%d/%m %H:%M') }}</td>
+          <td class="small">{{ o.ordered_at.strftime('%H:%M') }}</td>
           <td><span class="chip chip-{{ o.channel }}">{{ o.channel_label }}</span><br>
             {% if can('ver_financeiro') %}<a class="link t-strong" href="/margem/venda/{{ o.id }}" title="Ver a conta desta venda">{{ o.number }}</a>{% else %}<span class="t-strong">{{ o.number }}</span>{% endif %}
             <br><span class="muted small">{{ o.customer }}{% if o.olist_number %} · Olist {{ o.olist_number }}{% endif %}</span></td>

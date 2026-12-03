@@ -15,7 +15,7 @@
   {% if price_queue %}
   <div class="qlist">
   {% for item in price_queue %}{% set a = item.a %}{% set ref = item.ref %}
-    <article class="qcard{% if a.status == 'falhou' %} qcard-human{% endif %}">
+    <article class="qcard{% if a.status == 'falhou' %} qcard-human{% endif %}" data-card>
       <div class="qcard-top">
         <span class="chip chip-ml">Mercado Livre</span>
         <span class="muted small">{{ ref.item_id }}{% if ref.compared %} · comparou {{ ref.compared }} anúncio(s){% endif %}</span>

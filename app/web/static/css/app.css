@@ -1083,3 +1083,33 @@ form > .card { margin-bottom: 16px; }
 .promo-act { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 0; }
 .promo-act form { margin: 0; }
 .promo-act-row td { border-top: 0; padding-top: 0; }
+
+
+/* --- Layout dinâmico (03/12/2026) --- */
+/* Aviso rápido no canto (aprovar/descartar sem recarregar). */
+.toasts { position: fixed; right: 20px; bottom: 90px; z-index: 60; display: grid; gap: 8px; max-width: min(380px, calc(100vw - 32px)); }
+.toast { padding: 12px 16px; border-radius: var(--radius-md); background: var(--card-2); border: 1px solid var(--line);
+  border-left: 4px solid var(--ok-bar); color: var(--ink); box-shadow: var(--shadow); font-size: 14px;
+  animation: toast-in .2s ease-out; transition: opacity .4s, transform .4s; }
+.toast-erro { border-left-color: var(--danger-bar); }
+.toast.is-leaving { opacity: 0; transform: translateY(8px); }
+@keyframes toast-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+[data-card].is-leaving { opacity: 0; transform: translateX(24px); transition: opacity .3s, transform .3s; }
+.all-done { color: var(--ok); font-weight: 600; padding: 10px 0; }
+/* Filtros que aplicam sozinhos: o botão "Filtrar" some (Enter na busca continua valendo). */
+.hist-filters.is-auto .actions .btn-primary { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); padding: 0; border: 0; }
+/* Tabelas longas (Pedidos, Produtos, Lucro real): rolam dentro do cartão e o cabeçalho fica fixo. */
+.table-wrap.is-tall { max-height: calc(100vh - 150px); overflow: auto; }
+.table-wrap.is-tall thead th { position: sticky; top: 0; z-index: 2; background: var(--card); box-shadow: inset 0 -1px 0 var(--line); }
+@media (prefers-reduced-motion: reduce) { .toast, [data-card].is-leaving { animation: none; transition: none; } }
+/* Pedidos: botões rápidos por situação e separador por dia. */
+.quick-chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 12px; }
+.qchip { display: inline-flex; align-items: center; gap: 6px; padding: 6px 14px; border-radius: 999px; border: 1px solid var(--line);
+  background: var(--card); color: var(--ink-2); text-decoration: none; font-size: 13.5px; }
+.qchip span:last-child { font-weight: 700; color: var(--ink); }
+.qchip:hover { border-color: var(--accent); }
+.qchip.is-active { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-ink); font-weight: 600; }
+.qchip-danger { border-color: var(--danger); color: var(--danger); }
+.qchip-warn { border-color: var(--warn-bar); color: var(--warn); }
+.day-sep td { background: var(--card-2); color: var(--ink-2); font-size: 12px; font-weight: 700; text-transform: uppercase;
+  letter-spacing: .04em; padding-top: 7px; padding-bottom: 7px; }

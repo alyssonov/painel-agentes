@@ -45,7 +45,7 @@ document.addEventListener("click", function (event) {
 (function () {
   var tip = null;
   function show(target, x, y) {
-    tip = tip || document.getElementById("chart-tip");
+    tip = document.getElementById("chart-tip");  // busca de novo: o gráfico pode ter sido atualizado
     if (!tip) return;
     tip.textContent = target.getAttribute("data-tip");
     tip.hidden = false;
@@ -186,3 +186,104 @@ document.addEventListener("click", function (event) {
   setInterval(tick, 10000);
 })();
 
+
+// --- Layout dinâmico (03/12/2026) -------------------------------------------------
+
+// Aviso rápido no canto da tela (some sozinho).
+function showToast(message, kind) {
+  var box = document.getElementById("toasts");
+  if (!box) {
+    box = document.createElement("div");
+    box.id = "toasts";
+    box.className = "toasts";
+    box.setAttribute("role", "status");
+    box.setAttribute("aria-live", "polite");
+    document.body.appendChild(box);
+  }
+  var toast = document.createElement("div");
+  toast.className = "toast toast-" + (kind || "ok");
+  toast.textContent = message;
+  box.appendChild(toast);
+  setTimeout(function () { toast.classList.add("is-leaving"); }, 4500);
+  setTimeout(function () { toast.remove(); }, 5000);
+}
+
+// Aprovar / descartar / enviar nos cartões (data-card) sem recarregar a página:
+// o cartão sai com uma animação e o aviso aparece no canto. Se algo der errado,
+// a página é enviada do jeito normal (recarregando).
+document.addEventListener("submit", function (event) {
+  var form = event.target;
+  if (!form.matches("[data-card] form[method=post]") || event.defaultPrevented) return;
+  var card = form.closest("[data-card]");
+  var button = event.submitter || form.querySelector("button[type=submit]");
+  event.preventDefault();
+  var body = new FormData(form);
+  if (button && button.name) body.append(button.name, button.value);
+  if (button) { button.disabled = true; button.dataset.label = button.textContent; button.textContent = "Enviando…"; }
+  fetch(form.action, { method: "POST", body: body, credentials: "same-origin" })
+    .then(function (response) {
+      if (!response.ok) throw new Error("http " + response.status);
+      return response.text();
+    })
+    .then(function (html) {
+      var page = new DOMParser().parseFromString(html, "text/html");
+      var flash = page.querySelector(".flash");
+      var failed = flash && flash.classList.contains("flash-erro");
+      if (failed) {
+        showToast(flash.textContent.trim(), "erro");
+        if (button) { button.disabled = false; button.textContent = button.dataset.label; }
+        return;
+      }
+      showToast(flash ? flash.textContent.trim() : "Feito.", "ok");
+      var list = card.parentElement;
+      var section = card.closest("section");
+      card.classList.add("is-leaving");
+      setTimeout(function () {
+        card.remove();
+        var count = section && section.querySelector(".card-title .count");
+        if (count && /^\d+$/.test(count.textContent.trim())) count.textContent = Math.max(0, +count.textContent - 1);
+        if (list && !list.querySelector("[data-card]")) {
+          var done = document.createElement("p");
+          done.className = "all-done";
+          done.textContent = "Tudo feito por aqui ✓";
+          list.appendChild(done);
+        }
+      }, 350);
+    })
+    .catch(function () { form.submit(); });
+});
+
+// Filtros (formulários .hist-filters): aplicam sozinhos ao mudar uma opção;
+// na busca, ao apertar Enter. O botão "Filtrar" deixa de ser necessário.
+document.querySelectorAll("form.hist-filters[method=get]").forEach(function (form) {
+  form.classList.add("is-auto");
+  form.addEventListener("change", function (event) {
+    if (event.target.matches("select, input[type=checkbox], input[type=radio], input[type=date], input[type=month]")) {
+      form.requestSubmit ? form.requestSubmit() : form.submit();
+    }
+  });
+});
+
+// Visão geral: os números se atualizam sozinhos a cada minuto (sem F5).
+// Só troca blocos marcados com data-auto e só quando a pessoa não está mexendo neles.
+(function () {
+  if (!document.querySelector("[data-auto]")) return;
+  setInterval(function () {
+    if (document.visibilityState !== "visible") return;
+    fetch(location.pathname + location.search, { credentials: "same-origin" })
+      .then(function (r) { return r.ok && !r.redirected ? r.text() : null; })
+      .then(function (html) {
+        if (!html) return;
+        var page = new DOMParser().parseFromString(html, "text/html");
+        document.querySelectorAll("[data-auto][id]").forEach(function (old) {
+          if (old.contains(document.activeElement) || old.querySelector("details[open]")) return;
+          var fresh = page.getElementById(old.id);
+          if (fresh && fresh.innerHTML !== old.innerHTML) {
+            old.replaceWith(fresh);
+            if (window.htmx) window.htmx.process(fresh);
+          }
+        });
+      })
+      .catch(function () {});
+  }, 60000);
+})();

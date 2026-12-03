@@ -26,7 +26,7 @@ def orders_page(request: Request, periodo: str = "7", canal: str = "", situacao:
     result = list_orders(db, f)
     return render(request, "orders.html", {
         "r": result, "f": f, "periods": PERIODS, "situations": SITUATIONS,
-        "channels": {c.value: CHANNEL_LABELS[c] for c in Channel},
+        "channels": {c.value: CHANNEL_LABELS[c] for c in Channel}, "today": local_today(),
     }, db=db)
 
 

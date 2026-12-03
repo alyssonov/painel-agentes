@@ -9,7 +9,7 @@
   {% else %}<span class="delta {{ 'up' if value >= 0 else 'down' }}">{{ '↗' if value >= 0 else '↘' }} {{ value|abs|pct(0) }}</span>{% endif %}
 {% endmacro %}
 
-<section class="stats" aria-label="Resumo de hoje">
+<section class="stats" id="hoje" data-auto aria-label="Resumo de hoje">
   {% set rev_diff = ((ov.revenue_today_cents - ov.revenue_yesterday_cents) / ov.revenue_yesterday_cents * 100) if ov.revenue_yesterday_cents else none %}
   <article class="card stat {{ 'tone-info' if rev_diff is none else ('tone-ok' if rev_diff >= 0 else 'tone-warn') }}">
     <div class="stat-top"><span class="stat-icon" aria-hidden="true"><svg class="icon"><use href="#i-cart"/></svg></span>{{ delta_pill(rev_diff) }}</div>
@@ -57,7 +57,7 @@
   <span class="link small">Abrir →</span>
 </a>
 {% endif %}
-<section class="attention" id="atencao" aria-labelledby="attention-title">
+<section class="attention" id="atencao" data-auto aria-labelledby="attention-title">
   <div class="attention-head">
     <h2 id="attention-title" class="attention-title"><svg class="icon"><use href="#i-alert"/></svg> O que pede atenção hoje</h2>
     <details class="attention-filter"{% if attention.active %} data-active{% endif %}>
@@ -109,7 +109,7 @@
 {% set be = break_even %}
 {% set be_hint = can('ver_financeiro') and show_break_even_hint %}
 {% if goal or be or be_hint or can('configurar_loja') %}
-<section class="card goals-card" aria-label="Meta e ponto de equilíbrio">
+<section class="card goals-card" id="metas" data-auto aria-label="Meta e ponto de equilíbrio">
   {% if goal %}
   <div class="goal-pane {{ 'goal-ok' if goal.on_track or goal.done else 'goal-warn' }}" id="meta">
     <div class="goal-head">
@@ -173,7 +173,7 @@
   {% endif %}
 </section>
 {% endif %}
-<section class="stats" aria-label="Resumo do mês">
+<section class="stats" id="mes" data-auto aria-label="Resumo do mês">
   <article class="card stat">
     <div class="stat-top"><span class="stat-icon" aria-hidden="true"><svg class="icon"><use href="#i-coins"/></svg></span>{{ delta_pill(month.delta(m.revenue, p.revenue)) }}</div>
     <p class="stat-label">Faturamento do mês</p>
@@ -202,7 +202,7 @@
   </article>
 </section>
 
-<div class="overview-grid">
+<div class="overview-grid" id="graficos" data-auto>
   <section class="card" aria-labelledby="chart-title">
     <div class="card-head">
       <h2 id="chart-title" class="card-title">Faturamento — últimos 30 dias</h2>

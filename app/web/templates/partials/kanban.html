@@ -1,4 +1,4 @@
-<div id="kanban" class="kanban-wrap">
+<div id="kanban" class="kanban-wrap" hx-get="/parciais/pedidos?canal={{ channel }}" hx-trigger="every 60s" hx-swap="outerHTML">
   <div class="segmented" role="group" aria-label="Filtrar por marketplace">
     {% for value, label in channel_filters %}
     <button type="button" class="seg{% if channel == value %} is-active{% endif %}"
