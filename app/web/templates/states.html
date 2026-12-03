@@ -16,6 +16,9 @@
   </div>
 </div>
 
+{% if can("usar_precificacao") %}
+<p class="notice small"><span class="badge badge-info">Imposto</span> Cada estado tem um imposto diferente. Veja a % certa para a sua precificação, pesada pelos estados para onde você vende: <a href="/precificacao/impostos">Imposto por estado →</a></p>
+{% endif %}
 {% if v.unknown_orders %}
 <p class="notice small"><span class="badge badge-info">Aviso</span> {{ v.unknown_orders }} de {{ v.total_orders }} pedido(s) ainda sem estado ({{ v.unknown_revenue|brl }}). O painel está lendo o estado dos pedidos antigos no Olist, aos poucos; os novos já chegam com o estado.</p>
 {% endif %}

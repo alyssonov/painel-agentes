@@ -29,6 +29,7 @@ Situações: 🔴 bloqueia algo · 🟡 em andamento · ⚪ ainda não necessár
 | T13 | **Correção de preço**: escolher a margem desejada, seguir o plano da semana e marcar as caixinhas | Precificação → Correção de preço | 🟡 |
 | T12 | Abrir o **modo TV** no monitor do galpão | Visão geral → Abrir no modo TV | ⚪ quando quiser |
 | T14 | **Entrar em promoções pelo painel (opcional)** — hoje a tela Precificação → Promoções do ML só mostra a margem; para o painel propor entrar numa campanha (com aprovação), preciso do texto das páginas de cada tipo que você usa (ex.: "Campanhas tradicionais", "Campanha com co-participação", "Co-participação automatizada"), coladas no chat | Documentação do ML → Central de promoções | ⚪ quando quiser |
+| T15 | **Imposto por estado (Lucro Real + TARE)**: conferir o estado de onde sai a mercadoria (vem do Olist), marcar "Tenho benefício", digitar a **carga do TARE** que está no seu termo (vendas para outros estados e, se houver, dentro do estado) e confirmar o **PIS/Cofins efetivo** com a contabilidade (autopeças monofásicas = 0% na revenda; senão 9,25% menos créditos). Depois, "Usar X% na precificação" | Precificação → Imposto por estado | 🟡 |
 
 ## A. Decisões (preciso da sua resposta antes de mexer)
 

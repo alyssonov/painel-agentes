@@ -30,3 +30,10 @@ class Invoice(CompanyScoped, TimestampMixin, Base):
     status_label: Mapped[str] = mapped_column(String(40))
     issued_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
     total_cents: Mapped[int] = mapped_column(BigInteger, default=0)
+    # Impostos destacados na nota (lidos do XML, GET /notas/{id}/xml), para "Imposto por estado".
+    # Benefício fiscal (TARE, TTD…) NÃO aparece na nota: é abatido na apuração do ICMS.
+    dest_uf: Mapped[str | None] = mapped_column(String(2), nullable=True, index=True)
+    icms_cents: Mapped[int | None] = mapped_column(BigInteger, nullable=True)  # vICMS (ICMS próprio)
+    difal_cents: Mapped[int | None] = mapped_column(BigInteger, nullable=True)  # vICMSUFDest + vFCPUFDest
+    pis_cofins_cents: Mapped[int | None] = mapped_column(BigInteger, nullable=True)  # vPIS + vCOFINS
+    taxes_read_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)

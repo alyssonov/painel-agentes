@@ -25,6 +25,7 @@ dependencies = [
     "anthropic>=2.6",
     "psycopg[binary]>=3.2",  # PostgreSQL (banco do servidor)
     "pypdf>=5",  # juntar etiquetas de envio num PDF só
+    "defusedxml>=0.7",  # ler o XML das notas fiscais com segurança (Imposto por estado)
 ]
 
 [project.optional-dependencies]

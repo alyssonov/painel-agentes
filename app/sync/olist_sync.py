@@ -34,6 +34,7 @@ from app.integrations.olist.mapping import (
 from app.models import Invoice, MarketplaceFee, Order, OrderItem, Product, StockSnapshot, SyncRun
 from app.models.enums import Provider, SyncStatus
 from app.sync.ml_payments import link_net_received
+from app.sync.olist_taxes import sync_company_fiscal, sync_invoice_taxes
 from app.sync.common import (
     SyncAlreadyRunning,
     describe_unexpected,
@@ -103,6 +104,16 @@ def run_olist_sync(session_factory: sessionmaker[Session],
                     db.rollback()
                     account = get_olist_account(db)
                     logger.warning("Histórico de pedidos do Olist ficou para depois: %s", exc)
+                # Imposto por estado: dados fiscais da empresa e impostos das notas (complementar).
+                try:
+                    sync_company_fiscal(db, client, started)
+                    counts["impostos_notas"] = sync_invoice_taxes(db, client, started)
+                except NotConnected:
+                    raise
+                except IntegrationError as exc:
+                    db.rollback()
+                    account = get_olist_account(db)
+                    logger.warning("Impostos das notas ficaram para depois: %s", exc)
             mark_ok(db, account)
             db.commit()
         status, error = SyncStatus.OK, None

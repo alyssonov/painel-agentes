@@ -19,6 +19,9 @@ Endpoints usados (todos GET):
   /pedidos           lista de pedidos (paginada)
   /pedidos/{id}      detalhe do pedido (itens, frete)
   /notas             lista de notas fiscais (paginada)
+  /notas/{id}/xml    XML da nota (campo xmlNfe) — só para ler os impostos destacados (ICMS, DIFAL,
+                     PIS/Cofins) em "Imposto por estado". Swagger consultado em 03/12/2026
+                     (ObterXmlNotaFiscalModelResponse: xmlNfe, xmlCancelamento).
   /contas-receber    contas a receber (paginada) — previsão de recebimentos (swagger consultado em 11/11/2026)
 """
 
@@ -90,6 +93,11 @@ class OlistClient(ReadOnlyApiClient):
     def get_order(self, order_id: int | str) -> dict | None:
         """GET /pedidos/{id} — itens, valores e frete do pedido."""
         return self._get(f"/pedidos/{order_id}")
+
+    def get_invoice_xml(self, invoice_id: int | str) -> str:
+        """GET /notas/{id}/xml — XML autorizado da nota (texto). Vazio se o Olist não tiver."""
+        data = self._get(f"/notas/{invoice_id}/xml") or {}
+        return (data.get("xmlNfe") or "") if isinstance(data, dict) else ""
 
     def iter_invoices(self, *, created_since: datetime) -> Iterator[dict]:
         """GET /notas — notas fiscais de saída criadas desde a data (UTC)."""
