@@ -44,7 +44,12 @@
           {% if r.listing.variation_label %}<span class="muted small">({{ r.listing.variation_label }})</span>{% endif %}</p>
         <p class="muted small">{{ r.listing.item_id }}{% if r.listing.sku %} · SKU {{ r.listing.sku }}{% endif %}
           · {{ r.sold_units }} vendido(s) em 30 dias ({{ r.sold_cents|brl }}) · estoque {{ r.stock if r.stock is not none else '—' }}
-          {% if r.estimated_fee %} · <span title="Sem a referência oficial do Mercado Livre: usa a % da Tabela de taxas">taxa estimada</span>{% endif %}</p>
+</p>
+        <p class="pf-fee small">{% if r.real_fee_pct is not none %}
+          <span class="pf-fee-real" title="Preço − valor recebido nas vendas conferidas dos últimos 30 dias">Taxa real: <strong>{{ r.real_fee_pct|pct }}</strong> do preço</span>
+          <span class="muted">em {{ r.fee_sales }} venda(s) de 30 dias · tabela daria {{ r.table_fee_pct|pct }}{% if (r.real_fee_pct - r.table_fee_pct)|abs >= 1 %} — <strong class="{{ 'text-warn' if r.real_fee_pct > r.table_fee_pct else 'text-ok' }}">{{ '%+.1f'|format(r.real_fee_pct - r.table_fee_pct) | replace('.', ',') }} ponto(s)</strong>{% endif %}</span>
+        {% elif r.estimated_fee %}<span class="muted" title="Sem a referência oficial do Mercado Livre e sem venda conferida: usa a % da Tabela de taxas">Taxa estimada (Tabela de taxas): sem venda conferida em 30 dias</span>
+        {% else %}<span class="muted">Taxa da tabela: sem venda conferida em 30 dias</span>{% endif %}</p>
       </div>
       <dl class="pf-nums">
         <div><dt>Preço atual</dt><dd>{{ r.current_cents|brl }}</dd></div>
@@ -114,6 +119,6 @@
   <p class="muted">Nenhum anúncio neste filtro.</p>
   {% endif %}
   <p class="muted small">Margem = (preço − taxa do marketplace − frete pago pela loja − custo − imposto − outros custos por venda) ÷ preço. Publicidade não entra.
-    Taxas: Mercado Livre pela referência oficial de cada anúncio (ou a % da Tabela de taxas); Shopee pela Tabela de taxas, por faixa de preço — o plano evita as faixas em que sobra menos (ex.: logo acima de R$ 79,99). O plano é refeito toda semana a partir do preço atual do anúncio.</p>
+    Taxas: com venda conferida nos últimos 30 dias, vale a taxa REAL (o que o marketplace descontou de verdade: preço − valor recebido, incluindo frete e tarifas), aplicada sobre a tabela. Sem venda: Mercado Livre pela referência oficial de cada anúncio (ou a % da Tabela de taxas); Shopee pela Tabela de taxas, por faixa de preço — o plano evita as faixas em que sobra menos (ex.: logo acima de R$ 79,99). O plano é refeito toda semana a partir do preço atual do anúncio.</p>
 </section>
 {% endblock %}

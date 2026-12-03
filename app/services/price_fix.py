@@ -13,6 +13,11 @@ Conta da margem (a mesma da calculadora, ``app/services/pricing_calc.py``):
 - Mercado Livre: taxa e frete da referência oficial de preço do anúncio (quando o painel já leu);
   sem ela, a % de reserva da Tabela de taxas (estimativa).
 - Shopee: tabela de taxas por faixa de preço (Precificação → Tabela de taxas).
+- Taxa REAL (regra do dono, 04/12/2026): o marketplace divulga uma taxa padrão, mas cobra diferente
+  (principalmente a Shopee). Se o anúncio vendeu nos últimos 30 dias com o valor recebido já
+  conferido, o painel compara o que foi descontado de verdade (preço − valor recebido) com o que a
+  tabela daria nas mesmas vendas e soma a diferença à taxa, em % do preço. Sem venda conferida:
+  fica a taxa da tabela.
 - Custo: Onix (sem ele, Olist). Imposto e "outros custos por venda": Contas conectadas.
 Publicidade não entra (varia por dia). Só leitura: nada muda nos anúncios.
 
@@ -183,6 +188,9 @@ class FixRow:
     estimated_fee: bool
     steps: list[Step] = field(default_factory=list)         # passos a fazer
     done: list[PriceFix] = field(default_factory=list)      # passos já feitos (mais antigos primeiro)
+    fee_sales: int = 0                # vendas conferidas usadas na taxa real
+    real_fee_pct: float | None = None   # o que o marketplace descontou de verdade (% do preço)
+    table_fee_pct: float | None = None  # o que a tabela daria nas mesmas vendas (% do preço)
     zone_warning: Zone | None = None  # o preço de hoje está numa zona ruim da Shopee
     ideal_at_ceiling: bool = False    # o ideal virou o teto de uma faixa (rende mais que acima dela)
 
@@ -264,6 +272,65 @@ def _sales(db: Session, demo: bool) -> dict[tuple[str, int], tuple[int, int]]:
     return {(str(ch), pid): (int(u or 0), int(v or 0)) for ch, pid, u, v in rows}
 
 
+@dataclass
+class SoldLine:
+    unit_price: int
+    quantity: int
+    withheld: int  # parte do que o marketplace descontou que cabe a esta linha
+
+
+def _real_fees(db: Session, demo: bool) -> dict[tuple[str, int], list[SoldLine]]:
+    """(canal, produto) → linhas vendidas nos últimos 30 dias com o desconto REAL do marketplace.
+
+    Só vendas com o dinheiro conferido (ML: valor recebido do Mercado Pago; Shopee: taxa da venda).
+    Pedido com vários produtos: o desconto é dividido pelo valor de cada item.
+    """
+    from sqlalchemy.orm import selectinload
+
+    from app.services.dashboard import money_confirmed
+
+    since = utcnow() - timedelta(days=SALES_DAYS)
+    out: dict[tuple[str, int], list[SoldLine]] = defaultdict(list)
+    for order in db.scalars(select(Order).where(Order.ordered_at >= since, Order.is_demo.is_(demo),
+                                                Order.kanban_status != KanbanStatus.CANCELLED,
+                                                Order.items_total_cents > 0)
+                            .options(selectinload(Order.items))):
+        if not money_confirmed(order):
+            continue
+        if order.net_received_cents is not None:
+            withheld = order.items_total_cents - order.net_received_cents
+        else:
+            withheld = (order.marketplace_fee_cents or 0) + (order.shipping_cost_cents or 0)
+        total = sum(i.quantity * i.unit_price_cents for i in order.items) or order.items_total_cents
+        for item in order.items:
+            if not item.product_id or not total:
+                continue
+            value = item.quantity * item.unit_price_cents
+            out[(str(order.channel), item.product_id)].append(
+                SoldLine(item.unit_price_cents, item.quantity, round(withheld * value / total)))
+    return out
+
+
+def _with_real_fee(channel: PriceChannel, lines: list[SoldLine]) -> tuple[PriceChannel, float, float]:
+    """Ajusta a taxa da tabela pelo que foi cobrado de verdade. Devolve (canal ajustado, real %, tabela %)."""
+    revenue = sum(l.unit_price * l.quantity for l in lines)
+    actual = sum(l.withheld for l in lines)
+    modeled = 0
+    for l in lines:
+        pct, fixed = channel.fee(l.unit_price)
+        modeled += round(l.unit_price * l.quantity * pct / 100) + fixed * l.quantity + channel.shipping_cents
+    extra = max(-20.0, min(30.0, (actual - modeled) / revenue * 100)) if revenue else 0.0
+    base_fee = channel.fee
+
+    def fee(price: int) -> tuple[float, int]:
+        pct, fixed = base_fee(price)
+        return max(0.0, pct + extra), fixed
+
+    adjusted = PriceChannel(channel.name, fee, shipping_cents=channel.shipping_cents, extra_cents=channel.extra_cents,
+                            source="real")
+    return adjusted, actual / revenue * 100, modeled / revenue * 100
+
+
 def _stock(db: Session) -> dict[int, int]:
     latest = select(func.max(StockSnapshot.id)).group_by(StockSnapshot.product_id)
     return {s.product_id: s.quantity - (s.reserved or 0)
@@ -278,6 +345,7 @@ def build(db: Session, *, target_pct: float, ending_90: bool, demo: bool = False
     channel_for = _channels(db)
     ceilings = _ceilings(db)
     sales = _sales(db, demo)
+    real = _real_fees(db, demo)
     stock = _stock(db)
     fixes: dict[int, list[PriceFix]] = defaultdict(list)
     for f in db.scalars(select(PriceFix).order_by(PriceFix.done_at)):
@@ -298,6 +366,11 @@ def build(db: Session, *, target_pct: float, ending_90: bool, demo: bool = False
         cost = unit_cost(product, db) if product else 0
         price = main.price_cents
         pchannel, estimated = channel_for(main)
+        lines = [l for pid in pids for l in real.get((channel, pid), [])]
+        real_pct = table_pct = None
+        if lines:
+            pchannel, real_pct, table_pct = _with_real_fee(pchannel, lines)
+            estimated = False
         if not cost or not price:
             rows.append(FixRow(main, product, price, cost, None, None, units, revenue, qty, estimated))
             continue
@@ -317,11 +390,14 @@ def build(db: Session, *, target_pct: float, ending_90: bool, demo: bool = False
             elif zone is not None:  # o teto da faixa rende mais e é mais barato para o cliente
                 ideal, at_ceiling = zone.ceiling, True
         row = FixRow(main, product, price, cost, margin, ideal, units, revenue, qty, estimated)
+        row.fee_sales, row.real_fee_pct, row.table_fee_pct = len(lines), real_pct, table_pct
         row.ideal_at_ceiling = at_ceiling
         row.zone_warning = _zone_of(price, zones)
         done = fixes.get(main.id, [])
-        # Ciclo atual: só os passos feitos desde a última vez que o anúncio estava no ideal ou acima.
-        row.done = [f for f in done if ideal is None or f.target_cents <= ideal][-50:]
+        # Ciclo atual: passos até o ideal e não muito abaixo do preço de hoje (um passo bem abaixo do
+        # preço atual é de um plano antigo — o preço mudou por outro caminho — e não conta mais).
+        row.done = [f for f in done if (ideal is None or f.target_cents <= ideal)
+                    and f.target_cents >= price * 0.9][-50:]
         if ideal:
             base = max([price] + [f.target_cents for f in row.done])
             start = today_monday + timedelta(weeks=1) if row.done_this_week else today_monday

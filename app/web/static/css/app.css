@@ -958,6 +958,8 @@ form > .card { margin-bottom: 16px; }
   font-weight: 800; cursor: pointer; display: grid; place-items: center; padding: 0; line-height: 1; }
 .pf-box:hover { border-color: var(--accent); }
 .pf-box.is-checked { background: var(--ok-bar); border-color: var(--ok-bar); }
+.pf-fee { display: flex; flex-wrap: wrap; gap: 4px 10px; margin-top: 2px; }
+.pf-fee-real { color: var(--ink-2); }
 .pf-zone { grid-column: 1 / -1; margin: 0; padding: 8px 12px; border-radius: var(--radius-sm); background: var(--warn-soft);
   border-left: 3px solid var(--warn-bar); font-size: 13px; color: var(--ink); }
 .pf-zone.is-info { background: var(--info-soft); border-left-color: var(--info-bar); }

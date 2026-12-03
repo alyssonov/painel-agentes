@@ -122,3 +122,34 @@ def test_ideal_e_aviso_na_zona_ruim(db):
     r = pf.build(db, target_pct=target, ending_90=True)[0]
     assert r.ideal_at_ceiling and r.ideal_cents == 7999
     assert r.steps[-1].price_cents == 7999
+
+
+def test_taxa_real_das_vendas_de_30_dias(db):
+    """A Shopee cobrou mais que a tabela: a margem e o preço ideal usam a taxa real."""
+    listing = _setup(db, price=5000, sold=0)
+    base = pf.build(db, target_pct=20, ending_90=True)[0]
+    assert base.real_fee_pct is None and base.fee_sales == 0  # sem venda: taxa da tabela
+    for i in range(3):  # vendas conferidas em que a Shopee descontou R$ 20 de cada R$ 50 (40%)
+        o = Order(channel=Channel.SHOPEE, external_id=f"R{i}", customer_short_name="A.", items_total_cents=5000,
+                  ordered_at=utcnow() - timedelta(days=2), fees_known=True, marketplace_fee_cents=2000,
+                  net_received_cents=3000)
+        o.items.append(OrderItem(sku="CAPA", title="Capa", quantity=1, unit_price_cents=5000,
+                                 product_id=listing.product_id))
+        db.add(o)
+    db.commit()
+    r = pf.build(db, target_pct=20, ending_90=True)[0]
+    assert r.fee_sales == 3 and round(r.real_fee_pct) == 40
+    assert r.table_fee_pct < r.real_fee_pct           # tabela: 20% + R$ 4 = 28%
+    assert r.margin_pct < base.margin_pct             # sobra menos de verdade
+    assert r.ideal_cents > base.ideal_cents           # e o preço ideal sobe
+
+
+def test_passo_antigo_bem_abaixo_do_preco_atual_sai_do_plano(db, user):
+    listing = _setup(db, price=5000)
+    pf.mark_done(db, listing, 5100, user.id)
+    db.commit()
+    assert pf.build(db, target_pct=20, ending_90=True)[0].done_this_week
+    listing.price_cents = 7000  # o preço mudou por outro caminho
+    db.commit()
+    r = pf.build(db, target_pct=20, ending_90=True)[0]
+    assert r.done == [] and (r.this_week is not None or not r.steps)
