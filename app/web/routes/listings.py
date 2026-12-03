@@ -123,3 +123,71 @@ def reject(request: Request, action_id: int, db: Session = Depends(get_db), user
         except actions.ActionNotAllowed as exc:
             flash(request, str(exc), "erro")
     return RedirectResponse("/anuncios", status_code=303)
+
+
+# --- Impulsionar na Shopee (agente "impulsionar") -------------------------------------
+
+BOOST_URL = "/anuncios/impulsionar"
+
+
+@router.get("/impulsionar")
+def boost_page(request: Request, db: Session = Depends(get_db), user: User = Depends(current_user)):
+    """Anúncios impulsionados agora, a proposta do agente (aprovar/descartar) e o histórico."""
+    from datetime import datetime
+
+    from app.agents.boost import BOOST_HOURS, SLOTS, SLUG, boosted_snapshot, candidates, pending_boost
+    from app.agents.config import agent_rules, has_real_data
+    from app.models import Agent
+
+    real = has_real_data(db)
+    agent = db.scalar(select(Agent).where(Agent.slug == SLUG))
+    rules = agent_rules(agent) if agent else {"dias_vendas": 30, "estoque_minimo": 1, "produtos_por_vez": 5}
+    snap = boosted_snapshot(db) if real else {}
+    titles = {li.item_id: li.title for li in db.scalars(select(Listing).where(Listing.channel == "shopee"))}
+    boosted = [{"item_id": str(i.get("item_id")), "title": titles.get(str(i.get("item_id")), str(i.get("item_id"))),
+                "minutes": round(int(i.get("cool_down_second") or 0) / 60)} for i in snap.get("items") or []]
+    read_at = datetime.fromisoformat(snap["read_at"]) if snap.get("read_at") else None
+    preview = candidates(db, days=int(rules["dias_vendas"]), min_stock=int(rules["estoque_minimo"]),
+                         exclude={b["item_id"] for b in boosted}, demo=not real)[:int(rules["produtos_por_vez"])]
+    history = list(db.scalars(select(Action).where(Action.type == ActionType.BOOST_ITEMS,
+                                                   Action.status != ActionStatus.PENDING)
+                              .order_by(Action.id.desc()).limit(10)))
+    return render(request, "boost.html", {
+        "agent": agent, "rules": rules, "pending": pending_boost(db), "boosted": boosted, "read_at": read_at,
+        "preview": preview, "history": history, "real": real, "slots": SLOTS, "hours": BOOST_HOURS,
+    }, db=db)
+
+
+@router.post("/impulsionar/{action_id}/aprovar", dependencies=[Depends(verify_csrf)])
+def boost_approve(request: Request, action_id: int, db: Session = Depends(get_db),
+                  user: User = Depends(current_user)):
+    action = db.get(Action, action_id)
+    if action is None or action.type != ActionType.BOOST_ITEMS:
+        flash(request, "Proposta não encontrada.", "erro")
+        return RedirectResponse(BOOST_URL, status_code=303)
+    try:
+        actions.approve(db, action, actor=f"user:{user.id}")
+        db.commit()
+        if action.status == ActionStatus.SIMULATED:
+            flash(request, "Aprovado. Modo simulação: nada foi enviado à Shopee.")
+        elif action.status == ActionStatus.EXECUTED:
+            flash(request, action.result or "Anúncios impulsionados.")
+        else:
+            flash(request, f"A Shopee não impulsionou: {action.result}", "erro")
+    except actions.ActionNotAllowed as exc:
+        flash(request, str(exc), "erro")
+    return RedirectResponse(BOOST_URL, status_code=303)
+
+
+@router.post("/impulsionar/{action_id}/descartar", dependencies=[Depends(verify_csrf)])
+def boost_reject(request: Request, action_id: int, db: Session = Depends(get_db),
+                 user: User = Depends(current_user)):
+    action = db.get(Action, action_id)
+    if action is not None and action.type == ActionType.BOOST_ITEMS:
+        try:
+            actions.reject(db, action, actor=f"user:{user.id}", reason="Descartada no painel")
+            db.commit()
+            flash(request, "Proposta descartada. Nada foi impulsionado.")
+        except actions.ActionNotAllowed as exc:
+            flash(request, str(exc), "erro")
+    return RedirectResponse(BOOST_URL, status_code=303)

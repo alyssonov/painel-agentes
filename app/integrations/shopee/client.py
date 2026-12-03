@@ -51,6 +51,8 @@ Consultadas em 26/11/2026 (mesmo jeito):
   (item_name, item_sku, item_status, price_info, stock_info_v2, has_model e
   compatibility_info.vehicle_info_list com brand/model/year/version_id).
 - GET /api/v2/product/get_model_list (item_id)
+  https://open.shopee.com/documents/v2/v2.product.get_boosted_list?module=89&type=1
+  (consultado em 03/12/2026, texto colado pelo usuário): item_list [{item_id, cool_down_second}].
   https://open.shopee.com/documents/v2/v2.product.get_model_list?module=89&type=1
   (consultado em 30/11/2026): variações (model_id, model_sku, model_status, price_info,
   stock_info_v2, tier_index) e os nomes das opções (tier_variation[].option_list[].option).
@@ -83,6 +85,7 @@ ADS_DAILY_PATH = "/api/v2/ads/get_all_cpc_ads_daily_performance"
 ITEM_LIST_PATH = "/api/v2/product/get_item_list"
 ITEM_INFO_PATH = "/api/v2/product/get_item_base_info"
 MODEL_LIST_PATH = "/api/v2/product/get_model_list"
+BOOSTED_LIST_PATH = "/api/v2/product/get_boosted_list"
 VEHICLE_PATH = "/api/v2/product/get_vehicle_list_by_compatibility_detail"
 # Devoluções. Doc. oficial consultada em 04/12/2026 (página aberta no navegador):
 #   https://open.shopee.com/documents/v2/v2.returns.get_return_list?module=102&type=1
@@ -263,6 +266,10 @@ class ShopeeClient(ReadOnlyApiClient):
             page = self._get(ITEM_INFO_PATH, {"item_id_list": ",".join(str(x) for x in chunk)})
             out += page.get("item_list") or []
         return out
+
+    def get_boosted_list(self) -> list[dict]:
+        """Anúncios impulsionados agora: [{"item_id", "cool_down_second"}] (tempo que falta, em segundos)."""
+        return list(self._get(BOOSTED_LIST_PATH, {}).get("item_list") or [])
 
     def get_model_list(self, item_id: int | str) -> dict:
         """Variações do anúncio (tier_variation + model)."""

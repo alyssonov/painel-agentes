@@ -32,6 +32,9 @@ AGENTS: list[AgentDef] = [
     AgentDef("precos", "Monitor de preços",
              "Compara com as referências de preço oficiais do Mercado Livre e sugere ajustes sem passar "
              "da margem mínima. Nunca muda preço sem aprovação.", 7),
+    AgentDef("impulsionar", "Impulsionador da Shopee",
+             "A cada 4 horas escolhe até 5 anúncios da Shopee com estoque que mais vendem e propõe "
+             "impulsionar (o limite da Shopee). No automático, impulsiona sozinho.", 7),
     AgentDef("posvenda", "Pós-venda",
              "Responde dúvidas simples de pedidos (rastreio, prazo, nota) e avisa reclamações abertas.", 6),
     AgentDef("avaliacoes", "Avaliações e devoluções",

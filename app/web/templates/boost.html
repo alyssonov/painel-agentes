@@ -1,0 +1,53 @@
+{% extends "app_layout.html" %}
+{% block title %}Impulsionar na Shopee{% endblock %}
+{% block page_title %}Anúncios{% endblock %}
+{% block page_subtitle %}<p class="muted">Impulsionar na Shopee: a Shopee deixa colocar até {{ slots }} anúncios no topo por {{ hours }} horas, de graça. O agente escolhe os que têm estoque e mais vendem e propõe a cada rodada; {% if agent and agent.mode == 'automatico' %}está no <strong>automático</strong>: impulsiona sozinho.{% else %}está no <strong>manual</strong>: nada é enviado sem a sua aprovação.{% endif %}</p>{% endblock %}
+{% block content %}
+<div class="toolbar"><a class="btn btn-ghost" href="/anuncios">← Anúncios</a><div class="toolbar-actions">{% if agent %}<a class="btn btn-secondary" href="/agentes#ag-{{ agent.slug }}">Regras do agente →</a>{% endif %}</div></div>
+
+<section class="card" aria-labelledby="boost-pending">
+  <div class="card-head"><h2 id="boost-pending" class="card-title">Proposta do agente</h2>
+    {% if pending %}<span class="badge badge-atencao">Aguardando você</span>{% endif %}</div>
+  {% if pending %}
+    <p>{{ pending.reason }}</p>
+    <ol class="boost-list">
+      {% for t in pending.payload.titles %}<li><span class="t-strong">{{ t }}</span> <span class="muted small">· {{ pending.payload.item_ids[loop.index0] }}{% if pending.payload.units %} · {{ pending.payload.units[loop.index0] }} vendido(s){% endif %}</span></li>{% endfor %}
+    </ol>
+    <div class="actions">
+      <form method="post" action="/anuncios/impulsionar/{{ pending.id }}/aprovar"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="btn btn-primary" type="submit">Impulsionar estes</button></form>
+      <form method="post" action="/anuncios/impulsionar/{{ pending.id }}/descartar"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="btn btn-ghost" type="submit">Descartar</button></form>
+    </div>
+    <p class="muted small">Proposta de {{ pending.created_at|localdate }} às {{ pending.created_at|localtime }}. Se ficar mais de {{ hours }} horas sem resposta, o agente descarta e escolhe de novo.</p>
+  {% elif not real %}
+    <p class="muted">Sem conta da Shopee conectada. Com a conta ligada, o agente proporia agora:</p>
+    {% if preview %}<ol class="boost-list">{% for c in preview %}<li><span class="t-strong">{{ c.title }}</span> <span class="muted small">· {{ c.units }} vendido(s) · {{ c.available }} em estoque</span></li>{% endfor %}</ol>
+    {% else %}<p class="muted">Nenhum anúncio da Shopee ativo, com estoque e com vendas recentes.</p>{% endif %}
+  {% else %}
+    <p class="muted">Nenhuma proposta esperando. {% if boosted|length >= slots %}As {{ slots }} vagas estão ocupadas.{% elif preview %}Na próxima rodada (a cada 5 minutos) o agente propõe: {{ preview|map(attribute='title')|join(', ') }}.{% else %}Não há anúncio ativo, com estoque e com vendas recentes fora do impulso.{% endif %}</p>
+  {% endif %}
+</section>
+
+{% if real %}
+<section class="card" aria-labelledby="boost-now">
+  <div class="card-head"><h2 id="boost-now" class="card-title">Impulsionados agora <span class="count">{{ boosted|length }}/{{ slots }}</span></h2>
+    {% if read_at %}<span class="muted small">lido em {{ read_at|localdate }} às {{ read_at|localtime }}</span>{% endif %}</div>
+  {% if boosted %}
+  <ul class="boost-list">{% for b in boosted %}<li><span class="t-strong">{{ b.title }}</span> <span class="muted small">· {{ b.item_id }} · faltam {{ b.minutes }} min</span></li>{% endfor %}</ul>
+  {% else %}<p class="muted">Nenhum anúncio impulsionado agora.</p>{% endif %}
+</section>
+{% endif %}
+
+<section class="card" aria-labelledby="boost-hist">
+  <div class="card-head"><h2 id="boost-hist" class="card-title">Últimas propostas</h2></div>
+  {% if history %}
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th>Quando</th><th>Anúncios</th><th>Situação</th><th>Resultado</th></tr></thead>
+    <tbody>{% for a in history %}<tr>
+      <td class="small">{{ a.created_at|localdate }} {{ a.created_at|localtime }}</td>
+      <td class="small">{{ (a.payload.titles or [])|join(', ') }}</td>
+      <td><span class="badge badge-{{ {'executada': 'ok', 'simulada': 'info', 'falhou': 'erro'}.get(a.status, 'pausado') }}">{{ a.status|capitalize }}</span></td>
+      <td class="small">{{ a.result or '—' }}</td></tr>{% endfor %}</tbody>
+  </table></div>
+  {% else %}<p class="muted">Nenhuma proposta ainda.</p>{% endif %}
+</section>
+{% endblock %}

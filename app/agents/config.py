@@ -44,6 +44,11 @@ RULES: dict[str, list[Rule]] = {
         Rule("margem_minima_pct", "Nunca sugerir preço com lucro real abaixo de", 15, 0, 80, "%"),
         Rule("variacao_maxima_pct", "No automático, mudar no máximo", 10, 1, 50, "% do preço por vez"),
     ],
+    "impulsionar": [
+        Rule("produtos_por_vez", "Impulsionar até", 5, 1, 5, "anúncios a cada 4 horas"),
+        Rule("dias_vendas", "Escolher pelos que mais venderam nos últimos", 30, 7, 90, "dias"),
+        Rule("estoque_minimo", "Só anúncios com pelo menos", 1, 1, 100, "unidades em estoque"),
+    ],
     "anuncios": [
         Rule("nota_minima_qualidade", "Sugerir melhorias para anúncios com nota de qualidade abaixo de", 70, 10, 100,
              "(de 0 a 100)"),

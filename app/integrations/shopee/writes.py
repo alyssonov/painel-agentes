@@ -14,6 +14,10 @@ Documentação oficial consultada em 30/11/2026 (texto colado pelo usuário):
   https://open.shopee.com/documents/v2/v2.product.update_item?module=89&type=1
   e guia "AUTO PARTS: COMPATIBILIDADE DE AUTOPEÇAS": a lista enviada SUBSTITUI a atual —
   é preciso mandar a lista atual + os novos.
+- POST /api/v2/product/boost_item {"item_id_list": [até 5]}  (consultado em 03/12/2026, texto colado
+  pelo usuário): https://open.shopee.com/documents/v2/v2.product.boost_item?module=89&type=1
+  Resposta: success_list.item_id_list e failure_list [{item_id, failed_reason}] (ex.: "can not boost
+  item repeatedly" — o anúncio ainda está impulsionado ou em espera).
 """
 
 import time
@@ -28,6 +32,8 @@ TIMEOUT = httpx.Timeout(30.0)
 UNLIST_PATH = "/api/v2/product/unlist_item"
 PRICE_PATH = "/api/v2/product/update_price"
 UPDATE_ITEM_PATH = "/api/v2/product/update_item"
+BOOST_PATH = "/api/v2/product/boost_item"
+BOOST_MAX = 5
 _AUTH = {"error_auth", "common.error_auth", "invalid_access_token", "error_token"}
 
 
@@ -74,6 +80,17 @@ class ShopeeWriter:
         failed = resp.get("failure_list") or []
         if failed:
             raise IntegrationError(f"A Shopee não aplicou {what}: {failed[0].get('failed_reason') or 'motivo não informado'}")
+
+    def boost_items(self, item_ids: list[int | str]) -> tuple[list[int], dict[int, str]]:
+        """Impulsiona até 5 anúncios. Devolve (impulsionados, {item_id: motivo da falha})."""
+        ids = [int(i) for i in item_ids][:BOOST_MAX]
+        if not ids:
+            return [], {}
+        resp = self._post(BOOST_PATH, {"item_id_list": ids})
+        ok = [int(i) for i in ((resp.get("success_list") or {}).get("item_id_list") or [])]
+        failed = {int(f.get("item_id") or 0): str(f.get("failed_reason") or "motivo não informado")
+                  for f in resp.get("failure_list") or []}
+        return ok, failed
 
     def set_unlisted(self, item_id: int | str, unlist: bool) -> None:
         """Pausa (unlist=True) ou reativa (unlist=False) o anúncio."""

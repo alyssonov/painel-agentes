@@ -107,6 +107,22 @@ def _execute_listing_status(db: Session, action: Action) -> str:
     return "Anúncio " + ("pausado." if status == "paused" else "reativado.")
 
 
+def _execute_boost(db: Session, action: Action) -> str:
+    """Impulsiona na Shopee os anúncios da proposta (até 5, por 4 horas)."""
+    ids = [int(i) for i in action.payload.get("item_ids") or []]
+    if not ids:
+        raise IntegrationError("Nenhum anúncio para impulsionar.")
+    with _shopee_writer() as writer:
+        ok, failed = writer.boost_items(ids)
+    if not ok:
+        reason = next(iter(failed.values()), "a Shopee não impulsionou nenhum")
+        raise IntegrationError(f"Nenhum anúncio impulsionado: {reason}")
+    text = f"{len(ok)} anúncio(s) impulsionado(s) por 4 horas."
+    if failed:
+        text += f" {len(failed)} não: " + "; ".join(f"{i} ({r})" for i, r in list(failed.items())[:3])
+    return text
+
+
 def _execute_listing_compat(db: Session, action: Action) -> str:
     from app.models import ListingCompat
 
@@ -248,6 +264,7 @@ EXECUTORS: dict[str, Callable[[Session, Action], str]] = {
     ActionType.UPDATE_PRICE: _execute_update_price,
     ActionType.LISTING_STATUS: _execute_listing_status,
     ActionType.LISTING_COMPAT: _execute_listing_compat,
+    ActionType.BOOST_ITEMS: _execute_boost,
 }
 
 

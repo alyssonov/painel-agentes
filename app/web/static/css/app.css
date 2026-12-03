@@ -1040,3 +1040,4 @@ form > .card { margin-bottom: 16px; }
 .uf-tax-foot .actions { margin: 0; }
 .uf-tax-table { margin-top: 16px; border-top: 1px solid var(--line); padding-top: 12px; }
 .uf-tax-table > summary { cursor: pointer; color: var(--accent); font-weight: 500; margin-bottom: 8px; }
+.boost-list { margin: 0 0 12px; padding-left: 20px; display: grid; gap: 6px; }

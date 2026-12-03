@@ -27,6 +27,7 @@ from app.agents.reviews import run_reviews_agent
 from app.agents.listings import run_listings_agent
 from app.agents.questions import run_questions_agent
 from app.agents.reputation import run_reputation_check
+from app.agents.boost import run_boost_agent
 from app.agents.stock_watch import run_stock_watch
 from app.reports.daily import run_daily_report
 
@@ -113,7 +114,7 @@ def job_agent_postsale() -> None:
 def job_checks() -> None:
     """Fase 4: Vigia de estoque e Conferência de NF-e (sem IA, só leitura e alertas), a cada 5 min."""
     for name, runner in (("Vigia de estoque", run_stock_watch), ("Conferência de NF-e", run_nfe_check),
-                         ("Alerta de despacho", run_dispatch_alerts)):
+                         ("Alerta de despacho", run_dispatch_alerts), ("Impulsionador da Shopee", run_boost_agent)):
         run = runner(get_sessionmaker())
         if run is not None:
             logger.info("%s: %s — %s", name, run.status, run.summary)

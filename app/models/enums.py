@@ -96,6 +96,7 @@ class ActionType(StrEnum):
     UPDATE_LISTING = "melhorar_anuncio"  # nova descrição (e título, se o anúncio não tem vendas)
     LISTING_STATUS = "situacao_anuncio"  # pausar / reativar anúncio (ações em massa)
     LISTING_COMPAT = "compatibilidade_anuncio"  # aceitar sugestões ou copiar veículos de outro anúncio
+    BOOST_ITEMS = "impulsionar_shopee"  # impulsionar até 5 anúncios da Shopee por 4 horas
 
 
 class ConversationStatus(StrEnum):
