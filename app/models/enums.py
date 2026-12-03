@@ -42,7 +42,7 @@ class KanbanStatus(StrEnum):
 
 
 KANBAN_LABELS = {
-    KanbanStatus.TO_PICK: "A separar",
+    KanbanStatus.TO_PICK: "Em aberto",
     KanbanStatus.PACKED: "Embalado",
     KanbanStatus.SHIPPED: "Enviado",
     KanbanStatus.PROBLEM: "Com problema",

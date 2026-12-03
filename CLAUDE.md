@@ -212,7 +212,7 @@ automáticas, nada manual).
   variação em relação a ontem); faixa "O que pede atenção hoje"; 4 cards
   "Este mês" (faturamento, lucro real, pedidos, ticket médio, comparados com o
   mesmo período do mês passado — `app/services/month.py`); gráfico de
-  faturamento dos últimos 30 dias + "Por marketplace"; "Agentes agora"; kanban **"Envios de hoje"** (A separar, Embalado, Enviado,
+  faturamento dos últimos 30 dias + "Por marketplace"; "Agentes agora"; kanban **"Envios de hoje"** (Em aberto, Embalado, Enviado,
   Com problema) com filtro Todos / Mercado Livre / Shopee. Regra do dono:
   **"Faturamento hoje" = o que foi VENDIDO hoje**; o quadro = o que **precisa
   ser DESPACHADO hoje** (prazo de despacho/SLA do marketplace, tabela
