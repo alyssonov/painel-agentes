@@ -216,9 +216,10 @@ automáticas, nada manual).
   com filtro **Dia / Semana / Mês** (abre em **Semana**; valor no lugar do título + 4 quadradinhos;
   atual × anterior até o mesmo ponto, dica ao passar o mouse em cada hora/dia,
   `app/services/overview_extras.py`, `?comparar=`); "O que pede atenção hoje" em
-  **1 linha** (3 avisos + "Ver mais"); meta e ponto de equilíbrio em **anéis** (verde no ritmo, âmbar atrás do ritmo); 4 cards (com a mesma faixa colorida dos cards de hoje)
+  **1 linha** (3 avisos + "Ver mais"); 4 cards (com a mesma faixa colorida dos cards de hoje)
   "Este mês" (faturamento, lucro real, pedidos, ticket médio, comparados com o mesmo período do
-  mês passado — `app/services/month.py`); gráfico de faturamento (últimos 30/60/90 dias ou um mês, com
+  mês passado — `app/services/month.py`) e, logo abaixo (ordem do dono, 04/12/2026), meta e ponto
+  de equilíbrio em **anéis** (verde no ritmo, âmbar atrás do ritmo); gráfico de faturamento (últimos 30/60/90 dias ou um mês, com
   "Comparar com" outro mês — `app/services/revenue_view.py`, `?fat=`, `?fat_mes=`, `?fat_comp=`) + "Por marketplace" (Dia / Semana / Mês, abre no mês — `?canais=`); "Mais vendidos" (nome abre o produto, setas de posição contra o período anterior; Dia / Semana / Mês e Valor / Unidades; o gráfico de comparação também tem Valor / Unidades — `?medida=`, `?mais=`, `?por=`); kanban **"Pedidos de hoje"**
   por último (todos os pedidos, com rolagem em cada coluna; Em aberto, Embalado, Enviado,
   Com problema; cartão só com marketplace, produto, valor e unidades, e o motivo em "Com problema") com filtro Todos / Mercado Livre / Shopee. Sem "Agentes agora",

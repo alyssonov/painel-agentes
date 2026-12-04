@@ -169,6 +169,37 @@
   <span class="mh-rule"></span>
   {% if can('ver_financeiro') %}<a class="link small" href="/margem?periodo=30">Ver lucro real →</a>{% endif %}
 </div>
+<section class="stats{{ '' if can('ver_financeiro') else ' stats-3' }}" id="mes" data-auto aria-label="Resumo do mês">
+  {# Faturamento do mês (pedido do dono, 04/12/2026), comparado com o mesmo período do mês passado. #}
+  {# Faixa no topo como nos cards de hoje: verde = melhor que o mesmo período do mês passado,
+     vermelho = pior, azul = sem base de comparação (pedido do dono, 04/12/2026). #}
+  <article class="card stat {{ tone(month.delta(m.revenue, p.revenue)) }}">
+    <div class="stat-top"><span class="stat-icon" aria-hidden="true"><svg class="icon"><use href="#i-cart"/></svg></span>{{ delta_pill(month.delta(m.revenue, p.revenue)) }}</div>
+    <p class="stat-label">Faturamento do mês</p>
+    <p class="stat-value">{{ m.revenue|brl }}</p>
+    <p class="stat-foot">{% if p.revenue %}mês passado: {{ p.revenue|brl }}{% else %}sem vendas no mês passado até hoje{% endif %}</p>
+  </article>
+  {% if can('ver_financeiro') %}
+  <article class="card stat {{ 'tone-bad' if m.profit < 0 else tone(month.delta(m.profit, p.profit)) }}">
+    <div class="stat-top"><span class="stat-icon" aria-hidden="true"><svg class="icon"><use href="#i-trend"/></svg></span>{{ delta_pill(month.delta(m.profit, p.profit)) }}</div>
+    <p class="stat-label">Lucro real do mês</p>
+    <p class="stat-value {{ 'text-danger' if m.profit < 0 }}">{{ m.profit|brl }}</p>
+    <p class="stat-foot">margem {{ m.margin_pct|pct }}{% if m.unconfirmed %} · {{ m.unconfirmed|plural('venda') }} com taxa a conferir{% endif %}</p>
+  </article>
+  {% endif %}
+  <article class="card stat {{ tone(month.delta(m.orders, p.orders)) }}">
+    <div class="stat-top"><span class="stat-icon" aria-hidden="true"><svg class="icon"><use href="#i-receipt"/></svg></span>{{ delta_pill(month.delta(m.orders, p.orders)) }}</div>
+    <p class="stat-label">Pedidos do mês</p>
+    <p class="stat-value">{{ m.orders }}</p>
+    <p class="stat-foot">{{ m.units|plural('unidade vendida') }}</p>
+  </article>
+  <article class="card stat {{ tone(month.delta(m.ticket or 0, p.ticket) if p.ticket else none) }}">
+    <div class="stat-top"><span class="stat-icon" aria-hidden="true"><svg class="icon"><use href="#i-tag"/></svg></span>{{ delta_pill(month.delta(m.ticket or 0, p.ticket) if p.ticket else none) }}</div>
+    <p class="stat-label">Ticket médio</p>
+    <p class="stat-value">{{ m.ticket|brl if m.ticket else '—' }}</p>
+    <p class="stat-foot">{% if p.ticket %}mês passado: {{ p.ticket|brl }}{% else %}valor médio por pedido{% endif %}</p>
+  </article>
+</section>
 {# Meta do mês e ponto de equilíbrio num cartão só, lado a lado (layout de 03/12/2026). #}
 {% set be = break_even %}
 {% set be_hint = can('ver_financeiro') and show_break_even_hint %}
@@ -237,37 +268,6 @@
   {% endif %}
 </section>
 {% endif %}
-<section class="stats{{ '' if can('ver_financeiro') else ' stats-3' }}" id="mes" data-auto aria-label="Resumo do mês">
-  {# Faturamento do mês (pedido do dono, 04/12/2026), comparado com o mesmo período do mês passado. #}
-  {# Faixa no topo como nos cards de hoje: verde = melhor que o mesmo período do mês passado,
-     vermelho = pior, azul = sem base de comparação (pedido do dono, 04/12/2026). #}
-  <article class="card stat {{ tone(month.delta(m.revenue, p.revenue)) }}">
-    <div class="stat-top"><span class="stat-icon" aria-hidden="true"><svg class="icon"><use href="#i-cart"/></svg></span>{{ delta_pill(month.delta(m.revenue, p.revenue)) }}</div>
-    <p class="stat-label">Faturamento do mês</p>
-    <p class="stat-value">{{ m.revenue|brl }}</p>
-    <p class="stat-foot">{% if p.revenue %}mês passado: {{ p.revenue|brl }}{% else %}sem vendas no mês passado até hoje{% endif %}</p>
-  </article>
-  {% if can('ver_financeiro') %}
-  <article class="card stat {{ 'tone-bad' if m.profit < 0 else tone(month.delta(m.profit, p.profit)) }}">
-    <div class="stat-top"><span class="stat-icon" aria-hidden="true"><svg class="icon"><use href="#i-trend"/></svg></span>{{ delta_pill(month.delta(m.profit, p.profit)) }}</div>
-    <p class="stat-label">Lucro real do mês</p>
-    <p class="stat-value {{ 'text-danger' if m.profit < 0 }}">{{ m.profit|brl }}</p>
-    <p class="stat-foot">margem {{ m.margin_pct|pct }}{% if m.unconfirmed %} · {{ m.unconfirmed|plural('venda') }} com taxa a conferir{% endif %}</p>
-  </article>
-  {% endif %}
-  <article class="card stat {{ tone(month.delta(m.orders, p.orders)) }}">
-    <div class="stat-top"><span class="stat-icon" aria-hidden="true"><svg class="icon"><use href="#i-receipt"/></svg></span>{{ delta_pill(month.delta(m.orders, p.orders)) }}</div>
-    <p class="stat-label">Pedidos do mês</p>
-    <p class="stat-value">{{ m.orders }}</p>
-    <p class="stat-foot">{{ m.units|plural('unidade vendida') }}</p>
-  </article>
-  <article class="card stat {{ tone(month.delta(m.ticket or 0, p.ticket) if p.ticket else none) }}">
-    <div class="stat-top"><span class="stat-icon" aria-hidden="true"><svg class="icon"><use href="#i-tag"/></svg></span>{{ delta_pill(month.delta(m.ticket or 0, p.ticket) if p.ticket else none) }}</div>
-    <p class="stat-label">Ticket médio</p>
-    <p class="stat-value">{{ m.ticket|brl if m.ticket else '—' }}</p>
-    <p class="stat-foot">{% if p.ticket %}mês passado: {{ p.ticket|brl }}{% else %}valor médio por pedido{% endif %}</p>
-  </article>
-</section>
 
 <div class="overview-grid" id="graficos" data-auto>
   {# Faturamento com filtros (pedido do dono, 04/12/2026): últimos 30/60/90 dias ou um mês,
