@@ -41,7 +41,7 @@
     <li class="{{ 'is-active' if motivo == label }}">
       <a class="reason-link" href="?periodo={{ periodo }}&canal={{ canal }}&aba={{ aba }}&motivo={{ label|urlencode }}">
         <span class="reason-name">{{ label }}</span><span class="reason-n">{{ n }} <span class="muted small">({{ (n / v.total * 100)|pct }})</span></span></a>
-      <progress class="goal-bar" max="{{ v.reasons[0][1] }}" value="{{ n }}">{{ n }}</progress>
+      <progress class="goal-bar" max="{{ v.total or 1 }}" value="{{ n }}">{{ (n / v.total * 100)|pct }}</progress>
     </li>
     {% endfor %}
   </ul>

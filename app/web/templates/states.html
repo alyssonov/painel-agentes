@@ -135,7 +135,7 @@
           <span class="uf-rank-n">{{ loop.index }}</span>
           <div class="uf-rank-body">
             <div class="uf-rank-line"><span class="t-strong">{{ s.name }}</span><span class="t-strong">{{ s.revenue|brl if criterio != 'pedidos' else s.orders|plural('pedido') }}</span></div>
-            <progress class="goal-bar" max="{{ top or 1 }}" value="{{ s.revenue if criterio != 'pedidos' else s.orders }}"></progress>
+            <progress class="goal-bar" max="100" value="{{ '%.1f'|format(s.share) }}">{{ s.share|pct }}</progress>
             <div class="uf-rank-line muted small"><span>{{ s.orders|plural('pedido') if criterio != 'pedidos' else s.revenue|brl }} · ticket {{ s.ticket|brl }}{% if tax.average is not none and tax_by_uf.get(s.uf) is not none %} · imposto {{ fmt_pct(tax_by_uf[s.uf]|round(2)) }}%{% endif %}</span><span>{{ s.share|pct }}</span></div>
           </div>
         </li>
