@@ -108,7 +108,7 @@
   <div class="attention-head">
     <h2 id="attention-title" class="attention-title"><svg class="icon"><use href="#i-alert"/></svg> O que pede atenção hoje</h2>
     <details class="attention-filter"{% if attention.active %} data-active{% endif %}>
-      <summary class="btn btn-ghost btn-sm">Filtrar{% if attention.active %} ({{ attention.choices|selectattr('shown')|list|length }} de {{ attention.choices|length }}){% endif %}</summary>
+      <summary class="btn btn-ghost btn-sm">Filtrar{% if attention.hidden_count %} <span class="f-count">{{ attention.hidden_count|plural('escondido') }}</span>{% endif %}</summary>
       <form method="post" action="/avisos/filtro" class="attention-filter-box">
         <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
         <p class="small muted">Marque o que você quer ver aqui. Vale só para você; os avisos por e-mail continuam iguais.</p>
@@ -143,15 +143,15 @@
   {% else %}
   <p class="attention-empty">Tudo em ordem por aqui. Nenhum alerta aberto.</p>
   {% endif %}
-  {% if attention.hidden_count %}
-  <p class="attention-hidden small muted">{{ attention.hidden_count|plural('aviso escondido') }} pelo filtro.</p>
-  {% endif %}
 </section>
 
 {% set m = month.current %}{% set p = month.previous %}
-<div class="toolbar">
-  <h2 class="section-title">Este mês <span class="muted small">({{ month.month_label }}, comparado com o mesmo período do mês passado)</span></h2>
-  {% if can('ver_financeiro') %}<a class="link" href="/margem?periodo=30">Ver lucro real →</a>{% endif %}
+{# Divisória discreta da seção do mês (opção C, escolhida pelo dono em 04/12/2026). #}
+<div class="month-head">
+  <span class="mh-rule mh-rule-short"></span>
+  <h2 class="mh-label">Este mês · {{ month.month_label.split(' ')[0] }}</h2>
+  <span class="mh-rule"></span>
+  {% if can('ver_financeiro') %}<a class="link small" href="/margem?periodo=30">Ver lucro real →</a>{% endif %}
 </div>
 {# Meta do mês e ponto de equilíbrio num cartão só, lado a lado (layout de 03/12/2026). #}
 {% set be = break_even %}

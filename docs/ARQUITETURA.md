@@ -1067,3 +1067,6 @@ Decisão do dono: aplicar os pacotes de layout de leitura e dinâmico.
   (`[data-countup]`, respeita "menos movimento"); atenção em 1 linha; quadro de pedidos no fim
   mostrando todos os pedidos com rolagem por coluna (o limite de 3 foi desfeito a pedido do dono). Recusados pelo dono: atalhos com números no
   topo, data/próxima data forte no subtítulo e "Últimas vendas".
+- **Visão geral, "Este mês" (04/12/2026, opção C do dono):** divisória discreta "ESTE MÊS · DEZEMBRO"
+  (`.month-head`) com "Ver lucro real →" à direita, sem margem extra (só o espaço normal entre
+  os cartões). A quantidade de avisos escondidos pelo filtro fica no botão "Filtrar" (`.f-count`).

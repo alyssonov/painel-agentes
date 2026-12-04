@@ -302,7 +302,6 @@ input[type=checkbox], input[type=radio] { accent-color: var(--accent); width: 16
 .attention-filter-list { list-style: none; margin: 10px 0; padding: 0; display: grid; gap: 6px; font-size: 14px; }
 .attention-filter-list label { display: flex; align-items: center; gap: 8px; cursor: pointer; }
 .attention-filter-actions { display: flex; gap: 8px; }
-.attention-hidden { margin-top: 10px; }
 .sev-pill { flex: none; font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .03em; padding: 3px 8px;
   border-radius: 999px; background: var(--info-soft); color: var(--info); }
 .sev-critico .sev-pill { background: var(--danger-soft); color: var(--danger); }
@@ -1243,3 +1242,12 @@ select:not([multiple]):not([size]):hover { background-image: linear-gradient(45d
 .attention-list { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .overview-single { margin: 14px 0; }
 .hour-tools { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
+
+/* Divisória "Este mês · dezembro" (opção C, 04/12/2026): pouco espaço entre os cartões. */
+.month-head { display: flex; align-items: center; gap: 14px; margin: 0; }
+.mh-label { margin: 0; font-size: 12.5px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); white-space: nowrap; }
+.mh-rule { flex: 1; height: 1px; background: var(--line); }
+.mh-rule-short { flex: 0 0 24px; }
+.month-head .link { white-space: nowrap; }
+/* Quantos avisos o filtro escondeu, dentro do botão Filtrar. */
+.f-count { margin-left: 6px; padding: 1px 8px; border-radius: 999px; background: var(--card-2); color: var(--muted); font-size: 11.5px; font-weight: 600; }
