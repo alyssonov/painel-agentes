@@ -1,24 +1,13 @@
 {% extends "app_layout.html" %}
 {% block title %}Visão geral{% endblock %}
 {% block page_title %}{% if user %}Olá, {{ user.name.split(' ')[0] }}{% else %}Visão geral{% endif %}{% endblock %}
-{% block page_subtitle %}<p class="muted hello-line"><span class="live-dot" aria-hidden="true"></span>{{ today_label }}{% if strong_date %} · <a class="link" href="/calendario">{% if strong_date.days_until == 0 %}hoje é {{ strong_date.name }}{% else %}faltam {{ strong_date.days_until }} dia{{ "s" if strong_date.days_until > 1 }} para {{ strong_date.name }}{% endif %}</a>{% endif %}</p>{% endblock %}
+{% block page_subtitle %}<p class="muted">Seu gerente está cuidando de tudo.</p>{% endblock %}
 {% block content %}
 
 {% macro delta_pill(value) %}
   {% if value is none %}{# sem base de comparação: não mostra nada #}
   {% else %}<span class="delta {{ 'up' if value >= 0 else 'down' }}">{{ '↗' if value >= 0 else '↘' }} {{ value|abs|pct(0) }}</span>{% endif %}
 {% endmacro %}
-
-{# Atalhos com números: o que precisa de alguém agora (prévia de 04/12/2026). #}
-<nav class="quick-actions" id="atalhos" data-auto aria-label="Atalhos">
-  {% for q in quick %}
-  <a class="quick{% if q.urgent %} is-urgent{% endif %}{% if q.count is none %} is-plain{% endif %}" href="{{ q.href }}">
-    <svg class="icon" aria-hidden="true"><use href="#{{ q.icon }}"/></svg>
-    {% if q.count is not none %}<span class="quick-num">{{ q.count }}</span>{% endif %}
-    <span class="quick-label">{{ q.label }}</span>
-  </a>
-  {% endfor %}
-</nav>
 
 <section class="stats" id="hoje" data-auto aria-label="Resumo de hoje">
   {% set rev_diff = ((ov.revenue_today_cents - ov.revenue_yesterday_cents) / ov.revenue_yesterday_cents * 100) if ov.revenue_yesterday_cents else none %}
@@ -71,17 +60,25 @@
 {% set h = hours %}
 <section class="card hour-card" id="horas" data-auto aria-labelledby="hours-title">
   <div class="card-head">
-    <h2 id="hours-title" class="card-title">Vendas de hoje × ontem</h2>
-    <span class="hour-legend"><span><span class="lg-today"></span>hoje</span><span><span class="lg-yday"></span>ontem</span></span>
+    <h2 id="hours-title" class="card-title">{{ h.title }}</h2>
+    <div class="hour-tools">
+      <span class="hour-legend"><span><span class="lg-today"></span>{{ h.legend_now }}</span><span><span class="lg-yday"></span>{{ h.legend_before }}</span></span>
+      <div class="segmented" role="group" aria-label="Comparar por">
+        {% for value, label in compare_modes %}
+        <button type="button" class="seg{% if h.mode == value %} is-active{% endif %}" aria-pressed="{{ 'true' if h.mode == value else 'false' }}"
+                hx-get="/?comparar={{ value }}" hx-select="#horas" hx-target="#horas" hx-swap="outerHTML" hx-push-url="true">{{ label }}</button>
+        {% endfor %}
+      </div>
+    </div>
   </div>
   <div class="hour-body">
     <div class="hour-nums">
       <p class="hour-big" data-countup>{{ h.today_total|brl }}</p>
-      <p class="muted small">vendido hoje até agora</p>
-      {% if h.delta_pct is not none %}<p class="hour-delta {{ 'up' if h.delta_pct >= 0 else 'down' }}">{{ '▲' if h.delta_pct >= 0 else '▼' }} {{ h.delta_pct|abs|pct(0) }} <span class="muted">em relação a ontem neste horário ({{ h.yesterday_same_time|brl }})</span></p>{% endif %}
-      <p class="muted small">Ontem no dia todo: {{ h.yesterday_total|brl }}</p>
+      <p class="muted small">{{ h.so_far }}</p>
+      {% if h.delta_pct is not none %}<p class="hour-delta {{ 'up' if h.delta_pct >= 0 else 'down' }}">{{ '▲' if h.delta_pct >= 0 else '▼' }} {{ h.delta_pct|abs|pct(0) }} <span class="muted">{{ h.versus }} ({{ h.yesterday_same_time|brl }})</span></p>{% endif %}
+      <p class="muted small">{{ h.before_total_label }}: {{ h.yesterday_total|brl }}</p>
     </div>
-    <svg class="hour-chart" viewBox="0 0 {{ h.width }} {{ h.height }}" preserveAspectRatio="none" role="img" aria-label="Faturamento acumulado hora a hora, hoje e ontem">
+    <svg class="hour-chart" viewBox="0 0 {{ h.width }} {{ h.height }}" preserveAspectRatio="none" role="img" aria-label="{{ h.title }}, faturamento acumulado">
       <path class="hour-yday" d="{{ h.yesterday_path }}"/>
       <path class="hour-area" d="{{ h.today_area }}"/>
       <path class="hour-today" d="{{ h.today_path }}"/>
@@ -257,7 +254,7 @@
   </section>
 </div>
 
-<div class="overview-pair" id="vendas" data-auto>
+<div class="overview-single" id="vendas" data-auto>
   <section class="card" aria-labelledby="top-title">
     <div class="card-head"><h2 id="top-title" class="card-title">Mais vendidos da semana</h2><span class="muted small">últimos 7 dias</span></div>
     {% if top_products %}
@@ -270,17 +267,6 @@
       {% endfor %}
     </ol>
     {% else %}<p class="empty-friendly">Nenhuma venda nos últimos 7 dias.</p>{% endif %}
-  </section>
-  <section class="card" aria-labelledby="live-title">
-    <div class="card-head"><h2 id="live-title" class="card-title"><span class="live-dot" aria-hidden="true"></span>Últimas vendas</h2><span class="muted small">atualiza sozinho</span></div>
-    {% if latest %}
-    <ul class="live-list">
-      {% for v in latest %}
-      <li class="live-row"><span class="live-time">{{ v.time_label }}</span><span class="chip chip-{{ v.channel }}">{{ v.channel_label }}</span>
-        <span class="live-name">{{ v.summary }}</span><strong class="live-total">{{ v.total_cents|brl }}</strong></li>
-      {% endfor %}
-    </ul>
-    {% else %}<p class="empty-friendly">Nenhuma venda ainda.</p>{% endif %}
   </section>
 </div>
 

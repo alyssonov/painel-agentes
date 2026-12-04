@@ -1189,22 +1189,7 @@ select:not([multiple]):not([size]):hover { background-image: linear-gradient(45d
 .extra-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 @media (max-width: 860px) { .extra-groups { grid-template-columns: 1fr; } }
 
-/* ---- Visão geral (prévia 04/12/2026): atalhos, hoje × ontem, anéis, mais vendidos, ao vivo ---- */
-.hello-line { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-.live-dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--ok);
-  box-shadow: 0 0 0 0 var(--ok-soft); animation: live-pulse 1.8s ease-out infinite; margin-right: 8px; vertical-align: middle; flex: none; }
-@keyframes live-pulse { 0% { box-shadow: 0 0 0 0 var(--ok); } 70% { box-shadow: 0 0 0 9px transparent; } 100% { box-shadow: 0 0 0 0 transparent; } }
-@media (prefers-reduced-motion: reduce) { .live-dot { animation: none; } }
-.quick-actions { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; margin-bottom: 14px; }
-.quick { display: flex; align-items: center; gap: 10px; padding: 14px 16px; background: var(--card); border: 1px solid var(--line);
-  border-radius: var(--radius-lg); color: var(--ink-2); text-decoration: none; transition: border-color .15s, transform .15s; min-height: 64px; }
-.quick:hover { border-color: var(--accent); transform: translateY(-2px); color: var(--ink); }
-.quick .icon { width: 20px; height: 20px; color: var(--accent); flex: none; }
-.quick-num { font-size: 26px; font-weight: 800; color: var(--ink); font-variant-numeric: tabular-nums; line-height: 1; }
-.quick-label { font-size: 13px; line-height: 1.25; }
-.quick.is-urgent { border-color: var(--warn); background: var(--warn-soft); }
-.quick.is-urgent .icon, .quick.is-urgent .quick-num { color: var(--warn); }
-.quick.is-plain .quick-label { font-weight: 600; color: var(--ink); }
+/* ---- Visão geral (04/12/2026): comparação dia/semana/mês, anéis da meta, mais vendidos ---- */
 .hour-card { margin: 14px 0; }
 .hour-legend { color: var(--muted); display: flex; gap: 14px; align-items: center; font-size: 13px; }
 .lg-today, .lg-yday { display: inline-block; width: 22px; height: 0; border-top: 3px solid var(--accent); margin-right: 6px; vertical-align: middle; }
@@ -1229,7 +1214,6 @@ select:not([multiple]):not([size]):hover { background-image: linear-gradient(45d
 .ring-fg { fill: none; stroke: var(--accent); stroke-width: 12; stroke-linecap: round; transition: stroke-dasharray .8s ease; }
 .ring-pct { fill: var(--ink); font-size: 24px; font-weight: 800; text-anchor: middle; transform: rotate(90deg); transform-origin: 60px 60px; }
 .stats-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-.overview-pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; margin: 14px 0; }
 .top-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
 .top-row { display: flex; align-items: center; gap: 12px; }
 .top-pos { width: 28px; height: 28px; border-radius: 50%; background: var(--accent-soft); color: var(--accent); font-weight: 800;
@@ -1241,10 +1225,8 @@ select:not([multiple]):not([size]):hover { background-image: linear-gradient(45d
 .top-bar::-webkit-progress-value { background: var(--chart-1); border-radius: 999px; }
 .top-bar::-moz-progress-bar { background: var(--chart-1); border-radius: 999px; }
 .top-units { font-weight: 700; color: var(--ink); font-variant-numeric: tabular-nums; flex: none; }
-.live-list { list-style: none; margin: 0; padding: 0; }
-.live-row { display: grid; grid-template-columns: 82px auto minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 10px 0; border-top: 1px solid var(--line); }
-.live-row:first-child { border-top: 0; }
-.live-time { color: var(--muted); font-variant-numeric: tabular-nums; font-size: 13px; }
-.live-name { color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.live-total { color: var(--ink); font-variant-numeric: tabular-nums; }
 .kcol-more { display: block; text-align: center; padding: 8px 0 2px; }
+.attention-item[hidden] { display: none; }
+.attention-list { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.overview-single { margin: 14px 0; }
+.hour-tools { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }

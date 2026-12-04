@@ -1,61 +1,38 @@
-"""Blocos extras da Visão geral (prévia de 04/12/2026): atalhos com números, vendas de hoje
-hora a hora contra ontem, mais vendidos da semana, últimas vendas e a próxima data forte.
+"""Blocos extras da Visão geral (04/12/2026): vendas do período contra o anterior (dia, semana
+ou mês), mais vendidos da semana e o anel da meta.
 
 Tudo só leitura, a partir dos pedidos já guardados no banco (sem chamada a marketplace).
 """
 
-from collections import defaultdict
 from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta
 
 from sqlalchemy import func, select
-from sqlalchemy.orm import Session, selectinload
+from sqlalchemy.orm import Session
 
-from app.core.money import format_brl
 from app.core.timeutil import local_day_bounds_utc, to_local
-from app.models import Action, Order, OrderItem
-from app.models.enums import CHANNEL_LABELS, ActionStatus, ActionType, Channel, KanbanStatus
+from app.models import Order, OrderItem
+from app.models.enums import KanbanStatus
 
-WEEKDAYS = ["Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado", "Domingo"]
-MONTHS = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto",
-          "setembro", "outubro", "novembro", "dezembro"]
+# Filtro do gráfico de comparação: (valor na URL, rótulo do botão).
+COMPARE_MODES = [("dia", "Dia"), ("semana", "Semana"), ("mes", "Mês")]
 
-# Ações que falam com cliente (Perguntas / Pós-venda) e as que mudam preço ou anúncio.
-_ANSWERS = (ActionType.ANSWER_QUESTION, ActionType.SEND_MESSAGE)
-
-
-def today_label(day: date) -> str:
-    """"Sexta, 4 de dezembro"."""
-    return f"{WEEKDAYS[day.weekday()]}, {day.day} de {MONTHS[day.month - 1]}"
-
-
-@dataclass
-class QuickAction:
-    label: str
-    href: str
-    count: int | None = None  # None = atalho sem número
-    icon: str = "i-check"
-    urgent: bool = False
-
-
-def quick_actions(db: Session, to_ship: int) -> list[QuickAction]:
-    """Atalhos do topo: o que precisa de alguém agora, com o número de cada coisa."""
-    pending = dict(db.execute(
-        select(Action.type, func.count()).where(Action.status == ActionStatus.PENDING).group_by(Action.type)).all())
-    answers = sum(pending.get(t, 0) for t in _ANSWERS)
-    approvals = sum(n for t, n in pending.items() if t not in _ANSWERS)
-    return [
-        QuickAction("respostas para aprovar", "/perguntas", answers, "i-chat", urgent=answers > 0),
-        QuickAction("pedidos para enviar hoje", "/pedidos?situacao=a_enviar", to_ship, "i-box", urgent=to_ship > 0),
-        QuickAction("preços e anúncios para aprovar", "/precificacao/sugestoes", approvals, "i-tag"),
-        QuickAction("Lista de separação", "/pedidos/separacao", None, "i-file"),
-        QuickAction("Conferir embalagem", "/envios/conferir", None, "i-search"),
-    ]
+# Textos de cada modo: título, legenda (atual, anterior), "até agora", comparação e total anterior.
+_TEXTS = {
+    "dia": ("Vendas de hoje × ontem", "hoje", "ontem", "vendido hoje até agora",
+            "em relação a ontem neste horário", "Ontem no dia todo"),
+    "semana": ("Vendas desta semana × semana passada", "esta semana", "semana passada",
+               "vendido nesta semana até agora", "em relação à semana passada até este ponto",
+               "Semana passada inteira"),
+    "mes": ("Vendas deste mês × mês passado", "este mês", "mês passado", "vendido neste mês até agora",
+            "em relação ao mês passado até este ponto", "Mês passado inteiro"),
+}
 
 
 @dataclass
-class HourChart:
-    """Faturamento acumulado hora a hora: hoje (até agora) e ontem (o dia todo)."""
+class CompareChart:
+    """Faturamento acumulado do período atual (até agora) contra o período anterior inteiro."""
+    mode: str
     width: int
     height: int
     today_path: str
@@ -67,6 +44,12 @@ class HourChart:
     today_total: int
     yesterday_same_time: int
     yesterday_total: int
+    title: str = ""
+    legend_now: str = ""
+    legend_before: str = ""
+    so_far: str = ""
+    versus: str = ""
+    before_total_label: str = ""
 
     @property
     def delta_pct(self) -> float | None:
@@ -75,53 +58,84 @@ class HourChart:
         return (self.today_total - self.yesterday_same_time) / self.yesterday_same_time * 100
 
 
-def _hourly(db: Session, day: date) -> list[int]:
-    start, end = local_day_bounds_utc(day)
-    per_hour = [0] * 24
-    for ordered_at, total in db.execute(select(Order.ordered_at, Order.items_total_cents).where(
-            Order.ordered_at >= start, Order.ordered_at < end, Order.kanban_status != KanbanStatus.CANCELLED)):
-        per_hour[to_local(ordered_at).hour] += total or 0
-    return per_hour
+def _month_start(day: date, back: int = 0) -> date:
+    y, m = day.year, day.month - back
+    while m < 1:
+        y, m = y - 1, m + 12
+    return date(y, m, 1)
 
 
-def hour_chart(db: Session, today: date, now: datetime, *, width: int = 1000, height: int = 200) -> HourChart:
+def _days_in_month(first: date) -> int:
+    return (_month_start(first + timedelta(days=32)) - first).days
+
+
+def compare_chart(db: Session, today: date, now: datetime, mode: str = "dia", *,
+                  width: int = 1000, height: int = 200) -> CompareChart:
+    """Gráfico "atual × anterior": dia (hora a hora), semana ou mês (dia a dia)."""
+    mode = mode if mode in _TEXTS else "dia"
     now_local = to_local(now)
-    today_hours, yday_hours = _hourly(db, today), _hourly(db, today - timedelta(days=1))
-    cum_today, cum_yday, acc_t, acc_y = [], [], 0, 0
-    for h in range(24):
-        acc_t += today_hours[h]
-        acc_y += yday_hours[h]
-        cum_today.append(acc_t)
-        cum_yday.append(acc_y)
-    hour_now = now_local.hour + now_local.minute / 60
-    top = max(max(cum_yday), max(cum_today), 1) * 1.1
+    frac_day = (now_local.hour + now_local.minute / 60) / 24
+    if mode == "dia":
+        cur_first, prev_first, n, unit = today, today - timedelta(days=1), 24, "hour"
+        position = frac_day * 24
+        labels = [(h, f"{h}h") for h in (0, 6, 12, 18, 24)]
+    elif mode == "semana":
+        cur_first = today - timedelta(days=today.weekday())
+        prev_first, n, unit = cur_first - timedelta(days=7), 7, "day"
+        position = today.weekday() + frac_day
+        labels = [(i + 0.5, d) for i, d in enumerate(["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom"])]
+    else:
+        cur_first, prev_first, unit = _month_start(today), _month_start(today, 1), "day"
+        n = _days_in_month(cur_first)
+        position = today.day - 1 + frac_day
+        labels = [(d - 0.5, str(d)) for d in (1, 8, 15, 22, n)]
+    cur_start, _ = local_day_bounds_utc(cur_first)
+    prev_start, _ = local_day_bounds_utc(prev_first)
+    prev_n = n if mode != "mes" else _days_in_month(prev_first)
+
+    def buckets(start_utc: datetime, first: date, size: int) -> list[int]:
+        out = [0] * size
+        end_utc = start_utc + (timedelta(hours=size) if unit == "hour" else timedelta(days=size + 1))
+        for ordered_at, total in db.execute(select(Order.ordered_at, Order.items_total_cents).where(
+                Order.ordered_at >= start_utc, Order.ordered_at < end_utc,
+                Order.kanban_status != KanbanStatus.CANCELLED)):
+            local = to_local(ordered_at)
+            i = local.hour if unit == "hour" else (local.date() - first).days
+            if 0 <= i < size and (unit == "day" or local.date() == first):
+                out[i] += total or 0
+        return out
+
+    cur, prev = buckets(cur_start, cur_first, n), buckets(prev_start, prev_first, prev_n)
+    cum = lambda xs: [sum(xs[:i + 1]) for i in range(len(xs))]  # noqa: E731
+    cum_cur, cum_prev = cum(cur), cum(prev)
+    top = max(max(cum_prev, default=0), max(cum_cur, default=0), 1) * 1.1
     pad_l, pad_r, pad_t, pad_b = 10, 10, 12, 26
 
-    def x(h: float) -> float:
-        return round(pad_l + h / 24 * (width - pad_l - pad_r), 1)
+    def x(i: float) -> float:
+        return round(pad_l + i / n * (width - pad_l - pad_r), 1)
 
     def y(v: int) -> float:
         return round(height - pad_b - v / top * (height - pad_t - pad_b), 1)
 
-    # Ponto em cada fim de hora (0h = começo do dia, com zero).
-    yday_pts = [(x(0), y(0))] + [(x(h + 1), y(cum_yday[h])) for h in range(24)]
-    last = int(hour_now)
-    today_pts = [(x(0), y(0))] + [(x(h + 1), y(cum_today[h])) for h in range(min(last, 24))]
-    today_pts.append((x(hour_now), y(cum_today[min(last, 23)])))
+    last = min(int(position), n - 1)
+    prev_pts = [(x(0), y(0))] + [(x(i + 1), y(cum_prev[i])) for i in range(min(prev_n, n))]
+    cur_pts = [(x(0), y(0))] + [(x(i + 1), y(cum_cur[i])) for i in range(last)]
+    cur_pts.append((x(position), y(cum_cur[last])))
     path = lambda pts: "M" + " L".join(f"{a},{b}" for a, b in pts)  # noqa: E731
     base = height - pad_b
-    area = path(today_pts) + f" L{today_pts[-1][0]},{base} L{today_pts[0][0]},{base} Z"
-    # Ontem até este mesmo horário: mesma conta do card "Faturamento hoje" (horário exato).
-    y_start, _ = local_day_bounds_utc(today - timedelta(days=1))
-    t_start, _ = local_day_bounds_utc(today)
+    area = path(cur_pts) + f" L{cur_pts[-1][0]},{base} L{cur_pts[0][0]},{base} Z"
+    # Período anterior até o mesmo ponto: mesma conta do card "Faturamento hoje" (horário exato).
+    same_end = min(prev_start + (now - cur_start), cur_start)
     same_time = int(db.scalar(select(func.coalesce(func.sum(Order.items_total_cents), 0)).where(
-        Order.ordered_at >= y_start, Order.ordered_at < min(now - (t_start - y_start), t_start),
+        Order.ordered_at >= prev_start, Order.ordered_at < same_end,
         Order.kanban_status != KanbanStatus.CANCELLED)) or 0)
-    return HourChart(
-        width=width, height=height, today_path=path(today_pts), yesterday_path=path(yday_pts), today_area=area,
-        now_x=today_pts[-1][0], now_y=today_pts[-1][1],
-        labels=[(x(h), f"{h}h") for h in (0, 6, 12, 18, 24)],
-        today_total=cum_today[min(last, 23)], yesterday_same_time=same_time, yesterday_total=cum_yday[23])
+    title, l_now, l_before, so_far, versus, before_total = _TEXTS[mode]
+    return CompareChart(
+        mode=mode, width=width, height=height, today_path=path(cur_pts), yesterday_path=path(prev_pts),
+        today_area=area, now_x=cur_pts[-1][0], now_y=cur_pts[-1][1],
+        labels=[(x(i), t) for i, t in labels], today_total=cum_cur[last], yesterday_same_time=same_time,
+        yesterday_total=cum_prev[-1] if cum_prev else 0, title=title, legend_now=l_now, legend_before=l_before,
+        so_far=so_far, versus=versus, before_total_label=before_total)
 
 
 @dataclass
@@ -149,42 +163,6 @@ def top_products(db: Session, today: date, *, days: int = 7, limit: int = 5) -> 
 
 
 @dataclass
-class RecentSale:
-    time_label: str
-    channel: str
-    channel_label: str
-    summary: str
-    total_cents: int
-    is_today: bool = True
-
-
-def latest_sales(db: Session, today: date, *, limit: int = 5) -> list[RecentSale]:
-    orders = db.scalars(select(Order).where(Order.kanban_status != KanbanStatus.CANCELLED)
-                        .options(selectinload(Order.items)).order_by(Order.ordered_at.desc()).limit(limit))
-    out = []
-    for o in orders:
-        local = to_local(o.ordered_at)
-        first = o.items[0].title if o.items else "Pedido"
-        more = len(o.items) - 1
-        try:
-            label = CHANNEL_LABELS[Channel(o.channel)]
-        except ValueError:
-            label = o.channel
-        out.append(RecentSale(
-            time_label=local.strftime("%H:%M") if local.date() == today else local.strftime("%d/%m %H:%M"),
-            channel=o.channel, channel_label=label, summary=first + (f" + {more} item(ns)" if more > 0 else ""),
-            total_cents=o.items_total_cents, is_today=local.date() == today))
-    return out
-
-
-def next_strong_date(db: Session, today: date):
-    """A próxima data forte nos próximos 30 dias (ou None)."""
-    from app.services.sales_calendar import upcoming
-    dates = upcoming(db, today, days=30, top=0)
-    return min(dates, key=lambda d: d.days_until) if dates else None
-
-
-@dataclass
 class GoalRing:
     """Anel da meta do mês: círculo SVG com o traço proporcional à porcentagem."""
     pct: float
@@ -198,5 +176,4 @@ class GoalRing:
         self.dash = round(self.circumference * min(max(self.pct, 0), 100) / 100, 1)
 
 
-__all__ = ["quick_actions", "hour_chart", "top_products", "latest_sales", "next_strong_date", "today_label",
-           "GoalRing", "format_brl"]
+__all__ = ["COMPARE_MODES", "compare_chart", "top_products", "GoalRing"]

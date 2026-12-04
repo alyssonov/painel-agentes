@@ -33,17 +33,12 @@ def overview(request: Request, db: Session = Depends(get_db), user: User = Depen
     month = month_summary(db)
     today, now = local_today(), utcnow()
     columns = dashboard.kanban(db)
-    to_ship = ov.dispatch.to_ship + ov.dispatch.late if ov.dispatch else sum(
-        len(c.orders) for c in columns if c.status in ("a_separar", "embalado"))
     goal = goal_view(get_goal(db), month.current.revenue, today, now)
     break_even = break_even_view(db, today) if user.can("ver_financeiro") else None
     return render(request, "overview.html", {
-        "today_label": extras.today_label(today),
-        "strong_date": extras.next_strong_date(db, today),
-        "quick": extras.quick_actions(db, to_ship),
-        "hours": extras.hour_chart(db, today, now),
+        "hours": extras.compare_chart(db, today, now, request.query_params.get("comparar", "dia")),
+        "compare_modes": extras.COMPARE_MODES,
         "top_products": extras.top_products(db, today),
-        "latest": extras.latest_sales(db, today),
         "goal_ring": extras.GoalRing(goal.pct) if goal else None,
         "be_ring": extras.GoalRing(break_even.pct) if break_even and break_even.target else None,
         "ov": ov,
