@@ -63,6 +63,11 @@ def run_margin_agent(session_factory: sessionmaker[Session]):
             from app.services.product_compare import margin_drop_alerts
 
             sync_alerts(db, "margem_caiu", margin_drop_alerts(db))
+            # Preço do Olist abaixo do custo e produto que volta muito (dicas 3 e 9).
+            from app.services.watch_alerts import below_cost_alerts, returns_alerts
+
+            sync_alerts(db, "preco_custo", below_cost_alerts(db))
+            sync_alerts(db, "devolucoes", returns_alerts(db))
             db.commit()
             losses = sum(1 for p in report.products if p.profit < 0 and not p.missing_cost)
             summary = f"Margem {days} dias: {format_pct(report.totals.margin_pct)}"
