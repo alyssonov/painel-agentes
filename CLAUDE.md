@@ -217,7 +217,7 @@ automáticas, nada manual).
 - Visão geral: saudação; 4 cards de hoje (faturamento, margem média real,
   pedidos hoje, ticket médio hoje — perguntas e reputação saíram dali em 04/12/2026 —, com faixa superior na cor da situação (padrão único em todo o painel: recuada 14px das bordas, 2px, `--bar`) e
   variação em relação a ontem, números que "sobem" ao abrir); "O que pede atenção hoje" logo abaixo dos cards (antes do gráfico — troca pedida pelo dono em 04/12/2026); gráfico de comparação
-  com filtro **Dia / Semana / Mês** (abre em **Semana**; valor no lugar do título + 4 quadradinhos;
+  com filtro **Dia / Semana / Mês** (abre em **Semana**; valor no tamanho dos cards de hoje + lista de 4 números com linhas (prévia A, 04/12/2026);
   atual × anterior até o mesmo ponto, dica ao passar o mouse em cada hora/dia,
   `app/services/overview_extras.py`, `?comparar=`); "O que pede atenção hoje" em
   **1 linha** (3 avisos + "Ver mais"; filtro por pessoa num botão com ícone (sem número de escondidos), caixinhas (lista simples, sem chaves estilo celular) com botão Aplicar,

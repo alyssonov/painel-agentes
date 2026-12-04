@@ -141,16 +141,17 @@
       {% if h.delta_pct is not none %}
       <p class="hour-vs" data-tip="{{ h.legend_before|capitalize }} até este ponto: {{ qty(h.yesterday_same_time) }}">{{ delta_pill(h.delta_pct) }} {{ h.versus }}</p>
       {% endif %}
-      <div class="hour-tiles">
-        <div class="hour-tile"><span>Pedidos</span><strong>{{ h.orders }}</strong></div>
+      {# Lista com linhas (prévia A, escolhida pelo dono em 04/12/2026). #}
+      <dl class="hour-list">
+        <div><dt>Pedidos</dt><dd>{{ h.orders }}</dd></div>
         {% if h.metric == 'unidades' %}
-        <div class="hour-tile"><span>Faturamento</span><strong>{{ (h.revenue // 100 * 100)|brl|replace(',00', '') }}</strong></div>
+        <div><dt>Faturamento</dt><dd>{{ (h.revenue // 100 * 100)|brl|replace(',00', '') }}</dd></div>
         {% else %}
-        <div class="hour-tile"><span>Unidades</span><strong>{{ h.units }}</strong></div>
+        <div><dt>Unidades</dt><dd>{{ h.units }}</dd></div>
         {% endif %}
-        <div class="hour-tile"><span>Previsão</span><strong>{% if h.forecast is not none %}~{{ round_qty(h.forecast) }}{% else %}—{% endif %}</strong></div>
-        <div class="hour-tile"><span>{{ h.before_total_label }}</span><strong>{{ round_qty(h.yesterday_total) }}</strong></div>
-      </div>
+        <div><dt>Previsão</dt><dd>{% if h.forecast is not none %}~{{ round_qty(h.forecast) }}{% else %}—{% endif %}</dd></div>
+        <div><dt>{{ h.before_total_label }}</dt><dd>{{ round_qty(h.yesterday_total) }}</dd></div>
+      </dl>
     </div>
     {# Dica ao passar o mouse (sugestão 1, 04/12/2026): cada faixa invisível guarda os textos;
        o app.js mostra a caixinha e a linha guia. #}

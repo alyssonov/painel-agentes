@@ -81,7 +81,7 @@ def test_visao_geral_abre_na_semana(logged_client):
     html = logged_client.get("/").text
     # Em cima já tem o dia e embaixo o mês: o gráfico abre comparando a semana.
     assert "Vendas da semana" in html and "em relação à semana passada" in html
-    assert 'class="hour-tiles"' in html and "Previsão" in html
+    assert 'class="hour-list"' in html and "Previsão" in html
     dia = logged_client.get("/?comparar=dia").text
     assert "Vendas de hoje" in dia and "em relação a ontem" in dia
 
