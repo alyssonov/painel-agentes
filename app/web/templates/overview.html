@@ -64,10 +64,10 @@
 {% macro qty(v) %}{% if h.metric == 'unidades' %}{{ v }} unidade{{ "s" if v != 1 }}{% else %}{{ v|brl }}{% endif %}{% endmacro %}
 <section class="card hour-card" id="horas" data-auto aria-labelledby="hours-title">
   <div class="card-head">
-    {# O valor no lugar do título; o nome do período logo abaixo (opção A, 04/12/2026). #}
+    {# Título em cima e o valor embaixo (o dono preferiu assim, 04/12/2026). #}
     <div class="hour-head">
+      <h2 id="hours-title" class="card-title hour-label-title">{{ h.title }}</h2>
       <p class="hour-value" data-countup>{{ qty(h.today_total) }}</p>
-      <h2 id="hours-title" class="hour-label-title">{{ h.title }}</h2>
     </div>
     <div class="hour-tools">
       <span class="hour-legend"><span><span class="lg-today"></span>{{ h.legend_now }}</span><span><span class="lg-yday"></span>{{ h.legend_before }}</span></span>
