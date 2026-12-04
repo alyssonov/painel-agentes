@@ -364,3 +364,31 @@ document.querySelectorAll("[data-file-form]").forEach(function (form) {
   measure();
   window.addEventListener("resize", measure);
 })();
+
+// Números que "sobem" ao abrir a Visão geral ([data-countup]): de 0 até o valor, mantendo o formato
+// (R$, %, milhar com ponto e centavos com vírgula). Só na primeira carga; sem animação se a pessoa pediu menos movimento.
+(function () {
+  var items = document.querySelectorAll("[data-countup]");
+  if (!items.length || (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches)) return;
+  items.forEach(function (el) {
+    var text = el.textContent.trim();
+    var m = text.match(/-?[\d.]+(,\d+)?/);
+    if (!m) return;
+    var raw = m[0], decimals = m[1] ? m[1].length - 1 : 0;
+    var target = parseFloat(raw.replace(/\./g, "").replace(",", "."));
+    if (!isFinite(target) || target === 0) return;
+    var before = text.slice(0, m.index), after = text.slice(m.index + raw.length);
+    var fmt = function (v) {
+      return before + v.toLocaleString("pt-BR", { minimumFractionDigits: decimals, maximumFractionDigits: decimals }) + after;
+    };
+    var start = null, duration = 700;
+    function step(ts) {
+      if (start === null) start = ts;
+      var t = Math.min((ts - start) / duration, 1), eased = 1 - Math.pow(1 - t, 3);
+      el.textContent = t < 1 ? fmt(target * eased) : text;
+      if (t < 1) requestAnimationFrame(step);
+    }
+    el.textContent = fmt(0);
+    requestAnimationFrame(step);
+  });
+})();

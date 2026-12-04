@@ -5,8 +5,8 @@ def test_visao_geral_resumida(logged_client):
     html = logged_client.get("/").text
     # Meta e ponto de equilíbrio no mesmo cartão; sem "—" quando não há comparação.
     assert "goals-card" in html and 'class="delta flat"' not in html
-    # Agentes: resumo + só os que esperam você; lista completa em /agentes.
-    assert "agents-sum" in html and "Ver todos os agentes" in html
+    # Sem "Agentes agora" (fica em /agentes); comparação com filtro dia / semana / mês.
+    assert "agents-sum" not in html and "?comparar=semana" in html
     # Atualização sozinha (blocos data-auto e quadro de pedidos).
     assert html.count("data-auto") >= 4 and 'hx-trigger="every 60s"' in html
 

@@ -27,20 +27,32 @@ def overview(request: Request, db: Session = Depends(get_db), user: User = Depen
     from app.core.timeutil import local_today
     from app.services.goal import break_even_view, get_goal, goal_view
 
+    from app.services import overview_extras as extras
+
     ov = dashboard.overview(db)
     month = month_summary(db)
+    today, now = local_today(), utcnow()
+    columns = dashboard.kanban(db)
+    goal = goal_view(get_goal(db), month.current.revenue, today, now)
+    break_even = break_even_view(db, today) if user.can("ver_financeiro") else None
     return render(request, "overview.html", {
+        "hours": extras.compare_chart(db, today, now, request.query_params.get("comparar", "dia")),
+        "compare_modes": extras.COMPARE_MODES,
+        "top_products": extras.top_products(db, today),
+        "goal_ring": extras.GoalRing(goal.pct) if goal else None,
+        "be_ring": extras.GoalRing(break_even.pct) if break_even and break_even.target else None,
         "ov": ov,
-        "goal": goal_view(get_goal(db), month.current.revenue, local_today(), utcnow()),
+        "goal": goal,
         # Ponto de equilíbrio mostra lucro/despesas: só para quem vê o financeiro.
-        "break_even": break_even_view(db, local_today()) if user.can("ver_financeiro") else None,
+        "break_even": break_even,
         "show_break_even_hint": user.can("lancar_despesas"),
         "my_tasks": _my_tasks(db, user),
         "attention": alert_filter.apply(ov.alerts, alert_filter.hidden_for(db, user.id)),
         "month": month,
         "revenue_chart": bar_chart(points, "revenue", height=220),
         "chart_total": sum(p.revenue for p in points),
-        "columns": dashboard.kanban(db),
+        "columns": columns,
+        "kanban_limit": 3,
         "channel": "",
         "channel_filters": CHANNEL_FILTERS,
     }, db=db)
@@ -138,6 +150,7 @@ def orders_partial(request: Request, canal: str = "", db: Session = Depends(get_
     """Só o quadro de pedidos — usado pelo filtro Todos / Mercado Livre / Shopee."""
     return render(request, "partials/kanban.html", {
         "columns": dashboard.kanban(db, canal or None),
+        "kanban_limit": 3,
         "channel": canal,
         "channel_filters": CHANNEL_FILTERS,
     })

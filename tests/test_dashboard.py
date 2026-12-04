@@ -13,9 +13,11 @@ def test_visao_geral_mostra_simulacao(logged_client):
     html = logged_client.get("/").text
     assert "sim-chip" not in html  # etiqueta do topo removida (decisão do dono, 03/12/2026)
     for texto in ("Faturamento hoje", "Margem média real", "Perguntas respondidas", "Reputação",
-                  "O que pede atenção", "Agentes agora", "Pedidos de hoje",
+                  "O que pede atenção", "Pedidos de hoje", "Vendas de hoje × ontem",
+                  "Mais vendidos da semana",
                   "Em aberto", "Embalado", "Enviado", "Com problema"):
         assert texto in html
+    assert "Agentes agora" not in html and "Faturamento do mês" not in html  # prévia de 04/12/2026
 
 
 def test_filtro_por_marketplace(logged_client):
