@@ -26,6 +26,8 @@ NOT_RETURN = {"cancel_sale", "cancel_purchase"}
 SHOPEE_REASONS = {
     "WRONG_ITEM": "Item errado", "ITEM_WRONGDAMAGED": "Item errado", "WRONG_SIZE": "Não serviu (tamanho)",
     "ITEM_NOT_FIT": "Não serviu",
+    "SUSPICIOUS_PARCEL": "Pacote suspeito (violado ou vazio)", "NONRECEIPT": "Não recebeu",
+    "EXPIRED_PRODUCT": "Produto vencido", "COUNTERFEIT": "Produto falsificado",
     "ITEM_DAMAGED": "Produto danificado", "PHYSICAL_DMG": "Produto danificado", "DAMAGED_OTHERS": "Produto danificado",
     "FUNCTIONAL_DMG": "Defeito de funcionamento", "ITEM_MISSING": "Item faltando",
     "INCOMPLETE_PRODUCT": "Item faltando", "NOT_RECEIPT": "Não recebeu", "PARCEL_NOT_DELIVERED": "Não recebeu",
@@ -52,6 +54,8 @@ def reason_label(claim: Claim, ml_reasons: dict[str, str]) -> str:
             return "Não serviu (tamanho)"
         if "NOT_FIT" in code:
             return "Não serviu"
+        if "SUSPICIOUS" in code:
+            return "Pacote suspeito (violado ou vazio)"
         return code.replace("_", " ").capitalize() if code else "Outro motivo"
     text = ml_reasons.get(code)
     if text:

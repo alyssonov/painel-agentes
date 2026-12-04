@@ -19,6 +19,7 @@ def test_motivos_em_portugues():
     assert reason_label(_claim(Channel.SHOPEE, "1", None, "WRONG_ITEM"), {}) == "Item errado"
     assert reason_label(_claim(Channel.SHOPEE, "1", None, "BIG_SIZE_ISSUE"), {}) == "Não serviu (tamanho)"
     assert reason_label(_claim(Channel.SHOPEE, "1", None, "ITEM_NOT_FIT"), {}) == "Não serviu"
+    assert reason_label(_claim(Channel.SHOPEE, "1", None, "SUSPICIOUS_PARCEL"), {}) == "Pacote suspeito (violado ou vazio)"
     assert reason_label(_claim(Channel.ML, "1", None, "PNR9501"), {}) == "Não recebeu"
     assert reason_label(_claim(Channel.ML, "1", None, "PDD9939"), {"PDD9939": "Chegou diferente"}) == "Chegou diferente"
 
