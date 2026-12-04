@@ -290,7 +290,7 @@ input[type=checkbox], input[type=radio] { accent-color: var(--accent); width: 16
 /* --- "O que pede atenção" ------------------------------------------------------- */
 .attention { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius-lg); padding: 16px 20px; }
 .attention-title { display: flex; align-items: center; gap: 10px; font-size: 16px; margin-bottom: 12px; }
-.attention-title .icon { color: var(--warn); }
+.attention-title .icon { color: var(--warn); width: 20px; height: 20px; stroke-width: 2; }
 .attention-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 10px; }
 .attention-item { display: flex; gap: 12px; align-items: flex-start; background: var(--card-2); border: 1px solid var(--line);
   border-left: 3px solid var(--info-bar); border-radius: var(--radius-md); padding: 11px 13px; }
