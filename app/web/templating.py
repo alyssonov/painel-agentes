@@ -77,6 +77,21 @@ NAV_GROUPS = [
                        ("/integracoes", "Contas conectadas", "plug")]),
 ]
 NAV_ITEMS = [item for _title, items in NAV_GROUPS for item in items]
+
+
+def home_pages_for(perms) -> list[tuple[str, str]]:
+    """Páginas do menu que a pessoa pode abrir, para escolher onde o painel abre depois do login."""
+    from app.core.permissions import required_permission
+
+    return [(path, label) for path, label, _icon in NAV_ITEMS if required_permission("GET", path) in perms]
+
+
+def home_for(user) -> str:
+    """Onde o painel abre depois do login: a página escolhida em Equipe, se ainda puder abrir; senão, Visão geral."""
+    path = getattr(user, "home_path", None)
+    if path and path in dict(home_pages_for(user.effective_permissions)):
+        return path
+    return "/"
 # Sugestões que aparecem no chat flutuante do Assistente.
 ASSISTANT_SUGGESTIONS = ["Quanto vendi hoje?", "O que está esperando por mim?", "Onde vejo o lucro de uma venda?"]
 

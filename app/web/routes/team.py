@@ -23,7 +23,9 @@ from app.core.tenant import company_of
 from app.core.timeutil import to_local
 from app.models.user import User
 from app.web.auth import current_user, verify_csrf
-from app.web.templating import flash, render
+from app.web.templating import NAV_ITEMS, flash, home_for, home_pages_for, render
+
+NAV_LABELS = [(path, label) for path, label, _icon in NAV_ITEMS]
 
 router = APIRouter(prefix="/equipe")
 _EMAIL = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
@@ -43,7 +45,8 @@ def _snapshot(member: User) -> dict:
     """Como a pessoa está agora (para o histórico "antes → depois")."""
     return {"nome": member.name, "usuario": member.username, "papel": role_label(member.role), "ativo": member.is_active,
             "email": mask_email(member.email) if member.email else None, "criador": member.is_creator,
-            "permissoes": sorted(LABELS[p] for p in member.effective_permissions)}
+            "permissoes": sorted(LABELS[p] for p in member.effective_permissions),
+            "abre_em": dict(NAV_LABELS).get(member.home_path or "/", "Visão geral")}
 
 
 def _protected(member: User, user: User) -> bool:
@@ -85,7 +88,8 @@ def _managers_left(db: Session, without: User, after: frozenset[str] | None = No
 @router.get("")
 def team_page(request: Request, db: Session = Depends(get_db), user: User = Depends(current_user)):
     members = [{"m": m, "role": role_label(m.role), "custom": m.permissions is not None and m.role != "admin",
-                "perms": m.effective_permissions,
+                "perms": m.effective_permissions, "homes": home_pages_for(m.effective_permissions),
+                "home": dict(NAV_LABELS).get(home_for(m), "Visão geral"),
                 "last_login": to_local(m.last_login_at).strftime("%d/%m/%Y %H:%M") if m.last_login_at else "nunca"}
                for m in _team(db)]
     from app.models.company import Company
@@ -260,6 +264,9 @@ async def update_member(user_id: int, request: Request, db: Session = Depends(ge
     member.email = email or None
     member.name = str(form.get("name") or member.name).strip()[:120] or member.name
     member.role, member.permissions, member.is_active = role, custom, active
+    if "home" in form:
+        home = str(form.get("home") or "/")
+        member.home_path = home if home != "/" and home in dict(home_pages_for(member.effective_permissions)) else None
     after = _snapshot(member)
     if before != after:
         audit.record(db, actor=f"user:{user.id}", event="equipe.pessoa_alterada", target_type="user",

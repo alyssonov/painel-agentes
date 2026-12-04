@@ -10,7 +10,7 @@
     <a class="link small" href="/equipe/produtividade">Ver a produtividade da equipe →</a></div>
   <div class="table-wrap">
     <table class="table">
-      <thead><tr><th>Pessoa</th><th>Papel</th><th>Situação</th><th>Último acesso</th></tr></thead>
+      <thead><tr><th>Pessoa</th><th>Papel</th><th>Situação</th><th>Abre o painel em</th><th>Último acesso</th></tr></thead>
       <tbody>
       {% for row in members %}{% set m = row.m %}
         <tr>
@@ -18,10 +18,11 @@
             <span class="muted small">{% if m.is_creator and m.username %}{{ m.username }}@criador{% elif m.username and handle %}{{ m.username }}@{{ handle }}{% endif %}{% if m.email %}{% if m.username and (handle or m.is_creator) %} · {% endif %}{{ m.email }}{% endif %}</span></td>
           <td>{{ row.role }}{% if row.custom %} <span class="badge badge-info">personalizado</span>{% endif %}</td>
           <td>{% if m.is_active %}<span class="badge badge-ok">Ativo</span>{% else %}<span class="badge badge-pausado">Desativado</span>{% endif %}</td>
+          <td>{{ row.home }}</td>
           <td class="small">{{ row.last_login }}</td>
         </tr>
         <tr>
-          <td colspan="4">
+          <td colspan="5">
             {% if m.is_creator and m.id != user.id %}
             <p class="muted small">Conta do criador do sistema: só ele mesmo altera.</p>
             {% else %}
@@ -44,6 +45,10 @@
                     <select name="ativo">
                       <option value="1" {% if m.is_active %}selected{% endif %}>Ativo (pode entrar)</option>
                       <option value="0" {% if not m.is_active %}selected{% endif %}>Desativado (não entra mais)</option>
+                    </select></label>
+                  <label class="field"><span>Abre o painel em</span>
+                    <select name="home">
+                      {% for path, label in row.homes %}<option value="{{ path }}" {% if (m.home_path or '/') == path %}selected{% endif %}>{{ label }}</option>{% endfor %}
                     </select></label>
                 </div>
                 <label class="check"><input type="checkbox" name="personalizar" value="1" {% if row.custom %}checked{% endif %}>

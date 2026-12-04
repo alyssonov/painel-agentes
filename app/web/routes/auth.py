@@ -77,7 +77,9 @@ def login_submit(
     request.session[SESSION_USER_KEY] = user.id
     request.session[SESSION_AUTH_VERSION_KEY] = auth_version(user)
     get_or_create_csrf_token(request.session)
-    return RedirectResponse("/", status_code=303)
+    from app.web.templating import home_for
+
+    return RedirectResponse(home_for(user), status_code=303)
 
 
 @router.post("/logout", dependencies=[Depends(verify_csrf)])
