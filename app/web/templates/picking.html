@@ -1,4 +1,5 @@
 {% extends "app_layout.html" %}
+{% from "partials/thumb.html" import thumb %}
 {% block title %}Lista de separação{% endblock %}
 {% block page_title %}Lista de separação{% endblock %}
 {% block page_subtitle %}<p class="muted">Tudo que precisa sair até o fim de hoje (e o que está atrasado), somado por produto. Gerada em {{ now.strftime('%d/%m/%Y às %H:%M') }}.</p>{% endblock %}
@@ -12,12 +13,13 @@
   {% if p.lines %}
   <div class="table-wrap">
   <table class="table">
-    <thead><tr><th class="pick-check" aria-label="Separado"></th><th class="num">Qtd.</th><th>Produto</th><th>SKU</th><th class="num">Em estoque</th><th>Pedidos</th></tr></thead>
+    <thead><tr><th class="pick-check" aria-label="Separado"></th><th class="num">Qtd.</th><th class="pick-photo-col">Foto</th><th>Produto</th><th>SKU</th><th class="num">Em estoque</th><th>Pedidos</th></tr></thead>
     <tbody>
     {% for li in p.lines %}
       <tr>
         <td class="pick-check"><span class="pick-box" aria-hidden="true"></span></td>
         <td class="num t-strong pick-qty">{{ li.quantity }}</td>
+        <td class="pick-photo-col">{{ thumb(li.photo, 'pick') }}</td>
         <td>{{ li.title }}</td>
         <td class="small">{{ li.sku }}</td>
         <td class="num">{% if li.stock is none %}—{% elif li.short %}<span class="text-danger">{{ li.stock }} (falta)</span>{% else %}{{ li.stock }}{% endif %}</td>

@@ -66,7 +66,7 @@ def test_filtros_e_totais(db):
 
 def test_lista_de_separacao_soma_por_produto_e_avisa_falta(db):
     _setup(db)
-    p = Product(sku="PAST-01", name="Pastilha", cost_cents=1000)
+    p = Product(sku="PAST-01", name="Pastilha", cost_cents=1000, image_url="https://img.olist.com/p.jpg")
     db.add(p)
     db.flush()
     db.add(StockSnapshot(product_id=p.id, quantity=2, reserved=0, captured_at=utcnow()))
@@ -76,6 +76,7 @@ def test_lista_de_separacao_soma_por_produto_e_avisa_falta(db):
     # A1 (1) + A2 atrasado (2) = 3 pastilhas; A6 tem prazo amanhã (fica de fora); S1 Shopee sem prazo entra.
     assert lines["PAST-01"].quantity == 3 and sorted(lines["PAST-01"].orders) == ["A1", "A2"]
     assert lines["PAST-01"].short and lines["PAST-01"].stock == 2
+    assert lines["PAST-01"].photo == "https://img.olist.com/p.jpg"  # foto do Olist na lista
     assert lines["RET-02"].orders == ["S1"]
     assert result.orders == 3 and result.late == 1 and result.units == 4
 

@@ -219,6 +219,7 @@ class PickLine:
     quantity: int
     orders: list[str]
     stock: int | None
+    photo: str | None = None  # foto do Olist (sem ela, a do anúncio)
 
     @property
     def short(self) -> bool:
@@ -268,9 +269,13 @@ def pick_list(db: Session) -> PickList:
         latest = select(func.max(StockSnapshot.id)).group_by(StockSnapshot.product_id)
         stock = {s.product_id: s.quantity - (s.reserved or 0)
                  for s in db.scalars(select(StockSnapshot).where(StockSnapshot.id.in_(latest)))}
+        from app.services.products import product_thumbnails
+
+        photos = product_thumbnails(db)
         for line in by_sku.values():
             product = products.get(line.sku)
             if product:
                 line.stock = stock.get(product.id)
+                line.photo = photos.get(product.id)
     lines = sorted(by_sku.values(), key=lambda li: li.title.lower())
     return PickList(lines=lines, orders=n_orders, units=sum(li.quantity for li in lines), late=late)

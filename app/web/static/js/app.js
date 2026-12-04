@@ -647,3 +647,17 @@ document.querySelectorAll("[data-file-form]").forEach(function (form) {
   }, true);
   document.addEventListener("htmx:beforeSwap", function () { close(false); });
 })();
+
+// Página do produto: clicar numa foto pequena mostra ela em tamanho grande.
+document.addEventListener("click", function (ev) {
+  var btn = ev.target.closest && ev.target.closest("[data-gallery-thumb]");
+  if (!btn) return;
+  var gallery = btn.closest(".product-gallery");
+  var main = gallery && gallery.querySelector("[data-gallery-main]");
+  if (!main) return;
+  main.src = btn.getAttribute("data-gallery-thumb");
+  gallery.querySelectorAll("[data-gallery-thumb]").forEach(function (b) {
+    b.classList.toggle("is-active", b === btn);
+    b.setAttribute("aria-pressed", b === btn ? "true" : "false");
+  });
+});

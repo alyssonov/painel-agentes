@@ -9,7 +9,7 @@ from app.core import audit
 from app.core.db import get_db
 from app.core.permissions import FINANCE, PRODUCTS
 from app.core.timeutil import local_today, to_local
-from app.models import Product
+from app.models import Listing, Product
 from app.models.product_extra import ProductExtra
 from app.models.user import User
 from app.services.pricing_calc import parse_money
@@ -202,7 +202,19 @@ def product_page(request: Request, product_id: int, db: Session = Depends(get_db
         "compat_text": format_compatibility(extra.compatibility if extra else []),
         "cost_at": to_local(extra.onix_cost_at).strftime("%d/%m/%Y") if extra and extra.onix_cost_at else None,
         "ml_compat": _ml_compat(db, product.id),
+        "photos": _photos(db, product),
     }, db=db)
+
+
+def _photos(db: Session, product: Product) -> list[str]:
+    """Fotos do produto: todas as do Olist; sem elas, as miniaturas dos anúncios ligados a ele."""
+    photos = list(product.image_urls or ([product.image_url] if product.image_url else []))
+    if not photos:
+        for thumb, _status in sorted(db.execute(select(Listing.thumbnail, Listing.status).where(
+                Listing.product_id == product.id, Listing.thumbnail.is_not(None))).all(), key=lambda r: r[1] != "active"):
+            if thumb not in photos:
+                photos.append(thumb)
+    return photos[:12]
 
 
 @router.post("/{product_id}", dependencies=[Depends(verify_csrf)])

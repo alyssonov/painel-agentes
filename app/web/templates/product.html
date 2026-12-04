@@ -3,7 +3,20 @@
 {% block page_title %}{{ p.name }}{% endblock %}
 {% block page_subtitle %}<p class="muted">SKU {{ p.sku }}{% set b = (e.brand if e and e.brand else none) or olist_brand or listing_brand %}{% if b %} · marca <strong>{{ b }}</strong>{% endif %} · <a class="link" href="/produtos">voltar para produtos</a>{% if can('ver_historico') %} · <a class="link" href="/historico?dias=365&registro=produto:{{ p.id }}">histórico</a>{% endif %}</p>{% endblock %}
 {% block content %}
-<section class="stats" aria-label="Dados do Olist">
+<div class="product-hero">
+<section class="card product-gallery" aria-label="Fotos do produto">
+  {% if photos %}
+  <div class="gallery-main"><img src="{{ photos[0] }}" alt="Foto de {{ p.name }}" data-gallery-main referrerpolicy="no-referrer"></div>
+  {% if photos|length > 1 %}
+  <div class="gallery-thumbs" role="group" aria-label="Outras fotos">
+    {% for url in photos %}<button type="button" class="gallery-thumb{% if loop.first %} is-active{% endif %}" data-gallery-thumb="{{ url }}" aria-label="Foto {{ loop.index }} de {{ photos|length }}"{% if loop.first %} aria-pressed="true"{% else %} aria-pressed="false"{% endif %}><img src="{{ url }}" alt="" loading="lazy" referrerpolicy="no-referrer"></button>{% endfor %}
+  </div>
+  {% endif %}
+  {% else %}
+  <div class="gallery-main gallery-empty"><svg class="icon"><use href="#i-box"/></svg><p class="muted small">Sem foto no Olist</p></div>
+  {% endif %}
+</section>
+<section class="stats stats-2" aria-label="Dados do Olist">
   <article class="card stat"><p class="stat-label">Estoque (Olist)</p><p class="stat-value">{{ stock if stock is not none else '—' }}</p>
     {% if e and e.min_stock is not none %}<p class="stat-foot {{ 'down' if stock is not none and stock < e.min_stock else '' }}">mínimo {{ e.min_stock }}</p>{% endif %}</article>
   {% if can('ver_financeiro') %}
@@ -13,6 +26,7 @@
   {% endif %}
   <article class="card stat"><p class="stat-label">Preço (Olist)</p><p class="stat-value">{{ p.price_cents|brl }}</p></article>
 </section>
+</div>
 
 <section class="card" aria-labelledby="extra-title">
   <h2 id="extra-title" class="card-title">Cadastro complementar</h2>

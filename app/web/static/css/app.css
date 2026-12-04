@@ -1375,3 +1375,20 @@ select.is-open { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent
 .full-days { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line); }
 .full-days .input-group { width: 150px; }
 .full-days .field-inline { flex: 0 1 auto; }
+.thumb-pick { width: 56px; height: 56px; }
+.pick-photo-col { width: 72px; }
+/* Página do produto: foto grande + galeria das outras fotos do Olist */
+.product-hero { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 14px; align-items: start; }
+.product-hero .stats { align-content: start; }
+.product-gallery { display: flex; flex-direction: column; gap: 10px; }
+.gallery-main { aspect-ratio: 1 / 1; border-radius: var(--radius-sm); background: var(--card-2); overflow: hidden;
+  display: grid; place-items: center; }
+.gallery-main img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.gallery-empty { gap: 6px; align-content: center; }
+.gallery-empty .icon { width: 36px; height: 36px; color: var(--muted); }
+.gallery-thumbs { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+.gallery-thumb { padding: 0; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--card-2);
+  aspect-ratio: 1 / 1; overflow: hidden; cursor: pointer; }
+.gallery-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.gallery-thumb.is-active, .gallery-thumb:hover { border-color: var(--accent); }
+.gallery-thumb:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }

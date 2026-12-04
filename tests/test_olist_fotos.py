@@ -48,3 +48,19 @@ def test_servidor_da_foto_liberado_na_csp(logged_client, db):
         assert "https://fotos.olist-exemplo.com.br" in r.headers["content-security-policy"]
     finally:
         images.reset_image_hosts_cache()
+
+
+def test_galeria_e_lista_de_separacao(logged_client, db):
+    from app.core.images import olist_image_urls
+    from app.models import Product
+
+    anexos = [{"url": "https://img.olist.com/a.jpg"}, {"url": "https://img.olist.com/a.jpg"},
+              {"url": "https://img.olist.com/doc.pdf"}, {"url": "http://img.olist.com/b.png"}]
+    assert olist_image_urls(anexos) == ["https://img.olist.com/a.jpg", "https://img.olist.com/b.png"]
+    p = Product(sku="FOTO-1", name="Produto com fotos", image_url="https://img.olist.com/a.jpg",
+                image_urls=["https://img.olist.com/a.jpg", "https://img.olist.com/b.png"])
+    db.add(p)
+    db.commit()
+    html = logged_client.get(f"/produtos/{p.id}").text
+    assert 'data-gallery-main' in html and html.count("data-gallery-thumb=") == 2
+    assert 'data-gallery-thumb="https://img.olist.com/b.png"' in html
