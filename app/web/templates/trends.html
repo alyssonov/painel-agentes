@@ -4,7 +4,7 @@
 {% block page_subtitle %}<p class="muted">O que os compradores mais buscam no Mercado Livre nas suas categorias, e se você já tem anúncio. Atualizado toda semana. {% if v.demo %}<strong>Exemplo</strong> — com a conta do Mercado Livre ligada, aparecem as buscas reais.{% endif %}</p>{% endblock %}
 {% block content %}
 {% set listing_tab = 'tendencias' %}{% include "partials/listing_tabs.html" %}
-<div class="toolbar"><span></span>{% if v.read_at %}<span class="muted small">lido em {{ v.read_at|localdate }}</span>{% endif %}</div>
+{% if v.read_at %}<div class="toolbar"><span></span><span class="muted small">lido em {{ v.read_at|localdate }}</span></div>{% endif %}
 {% for b in v.blocks %}
 <section class="card">
   <div class="card-head"><h2 class="card-title">{{ b.title }}</h2><span class="muted small">{{ b.subtitle }}{% if b.missing %} · <strong>{{ b.missing }} sem anúncio seu</strong>{% endif %}</span></div>

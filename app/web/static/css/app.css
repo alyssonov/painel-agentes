@@ -15,6 +15,7 @@
    ============================================================================= */
 
 :root {
+  --gap: 18px; /* distância única entre blocos e cartões (04/12/2026) */
   color-scheme: dark;
   --bg: #0A101C;            /* fundo da página */
   --bg-2: #0C1422;          /* menu lateral */
@@ -129,7 +130,7 @@ details > summary { cursor: pointer; }
 .dot-agent-sem_execucao { background: var(--warn-bar); }
 .dot-desconectado, .dot-agent-pausado { background: var(--muted); }
 
-.content { padding: 22px 28px 48px; display: flex; flex-direction: column; gap: 18px; min-width: 0; }
+.content { padding: 22px 28px 48px; display: flex; flex-direction: column; gap: var(--gap); min-width: 0; }
 .topbar { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; }
 .page-title { font-size: 24px; font-weight: 700; letter-spacing: -.01em; color: var(--ink); }
 .topbar .muted { margin-top: 2px; }
@@ -261,7 +262,7 @@ input[type=checkbox], input[type=radio] { accent-color: var(--accent); width: 16
 .eyebrow { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--accent-ink); }
 
 /* --- Indicadores (cards com número) -------------------------------------------- */
-.stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+.stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--gap); }
 .stat { display: flex; flex-direction: column; gap: 6px; position: relative; }
 .stat-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
 .stat-icon { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 9px; background: var(--card-2);
@@ -317,13 +318,13 @@ input[type=checkbox], input[type=radio] { accent-color: var(--accent); width: 16
 
 /* --- Grades ---------------------------------------------------------------------- */
 /* 3 colunas iguais (o gráfico ocupa 2): assim as bordas batem com os 3 cards "Este mês" logo acima. */
-.overview-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; align-items: stretch; }
+.overview-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--gap); align-items: stretch; }
 .overview-grid > :first-child { grid-column: span 2; }
 .overview-grid-even { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
 .integration-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
 .agent-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 14px; align-items: stretch;
   grid-auto-rows: 1fr; /* todos os cartões do mesmo tamanho (o maior define) */ }
-.report-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); gap: 16px; align-items: start; }
+.report-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); gap: var(--gap); align-items: start; }
 .report-side { display: flex; flex-direction: column; gap: 16px; }
 .preview-frame { width: 100%; height: 900px; border: 1px solid var(--line); border-radius: var(--radius-md); background: #EEF2F6; }
 
@@ -884,7 +885,7 @@ form > .card { margin-bottom: 16px; }
 .goal-edit form { margin-top: 8px; }
 .goal-empty form { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 /* Meta do mês e ponto de equilíbrio: dois cartões separados, lado a lado (um embaixo do outro em tela estreita). */
-.goals-card { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; }
+.goals-card { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: var(--gap); }
 .goal-pane { position: relative; min-width: 0; }
 .goal-pane.goal-ok { --bar: var(--ok-bar); }
 .goal-pane.goal-warn { --bar: var(--warn-bar); }
@@ -1424,3 +1425,7 @@ select.is-open { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent
 .stat-mini { background: var(--card-2); border: 1px solid var(--line); border-radius: 8px; padding: .6rem .8rem; }
 .stat-mini p { margin: 0; }
 .stat-mini .stat-value { font-size: 1.35rem; font-weight: 700; }
+
+/* Distância entre os blocos da página: sempre a mesma (o gap de .content, 18px).
+   Margem própria em bloco solto somava com o gap e criava espaços de 32px (04/12/2026). */
+.content > * { margin-top: 0; margin-bottom: 0; }

@@ -193,7 +193,8 @@ automáticas, nada manual).
   único:** o tema claro foi removido em 01/12/2026 (decisão do dono, para
   reforçar a identidade) — não criar outro tema. Fundo `--bg #0A101C`, cards
   `--card #111A2B` com borda `--line`, destaque azul `--accent #3B82F6`, cantos
-  12px (cards) / 8px (botões), fonte do sistema (Segoe UI no Windows). Todas as
+  12px (cards) / 8px (botões), **um espaço só entre blocos e cartões** (`--gap`, 18px — sem margem
+  própria nos blocos da página; decisão de 04/12/2026), fonte do sistema (Segoe UI no Windows). Todas as
   cores são variáveis em `:root` no `app/web/static/css/app.css` — **nunca usar
   cor fixa** fora delas (impressão é a exceção: preto no branco).
 - Precificação: calculadora "Saia do Prejuízo" (do dono), em
