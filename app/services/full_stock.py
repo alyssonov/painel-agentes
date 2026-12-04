@@ -17,6 +17,7 @@ from app.models.enums import AlertSeverity, Channel, KanbanStatus
 from app.core.text import plural
 
 SALES_DAYS = 30
+PARKED_DAYS = 60  # unidades no Full sem venda há mais que isso = paradas (o Full cobra armazenagem)
 SEND_MORE_DAYS = 20  # menos que isso de estoque no Full = hora de mandar mais (o envio leva dias)
 MAX_ALERTS = 6
 # Dias configuráveis em cada aba do Full (store_settings); sem configuração, SEND_MORE_DAYS.
@@ -54,6 +55,15 @@ class FullRow:
     avg_daily: float
     blocked: list[str] = field(default_factory=list)  # "3 danificado (2 chegou danificado)"
     send_days: int = SEND_MORE_DAYS
+    last_sale: datetime | None = None
+
+    @property
+    def units(self) -> int:
+        return self.s.available + self.s.not_available
+
+    @property
+    def idle_days(self) -> int | None:
+        return idle_days(self.last_sale)
 
     @property
     def days_left(self) -> float | None:
@@ -72,12 +82,51 @@ class FullRow:
         return "Em dia", "ok"
 
 
+def idle_days(last_sale: datetime | None) -> int | None:
+    """Dias desde a última venda (None = nenhuma venda registrada no painel)."""
+    return (utcnow() - last_sale).days if last_sale else None
+
+
+def is_parked(units: int, last_sale: datetime | None) -> bool:
+    """Tem unidade no Full e não vende há PARKED_DAYS dias ou mais (ou nunca vendeu)."""
+    days = idle_days(last_sale)
+    return units > 0 and (days is None or days >= PARKED_DAYS)
+
+
+def last_sales(db: Session, channel: str, demo: bool) -> tuple[dict[int, datetime], dict[str, datetime], dict[str, datetime]]:
+    """Data da última venda no marketplace: por produto, por SKU (minúsculo) e por título."""
+    where = (Order.channel == channel, Order.is_demo.is_(demo), Order.kanban_status != KanbanStatus.CANCELLED)
+    by_product = dict(db.execute(select(OrderItem.product_id, func.max(Order.ordered_at)).join(Order)
+                                 .where(*where, OrderItem.product_id.is_not(None))
+                                 .group_by(OrderItem.product_id)).all())
+    by_sku: dict[str, datetime] = {}
+    for sku, when in db.execute(select(OrderItem.sku, func.max(Order.ordered_at)).join(Order)
+                                .where(*where, OrderItem.sku.is_not(None)).group_by(OrderItem.sku)).all():
+        key = str(sku).strip().lower()
+        if key and (key not in by_sku or when > by_sku[key]):
+            by_sku[key] = when
+    by_title = dict(db.execute(select(OrderItem.title, func.max(Order.ordered_at)).join(Order)
+                               .where(*where).group_by(OrderItem.title)).all()) if demo else {}
+    return by_product, by_sku, by_title
+
+
+def _latest(*dates: datetime | None) -> datetime | None:
+    found = [d for d in dates if d]
+    return max(found) if found else None
+
+
 @dataclass
 class FullView:
     rows: list[FullRow]
     checked_at: datetime | None
     available: int
     blocked: int
+
+    @property
+    def parked(self) -> list[FullRow]:
+        """Parados no Full: unidades lá e sem venda há PARKED_DAYS dias ou mais (mais parado primeiro)."""
+        rows = [r for r in self.rows if not r.s.error and is_parked(r.units, r.last_sale)]
+        return sorted(rows, key=lambda r: (r.idle_days is not None, -(r.idle_days or 0)))
 
 
 def _ml_sales(db: Session, demo: bool) -> dict[str, float]:
@@ -118,10 +167,20 @@ def full_view(db: Session, *, demo: bool = False) -> FullView:
                 Order.channel == Channel.ML, Order.is_demo.is_(True), Order.ordered_at >= since)
                 .group_by(OrderItem.title)).all():
             sales.setdefault(f"title:{title}", float(units or 0) / SALES_DAYS)
+    # Última venda de cada estoque do Full, pelo anúncio ligado (produto ou SKU).
+    by_product, by_sku, by_title = last_sales(db, Channel.ML, demo)
+    last: dict[str, datetime] = {}
+    for li in db.scalars(select(Listing).where(Listing.channel == Channel.ML, Listing.fulfillment.is_(True))):
+        when = _latest(by_product.get(li.product_id) if li.product_id else None,
+                       by_sku.get((li.sku or "").strip().lower()))
+        for key in {li.inventory_id or li.item_id, li.item_id}:
+            if key:
+                last[key] = _latest(last.get(key), when)
     rows, days = [], send_days(db, "ml")
     for s in db.scalars(select(FullStock).where(FullStock.is_demo.is_(demo))):
         avg = sales.get(s.inventory_id) or sales.get(s.item_id or "") or sales.get(f"title:{s.title}", 0.0)
-        rows.append(FullRow(s, avg, _blocked(s.detail), days))
+        when = _latest(last.get(s.inventory_id), last.get(s.item_id or ""), by_title.get(s.title))
+        rows.append(FullRow(s, avg, _blocked(s.detail), days, when))
     rank = {"erro": 0, "atencao": 1, "info": 2, "ok": 3, "pausado": 4}
     rows.sort(key=lambda r: (rank.get(r.situation[1], 5), r.days_left if r.days_left is not None else 1e9))
     checked = max((r.s.checked_at for r in rows if r.s.checked_at), default=None)

@@ -33,4 +33,19 @@
   {% endif %}
   {% include "partials/full_days_form.html" %}
 </section>
+{% set parked = v.parked %}
+{% if parked %}
+<section class="card" id="parados">
+  <div class="card-head"><h2 class="card-title">Parados no Full há {{ parked_days }} dias ou mais</h2><span class="badge badge-atencao">{{ parked|length|plural('anúncio') }}</span></div>
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th>Anúncio</th><th class="num">Unidades no Full</th><th>Última venda</th></tr></thead>
+    <tbody>{% for r in parked %}<tr>
+      <td><span class="t-strong">{{ r.listing.title }}</span><br><span class="muted small">{{ r.listing.item_id }}{% if r.listing.variation_label %} · {{ r.listing.variation_label }}{% endif %}</span></td>
+      <td class="num">{{ r.full }}</td>
+      <td>{% if r.last_sale %}{{ r.last_sale|localdate }} <span class="muted small">(há {{ r.idle_days|plural('dia') }})</span>{% else %}<span class="muted">nenhuma venda registrada</span>{% endif %}</td>
+    </tr>{% endfor %}</tbody>
+  </table></div>
+  <p class="muted small">Produto parado ocupa o armazém da Shopee. Vale fazer promoção, anunciar em kit ou pedir a retirada na Shopee.</p>
+</section>
+{% endif %}
 {% endblock %}

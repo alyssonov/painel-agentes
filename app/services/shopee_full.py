@@ -16,7 +16,7 @@ from app.core.db import utcnow
 from app.core.text import plural
 from app.models import Listing, Order, OrderItem
 from app.models.enums import AlertSeverity, Channel, KanbanStatus
-from app.services.full_stock import MAX_ALERTS, SALES_DAYS, SEND_MORE_DAYS, send_days
+from app.services.full_stock import MAX_ALERTS, SALES_DAYS, SEND_MORE_DAYS, idle_days, is_parked, last_sales, send_days
 
 
 @dataclass
@@ -24,6 +24,11 @@ class ShopeeFullRow:
     listing: Listing
     avg_daily: float
     send_days: int = SEND_MORE_DAYS
+    last_sale: datetime | None = None
+
+    @property
+    def idle_days(self) -> int | None:
+        return idle_days(self.last_sale)
 
     @property
     def full(self) -> int:
@@ -53,6 +58,12 @@ class ShopeeFullView:
     seller: int
     reserved: int
 
+    @property
+    def parked(self) -> list[ShopeeFullRow]:
+        """Parados no Full da Shopee: unidades lá e sem venda há 60 dias ou mais."""
+        rows = [r for r in self.rows if is_parked(r.full, r.last_sale)]
+        return sorted(rows, key=lambda r: (r.idle_days is not None, -(r.idle_days or 0)))
+
 
 def _sales(db: Session, demo: bool) -> tuple[dict[int, float], dict[str, float]]:
     """Média de vendas por dia na Shopee nos últimos SALES_DAYS dias, por produto e por SKU."""
@@ -73,12 +84,15 @@ def shopee_full_view(db: Session, *, demo: bool = False) -> ShopeeFullView:
     listings = db.scalars(select(Listing).where(
         Listing.channel == Channel.SHOPEE, Listing.status != "closed",
         or_(Listing.fulfillment.is_(True), Listing.full_quantity > 0)))
+    last_product, last_sku, _ = last_sales(db, Channel.SHOPEE, demo)
     rows, days = [], send_days(db, "shopee")
     for li in listings:
         avg = by_product.get(li.product_id) if li.product_id else None
         if avg is None:
             avg = by_sku.get((li.sku or "").lower(), 0.0)
-        rows.append(ShopeeFullRow(li, avg, days))
+        when = last_product.get(li.product_id) if li.product_id else None
+        when = when or last_sku.get((li.sku or "").strip().lower())
+        rows.append(ShopeeFullRow(li, avg, days, when))
     rank = {"erro": 0, "atencao": 1, "info": 2, "ok": 3, "pausado": 4}
     rows.sort(key=lambda r: (rank.get(r.situation[1], 5), r.days_left if r.days_left is not None else 1e9))
     checked = max((r.listing.synced_at for r in rows if r.listing.synced_at), default=None)

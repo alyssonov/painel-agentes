@@ -87,3 +87,36 @@ def test_dias_do_mandar_mais_configuraveis(logged_client, db):
     db.expire_all()
     assert send_days(db, "ml") == 20
     assert logged_client.post("/estoque-precos/xyz/dias", data={"csrf_token": csrf_from(html), "days": "5"}, follow_redirects=False).status_code in (403, 404)
+
+
+def test_parados_no_full(logged_client, db):
+    """Dica 4: unidades no Full sem venda há 60 dias ou mais (Shopee e Mercado Livre)."""
+    from app.models import FullStock
+    from app.services.full_stock import full_view
+
+    _listing(db, "10", full=5, sku="VELHO")   # última venda há 90 dias
+    _listing(db, "11", full=3, sku="NOVO")    # vendeu há 2 dias
+    _listing(db, "12", full=2, sku="NUNCA")   # nunca vendeu
+    _listing(db, "13", full=0, sku="ZERO")    # sem unidade: não é parado
+    old = Order(channel=Channel.SHOPEE, external_id="OLD", ordered_at=utcnow() - timedelta(days=90),
+                customer_short_name="Cliente", items_total_cents=1000, kanban_status=KanbanStatus.SHIPPED)
+    old.items.append(OrderItem(sku="VELHO", title="x", quantity=1, unit_price_cents=100))
+    db.add(old)
+    _sale(db, "NOVO", 1)
+    ml = Listing(channel=Channel.ML, external_id="MLB1", item_id="MLB1", title="Bota", sku="BOTA", status="active", synced_at=utcnow(),
+                 fulfillment=True, inventory_id="INV1")
+    db.add(ml)
+    db.add(FullStock(inventory_id="INV1", item_id="MLB1", title="Bota", available=4, not_available=1,
+                     detail=[], checked_at=utcnow()))
+    db.commit()
+    parked = shopee_full_view(db).parked
+    assert [r.listing.item_id for r in parked] == ["12", "10"]  # nunca vendeu primeiro
+    assert parked[1].idle_days == 90
+    mlp = full_view(db).parked
+    assert [r.s.item_id for r in mlp] == ["MLB1"] and mlp[0].units == 5
+    db.query(Order).update({"is_demo": True})  # sem conta real, a página mostra a simulação
+    db.query(FullStock).update({"is_demo": True})
+    db.commit()
+    html = logged_client.get("/estoque-precos/full-shopee").text
+    assert "Parados no Full há 60 dias ou mais" in html and "há 90 dias" in html
+    assert "nenhuma venda registrada" in logged_client.get("/estoque-precos/full").text

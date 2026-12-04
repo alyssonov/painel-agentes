@@ -486,11 +486,11 @@ def reject_price(request: Request, action_id: int, db: Session = Depends(get_db)
 def shopee_full_page(request: Request, db: Session = Depends(get_db), user: User = Depends(current_user)):
     """Estoque no Full da Shopee: no armazém da Shopee, com a loja e quando acaba. Só leitura."""
     from app.agents.config import has_real_data
-    from app.services.full_stock import SALES_DAYS, send_days
+    from app.services.full_stock import PARKED_DAYS, SALES_DAYS, send_days
     from app.services.shopee_full import shopee_full_view
 
     return render(request, "shopee_full.html", {"v": shopee_full_view(db, demo=not has_real_data(db)),
-                                                "sales_days": SALES_DAYS, "send_days": send_days(db, "shopee"),
+                                                "sales_days": SALES_DAYS, "parked_days": PARKED_DAYS, "send_days": send_days(db, "shopee"),
                                                 "days_url": "/estoque-precos/full-shopee/dias"}, db=db)
 
 
@@ -498,10 +498,10 @@ def shopee_full_page(request: Request, db: Session = Depends(get_db), user: User
 def full_page(request: Request, db: Session = Depends(get_db), user: User = Depends(current_user)):
     """Estoque no Full do Mercado Livre: disponível, preso (com motivo) e quando acaba. Só leitura."""
     from app.agents.config import has_real_data
-    from app.services.full_stock import SALES_DAYS, full_view, send_days
+    from app.services.full_stock import PARKED_DAYS, SALES_DAYS, full_view, send_days
 
     return render(request, "full_stock.html", {"v": full_view(db, demo=not has_real_data(db)),
-                                               "sales_days": SALES_DAYS, "send_days": send_days(db, "ml"),
+                                               "sales_days": SALES_DAYS, "parked_days": PARKED_DAYS, "send_days": send_days(db, "ml"),
                                                "days_url": "/estoque-precos/full/dias"}, db=db)
 
 
