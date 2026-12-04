@@ -103,3 +103,8 @@ def test_cartoes_do_quadro_enxutos(logged_client):
     for col in quadro.split('class="kcol kcol-')[1:]:
         if not col.startswith("problema"):
             assert "order-problem" not in col
+
+
+def test_pedidos_de_hoje_sem_botao_de_imprimir_etiquetas(logged_client):
+    """Pedido do dono (04/12/2026): o quadro da Visão geral não oferece imprimir etiquetas."""
+    assert "/envios/etiquetas" not in logged_client.get("/").text

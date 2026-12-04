@@ -12,12 +12,6 @@
       <p class="kcol-head"><span>{{ col.label }}</span><span class="count">{{ col.orders|length }}</span></p>
       {# A lista rola por dentro; o título e a faixa colorida ficam parados. #}
       <div class="kcol-body">
-      {% set printable = col.orders|selectattr('label_ready')|list %}
-      {% if printable|length > 1 %}
-      <a class="btn btn-secondary btn-sm kcol-print" target="_blank" rel="noopener"
-         href="/envios/etiquetas?{% for o in printable %}envio={{ o.shipment_pk }}{% if not loop.last %}&amp;{% endif %}{% endfor %}">
-        <svg class="icon" aria-hidden="true"><use href="#i-file"/></svg>Imprimir {{ printable|length }} etiquetas</a>
-      {% endif %}
       {% for o in col.orders %}
       {# Cartão enxuto (pedido do dono, 04/12/2026): marketplace, produto, valor e unidades;
          na coluna "Com problema", também o motivo. #}
