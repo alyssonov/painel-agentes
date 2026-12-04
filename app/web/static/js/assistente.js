@@ -28,6 +28,7 @@
     wait.classList.add("asst-wait");
     var data = new FormData(form);
     area.value = "";
+    area.style.height = "";
     fetch(form.action, {
       method: "POST", body: data, credentials: "same-origin",
       headers: { "X-Requested-With": "fetch", "X-CSRF-Token": data.get("csrf_token") }
@@ -96,6 +97,15 @@
     send(box);
   });
 
+  // A caixa de pergunta cresce com o texto (até 5 linhas) e volta ao tamanho de uma linha.
+  function fit(area) {
+    area.style.height = "auto";
+    area.style.height = Math.min(area.scrollHeight + 2, 140) + "px";
+  }
+  document.addEventListener("input", function (event) {
+    if (event.target.matches && event.target.matches("[data-asst-form] textarea")) fit(event.target);
+  });
+
   document.addEventListener("keydown", function (event) {
     if (event.key !== "Enter" || event.shiftKey || !event.target.closest) return;
     var form = event.target.closest("[data-asst-form]");
@@ -108,7 +118,7 @@
     var sug = event.target.closest("[data-asst-sugestao]");
     if (sug) {
       var box = sug.closest("[data-asst]");
-      box.querySelector("textarea").value = sug.textContent;
+      box.querySelector("textarea").value = sug.dataset.asstSugestao || sug.textContent.trim();
       send(box);
       return;
     }

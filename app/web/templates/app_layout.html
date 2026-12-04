@@ -49,9 +49,12 @@
     <svg class="icon"><use href="#i-bot"/></svg><span class="asst-fab-label" aria-hidden="true">Assistente</span>
   </button>
   <div class="card asst-pop" id="asst-pop" role="dialog" aria-label="Assistente de IA" hidden>
-    <div class="asst-pop-head"><strong>Assistente</strong>
-      <span><a class="link small" href="/assistente">abrir em tela cheia</a>
-      <button type="button" class="icon-btn" data-asst-fechar aria-label="Fechar o assistente">×</button></span></div>
+    {# Cabeçalho com o robô e botões em ícone (prévia 3, escolhida pelo dono em 04/12/2026). #}
+    <div class="asst-pop-head">
+      <div class="asst-pop-title"><img src="/static/img/robo.svg?v={{ asset_v }}" width="34" height="34" alt="">
+        <div><strong>Assistente</strong><span>Pergunte sobre a sua loja</span></div></div>
+      <span class="asst-pop-btns"><a class="asst-ib" href="/assistente" title="Abrir em tela cheia" aria-label="Abrir em tela cheia"><svg class="icon" aria-hidden="true"><use href="#i-expand"/></svg></a>
+      <button type="button" class="asst-ib" data-asst-fechar title="Fechar" aria-label="Fechar o assistente"><svg class="icon" aria-hidden="true"><use href="#i-x"/></svg></button></span></div>
     {% with full=false, conv_id='', messages=[], suggestions=assistant_suggestions %}{% include "partials/assistant_chat.html" %}{% endwith %}
   </div>
   {% endif %}

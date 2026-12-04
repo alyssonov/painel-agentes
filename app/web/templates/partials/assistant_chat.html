@@ -5,8 +5,10 @@
     <div class="asst-msg asst-{{ m.role }}">{{ m.html|safe }}{% if m.tools %}<p class="asst-meta">consultou: {{ m.tools }}</p>{% endif %}</div>
     {% else %}
     <div class="asst-empty" data-asst-empty>
-      <p><strong>Oi! Sou o assistente do Gerente do Ano.</strong> Pergunte sobre suas vendas, estoque, pedidos, como usar o painel, ou peça um relatório.</p>
-      <div class="asst-sugs">{% for s in suggestions %}<button type="button" class="chip asst-sug" data-asst-sugestao>{{ s }}</button>{% endfor %}</div>
+      <p class="asst-hi">Oi! Sou o assistente do Gerente do Ano.</p>
+      <p class="asst-hi-sub">Comece por uma destas perguntas ou escreva a sua:</p>
+      {% macro sug_icon(text) %}{% set t = text|lower %}{% if 'lucro' in t %}i-coins{% elif 'relatório' in t %}i-file{% elif 'comprar' in t %}i-box{% elif 'esperando' in t %}i-clipboard{% elif 'compatibilidade' in t %}i-tag{% elif 'vend' in t %}i-cart{% else %}i-chat{% endif %}{% endmacro %}
+      <div class="asst-sugs">{% for s in suggestions %}<button type="button" class="asst-sug" data-asst-sugestao="{{ s }}"><span class="asst-sug-ic" aria-hidden="true"><svg class="icon"><use href="#{{ sug_icon(s) }}"/></svg></span><span>{{ s }}</span><svg class="icon asst-sug-go" aria-hidden="true"><use href="#i-chevron"/></svg></button>{% endfor %}</div>
     </div>
     {% endfor %}
     <span id="fim"></span>
@@ -15,9 +17,9 @@
     <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
     <input type="hidden" name="conversa" value="{{ conv_id or '' }}" data-asst-conversa>
     <label class="sr-only" for="asst-q-{{ 'full' if full else 'pop' }}">Sua pergunta</label>
-    <textarea id="asst-q-{{ 'full' if full else 'pop' }}" name="pergunta" rows="2" maxlength="2000" required
-              placeholder="Pergunte qualquer coisa… (Enter envia, Shift+Enter quebra a linha)"></textarea>
-    <button class="btn btn-primary" type="submit">Enviar</button>
+    <textarea id="asst-q-{{ 'full' if full else 'pop' }}" name="pergunta" rows="1" maxlength="2000" required
+              placeholder="Pergunte sobre a loja…" title="Enter envia; Shift+Enter quebra a linha"></textarea>
+    <button class="asst-send" type="submit" title="Enviar" aria-label="Enviar"><svg class="icon" aria-hidden="true"><use href="#i-send"/></svg></button>
   </form>
-  <p class="asst-foot muted small">Só consulta dados que você já pode ver e nunca altera nada: para agir, ele mostra a tela.</p>
+  <p class="asst-foot" title="Só consulta dados que você já pode ver e nunca altera nada: para agir, ele mostra a tela."><svg class="icon" aria-hidden="true"><use href="#i-lock"/></svg> Só consulta, nunca altera nada</p>
 </div>

@@ -179,6 +179,8 @@ automáticas, nada manual).
   consultas dele são SÓ LEITURA e respeitam as permissões de quem pergunta;
   dado novo para o assistente = nova consulta lá (com teste). Nunca dar a ele
   ferramenta que escreva ou fale com cliente.
+  Visual (prévia 3, 04/12/2026): cabeçalho com o robô e botões em ícone; sugestões em
+  lista com ícone e seta logo acima da caixa de pergunta arredondada (enviar = seta dentro dela).
 - **Busca:** toda caixa de busca usa `app/services/search.py` (palavras em
   qualquer ordem, sem acento) — nunca `LIKE '%frase inteira%'`.
 - Sem scripts/estilos inline nem de terceiros (CSP `'self'`): JS e CSS ficam
