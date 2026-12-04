@@ -20,18 +20,27 @@
   {% if can('editar_produtos') %}
   <form method="post" action="/produtos/{{ p.id }}" class="team-form" data-salvar>
     <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-    <div class="team-fields">
-      <label class="field"><span>Marca <span class="muted small">{% if olist_brand %}(Olist: {{ olist_brand }}){% elif listing_brand %}(anúncio do ML: {{ listing_brand }}){% else %}(o Olist e o anúncio não informam){% endif %}</span></span>
-        <input type="text" name="brand" value="{{ e.brand or '' if e else '' }}" maxlength="80" placeholder="{{ olist_brand or listing_brand or 'ex.: Cofap' }}"></label>
-      <label class="field"><span>Fornecedor</span><input type="text" name="supplier" value="{{ e.supplier or '' if e else '' }}" maxlength="120"></label>
-      <label class="field"><span>Código no fornecedor</span><input type="text" name="supplier_code" value="{{ e.supplier_code or '' if e else '' }}" maxlength="64"></label>
-      {% if can('ver_financeiro') %}<label class="field"><span>Custo do Onix (R$)</span><input type="text" inputmode="decimal" name="onix_cost" value="{{ ('%.2f'|format(e.onix_cost_cents / 100)).replace('.', ',') if e and e.onix_cost_cents else '' }}" placeholder="ex.: 18,90"></label>{% endif %}
-      <label class="field"><span>Estoque mínimo</span><input type="text" inputmode="numeric" name="min_stock" value="{{ e.min_stock if e and e.min_stock is not none else '' }}"></label>
-      <label class="field"><span>Prazo do fornecedor (dias)</span><input type="text" inputmode="numeric" name="lead_time_days" value="{{ e.lead_time_days if e and e.lead_time_days is not none else '' }}"></label>
+    {# Dois grupos lado a lado (04/12/2026): o que serve para comprar e o que serve para o anúncio. #}
+    <div class="extra-groups">
+      <fieldset class="extra-group">
+        <legend>Compra</legend>
+        <label class="field"><span>Fornecedor</span><input type="text" name="supplier" value="{{ e.supplier or '' if e else '' }}" maxlength="120"></label>
+        <label class="field"><span>Código no fornecedor</span><input type="text" name="supplier_code" value="{{ e.supplier_code or '' if e else '' }}" maxlength="64"></label>
+        {% if can('ver_financeiro') %}<label class="field"><span>Custo do Onix (R$)</span><input type="text" inputmode="decimal" name="onix_cost" value="{{ ('%.2f'|format(e.onix_cost_cents / 100)).replace('.', ',') if e and e.onix_cost_cents else '' }}" placeholder="ex.: 18,90"></label>{% endif %}
+        <div class="extra-pair">
+          <label class="field"><span>Estoque mínimo</span><input type="text" inputmode="numeric" name="min_stock" value="{{ e.min_stock if e and e.min_stock is not none else '' }}"></label>
+          <label class="field"><span>Prazo do fornecedor (dias)</span><input type="text" inputmode="numeric" name="lead_time_days" value="{{ e.lead_time_days if e and e.lead_time_days is not none else '' }}"></label>
+        </div>
+      </fieldset>
+      <fieldset class="extra-group">
+        <legend>Anúncio</legend>
+        <label class="field"><span>Marca <span class="muted small">{% if olist_brand %}(Olist: {{ olist_brand }}){% elif listing_brand %}(anúncio do ML: {{ listing_brand }}){% else %}(o Olist e o anúncio não informam){% endif %}</span></span>
+          <input type="text" name="brand" value="{{ e.brand or '' if e else '' }}" maxlength="80" placeholder="{{ olist_brand or listing_brand or 'ex.: Cofap' }}"></label>
+        <label class="field"><span>Compatível com <span class="muted small">(uma moto por linha: marca, modelo e anos)</span></span>
+          <textarea name="compatibility" rows="7" placeholder="Exemplo (apague e escreva as motos deste produto):&#10;Honda CG 160 2016-2024&#10;Yamaha Factor 150 2017">{{ compat_text }}</textarea></label>
+      </fieldset>
     </div>
-    <label class="field"><span>Compatível com (uma moto por linha: marca, modelo e anos)</span>
-      <textarea name="compatibility" rows="6" placeholder="Exemplo (apague e escreva as motos deste produto):&#10;Honda CG 160 2016-2024&#10;Yamaha Factor 150 2017">{{ compat_text }}</textarea></label>
-    <label class="field"><span>Observações</span><textarea name="notes" rows="3" maxlength="2000">{{ e.notes or '' if e else '' }}</textarea></label>
+    <label class="field"><span>Observações</span><textarea name="notes" rows="2" maxlength="2000">{{ e.notes or '' if e else '' }}</textarea></label>
     <div class="actions"><button class="btn btn-primary" type="submit">Salvar</button></div>
   </form>
   {% else %}

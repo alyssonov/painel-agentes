@@ -1,7 +1,7 @@
 {% extends "app_layout.html" %}
 {% block title %}Automações{% endblock %}
 {% block page_title %}Automações{% endblock %}
-{% block page_subtitle %}<p class="muted">Escolha quais avisos chegam por e-mail. São só avisos para a loja: nada aqui responde cliente nem muda preço, estoque ou anúncio.</p>{% endblock %}
+{% block page_subtitle %}<p class="muted">Escolha quais avisos chegam por e-mail.</p><details class="howto"><summary>Como funciona?</summary><div class="howto-body"><p>São só avisos para a loja: nada aqui responde cliente nem muda preço, estoque ou anúncio.</p></div></details>{% endblock %}
 {% block content %}
 
 {% if not email_configured %}

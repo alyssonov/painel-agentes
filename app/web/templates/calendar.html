@@ -1,7 +1,7 @@
 {% extends "app_layout.html" %}
 {% block title %}Datas fortes{% endblock %}
 {% block page_title %}Datas fortes{% endblock %}
-{% block page_subtitle %}<p class="muted">As datas que mais vendem nos próximos meses e o que saiu na mesma época do ano passado (2 semanas antes até 3 dias depois). O aviso aparece em "O que pede atenção hoje" {{ lead }} dias antes, para dar tempo de comprar.</p>{% endblock %}
+{% block page_subtitle %}<p class="muted">As datas que mais vendem e o que saiu na mesma época do ano passado.</p><details class="howto"><summary>Como funciona?</summary><div class="howto-body"><p>O ano passado conta de 2 semanas antes até 3 dias depois de cada data.</p><p>O aviso aparece em "O que pede atenção hoje" {{ lead }} dias antes, para dar tempo de comprar.</p></div></details>{% endblock %}
 {% block content %}
 {% for d in dates %}
 <section class="card cal-card{% if d.soon %} is-soon{% endif %}" aria-labelledby="cal-{{ loop.index }}">

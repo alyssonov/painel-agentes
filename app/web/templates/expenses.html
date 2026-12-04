@@ -1,7 +1,7 @@
 {% extends "app_layout.html" %}
 {% block title %}Despesas{% endblock %}
 {% block page_title %}Despesas{% endblock %}
-{% block page_subtitle %}<p class="muted">Aluguel, salários, contador, sistemas, embalagens… Elas entram no <a class="link" href="/financeiro/dre">DRE do mês</a> para mostrar o lucro líquido de verdade. Ficam só no Gerente do Ano.</p>{% endblock %}
+{% block page_subtitle %}<p class="muted">As despesas fixas da loja, que entram no DRE do mês.</p><details class="howto"><summary>Como funciona?</summary><div class="howto-body"><p>Aluguel, salários, contador, sistemas, embalagens… Elas entram no <a class="link" href="/financeiro/dre">DRE do mês</a> para mostrar o lucro líquido de verdade.</p><p>Ficam só no Gerente do Ano.</p></div></details>{% endblock %}
 {% block content %}
 <div class="toolbar">
   <form method="get" action="/financeiro/despesas" class="actions">
@@ -13,8 +13,9 @@
 </div>
 
 {% if can('lancar_despesas') %}
-<section class="card" aria-labelledby="new-exp">
-  <h2 id="new-exp" class="card-title">Lançar despesa</h2>
+{# Formulário fechado até a pessoa abrir; abre sozinho enquanto não há despesa (decisão de 04/12/2026). #}
+<details class="card fold-card"{% if not rows %} open{% endif %}>
+  <summary class="fold-summary"><span class="btn btn-secondary btn-sm">+ Nova despesa</span></summary>
   <form method="post" action="/financeiro/despesas" class="team-form">
     <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
     <div class="team-fields">
@@ -29,7 +30,7 @@
     <label class="field"><span>Observações</span><input type="text" name="notes" maxlength="1000"></label>
     <div class="actions"><button class="btn btn-primary" type="submit">Lançar</button></div>
   </form>
-</section>
+</details>
 {% endif %}
 
 <section class="card" aria-labelledby="all-exp">

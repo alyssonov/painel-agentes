@@ -1,9 +1,9 @@
 {% extends "app_layout.html" %}
 {% block title %}Estoque no Full{% endblock %}
 {% block page_title %}Estoque{% endblock %}
-{% block page_subtitle %}<p class="muted">Estoque no Full: o que está no armazém do Mercado Livre, o que está preso (danificado, sem nota, em retirada…) e quando acaba no ritmo de venda dos últimos {{ sales_days }} dias. Lido a cada hora. O painel não mexe nesse estoque: mandar ou retirar continua no Mercado Livre.</p>{% endblock %}
+{% block page_subtitle %}<p class="muted">O que está no armazém do Mercado Livre e quando acaba.</p><details class="howto"><summary>Como funciona?</summary><div class="howto-body"><p>Mostra também o que está preso (danificado, sem nota, em retirada…). "Quando acaba" usa o ritmo de venda dos últimos {{ sales_days }} dias.</p><p>Lido a cada hora. O painel não mexe nesse estoque: mandar ou retirar continua no Mercado Livre.</p></div></details>{% endblock %}
 {% block content %}
-<div class="toolbar"><a class="btn btn-ghost" href="/estoque-precos">← Estoque</a><span></span></div>
+{% set stock_tab = 'full' %}{% include "partials/stock_tabs.html" %}
 <section class="stats" aria-label="Resumo do Full">
   <article class="card stat tone-info"><p class="stat-label">Disponível no Full</p><p class="stat-value">{{ v.available }}</p><p class="stat-foot muted">unidades à venda</p></article>
   <article class="card stat {{ 'tone-warn' if v.blocked else 'tone-ok' }}"><p class="stat-label">Presas no Full</p><p class="stat-value">{{ v.blocked }}</p><p class="stat-foot muted">não podem ser vendidas</p></article>

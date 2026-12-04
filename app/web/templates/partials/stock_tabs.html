@@ -1,0 +1,5 @@
+{# Abas do Estoque (decisão de 04/12/2026). Use: {% set stock_tab = 'estoque' %}{% include "partials/stock_tabs.html" %} #}
+<nav class="segmented segmented-light pricing-tabs" aria-label="Estoque">
+  <a class="seg{% if stock_tab == 'estoque' %} is-active{% endif %}" href="/estoque-precos"{% if stock_tab == 'estoque' %} aria-current="page"{% endif %}>Estoque</a>
+  <a class="seg{% if stock_tab == 'full' %} is-active{% endif %}" href="/estoque-precos/full"{% if stock_tab == 'full' %} aria-current="page"{% endif %}>Estoque no Full (Mercado Livre)</a>
+</nav>

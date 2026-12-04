@@ -1,7 +1,7 @@
 {% extends "app_layout.html" %}
 {% block title %}Recebimentos{% endblock %}
 {% block page_title %}Recebimentos{% endblock %}
-{% block page_subtitle %}<p class="muted">Previsão de recebimentos: quando o dinheiro das vendas do Mercado Livre fica disponível no Mercado Pago (já sem taxas e frete).</p>{% endblock %}
+{% block page_subtitle %}<p class="muted">Quando o dinheiro das vendas do Mercado Livre fica disponível.</p><details class="howto"><summary>Como funciona?</summary><div class="howto-body"><p>É a data em que o Mercado Pago libera cada venda, já sem taxas e frete.</p><p>As datas podem mudar (por exemplo, se a entrega atrasar ou houver reclamação). O painel confere de novo a cada poucas horas.</p></div></details>{% endblock %}
 {% block content %}
 <section class="stats" aria-label="Resumo dos recebimentos">
   <article class="card stat tone-ok">

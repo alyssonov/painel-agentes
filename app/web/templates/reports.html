@@ -1,8 +1,13 @@
 {% extends "app_layout.html" %}
 {% block title %}Relatórios{% endblock %}
 {% block page_title %}Relatórios{% endblock %}
-{% block page_subtitle %}<p class="muted">Relatórios para baixar (Excel ou PDF) e o resumo do dia por e-mail, todo dia a partir das {{ hour }}h.</p>{% endblock %}
+{% block page_subtitle %}<p class="muted">Relatórios para baixar e os resumos que chegam por e-mail.</p>{% endblock %}
 {% block content %}
+<nav class="segmented segmented-light pricing-tabs" aria-label="Relatórios">
+  <a class="seg{% if aba == 'baixar' %} is-active{% endif %}" href="/relatorios"{% if aba == 'baixar' %} aria-current="page"{% endif %}>Baixar relatórios</a>
+  <a class="seg{% if aba == 'email' %} is-active{% endif %}" href="/relatorios?aba=email"{% if aba == 'email' %} aria-current="page"{% endif %}>Por e-mail</a>
+</nav>
+{% if aba == 'baixar' %}
 <section class="card export-card" aria-labelledby="export-title">
   <h2 id="export-title" class="card-title">Relatórios para baixar</h2>
   <form method="get" action="/relatorios/baixar" class="export-form">
@@ -31,7 +36,8 @@
     <a class="link" href="/pedidos">Pedidos (planilha na página)</a> ·
     <a class="link" href="/produtos">Produtos (planilha na página)</a></p>
 </section>
-
+{% else %}
+<p class="muted small">O resumo do dia chega todo dia a partir das {{ hour }}h; o da semana, às segundas.</p>
 <div class="report-grid">
   <div class="report-side">
     <section class="card" id="semanal" aria-labelledby="semanal-title">
@@ -98,4 +104,5 @@
     <iframe src="/relatorios/previa" title="Prévia do relatório de hoje" class="preview-frame"></iframe>
   </section>
 </div>
+{% endif %}
 {% endblock %}

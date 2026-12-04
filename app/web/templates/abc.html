@@ -1,7 +1,7 @@
 {% extends "app_layout.html" %}
 {% block title %}Curva ABC{% endblock %}
 {% block page_title %}Curva ABC{% endblock %}
-{% block page_subtitle %}<p class="muted">Quais poucos produtos trazem a maior parte do {{ 'faturamento' if criterio == 'faturamento' else 'lucro real' }}. <a class="link-light" href="/margem">← Voltar para Margem real</a></p>{% endblock %}
+{% block page_subtitle %}<p class="muted">Os poucos produtos que trazem a maior parte do {{ 'faturamento' if criterio == 'faturamento' else 'lucro real' }}.</p><details class="howto"><summary>Como funciona?</summary><div class="howto-body"><p>Classe A: os produtos que somam 80% do total. B: os próximos 15%. C: os últimos 5%.</p></div></details>{% endblock %}
 {% block content %}
 <div class="toolbar">
   <div class="segmented segmented-light" role="group" aria-label="Período">

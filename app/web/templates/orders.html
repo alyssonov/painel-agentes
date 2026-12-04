@@ -33,6 +33,15 @@
   <div class="actions">
     <a class="btn btn-secondary" href="/pedidos/separacao"><svg class="icon"><use href="#i-box"/></svg> Lista de separação de hoje</a>
     <a class="btn btn-secondary" href="/envios/conferir"><svg class="icon"><use href="#i-search"/></svg> Conferir embalagem</a>
+    <details class="col-picker" data-col-picker="pedidos">
+      <summary class="btn btn-ghost">Colunas</summary>
+      <div class="col-picker-menu">
+        <label class="check"><input type="checkbox" value="itens" checked> Itens</label>
+        <label class="check"><input type="checkbox" value="valor" checked> Valor</label>
+        <label class="check"><input type="checkbox" value="situacao" checked> Situação</label>
+        <label class="check"><input type="checkbox" value="nota" checked> Nota</label>
+      </div>
+    </details>
     <a class="btn btn-ghost" href="/pedidos.csv?periodo={{ f.period }}&canal={{ f.channel }}&situacao={{ f.situation }}&busca={{ f.q|urlencode }}">Baixar planilha</a>
   </div>
 </div>
@@ -40,8 +49,8 @@
 <section class="card">
   {% if r.rows %}
   <div class="table-wrap is-tall">
-    <table class="table">
-      <thead><tr><th>Venda</th><th>Pedido</th><th>Itens</th><th class="num">Valor</th><th>Situação</th><th>Nota</th></tr></thead>
+    <table class="table" data-col-table="pedidos">
+      <thead><tr><th>Venda</th><th>Pedido</th><th data-col="itens">Itens</th><th class="num" data-col="valor">Valor</th><th data-col="situacao">Situação</th><th data-col="nota">Nota</th></tr></thead>
       <tbody>
       {% set weekdays = ['segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado', 'domingo'] %}
       {% set months = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'] %}
@@ -56,12 +65,12 @@
           <td><span class="chip chip-{{ o.channel }}">{{ o.channel_label }}</span><br>
             {% if can('ver_financeiro') %}<a class="link t-strong" href="/margem/venda/{{ o.id }}" title="Ver a conta desta venda">{{ o.number }}</a>{% else %}<span class="t-strong">{{ o.number }}</span>{% endif %}
             <br><span class="muted small">{{ o.customer }}{% if o.olist_number %} · Olist {{ o.olist_number }}{% endif %}</span></td>
-          <td class="small">{% for q, t, s in o.items %}<div>{{ q }}× {{ t }} <span class="muted">{{ s }}</span></div>{% endfor %}</td>
-          <td class="num">{{ o.total_cents|brl }}</td>
-          <td><span class="badge badge-{{ o.tone }}">{{ o.situation_label }}</span>
+          <td class="small" data-col="itens">{% for q, t, s in o.items %}<div>{{ q }}× {{ t }} <span class="muted">{{ s }}</span></div>{% endfor %}</td>
+          <td class="num" data-col="valor">{{ o.total_cents|brl }}</td>
+          <td data-col="situacao"><span class="badge badge-{{ o.tone }}">{{ o.situation_label }}</span>
             {% if o.deadline and o.situation in ('a_enviar', 'atrasado') %}<br><span class="small {{ 'text-danger' if o.situation == 'atrasado' else 'muted' }}">prazo {{ o.deadline.strftime('%d/%m %H:%M') }}</span>{% endif %}
             {% if o.problem %}<br><span class="small">{{ o.problem }}</span>{% endif %}</td>
-          <td class="small">{{ 'Emitida' if o.has_invoice else '—' }}</td>
+          <td class="small" data-col="nota">{{ 'Emitida' if o.has_invoice else '—' }}</td>
         </tr>
       {% endfor %}
       </tbody>

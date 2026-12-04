@@ -27,7 +27,8 @@ STATUS = {"enviado": ("Enviado", "ok"), "falhou": ("Falhou", "erro"),
 
 
 @router.get("")
-def reports_page(request: Request, db: Session = Depends(get_db), user: User = Depends(current_user)):
+def reports_page(request: Request, aba: str = "", db: Session = Depends(get_db), user: User = Depends(current_user)):
+    """Duas abas (04/12/2026): relatórios para baixar e o que vai por e-mail."""
     agent = db.scalar(select(Agent).where(Agent.slug == "relatorio"))
     history = [{
         "r": r, "label": STATUS.get(r.status, (r.status, "info")),
@@ -45,6 +46,7 @@ def reports_page(request: Request, db: Session = Depends(get_db), user: User = D
         "weekly": _weekly_latest(db),
         "export_kinds": exports.KINDS, "export_periods": exports.PERIODS,
         "export_default": exports.parse_period("mes"),
+        "aba": "email" if aba == "email" else "baixar",
     }, db=db)
 
 
@@ -87,10 +89,10 @@ def save_recipients(request: Request, recipients: str = Form(""), db: Session = 
     bad = invalid_recipients(emails)
     if bad:
         flash(request, "E-mail inválido: " + ", ".join(bad), "erro")
-        return RedirectResponse("/relatorios", status_code=303)
+        return RedirectResponse("/relatorios?aba=email", status_code=303)
     if len(emails) > 10:
         flash(request, "Cadastre no máximo 10 e-mails.", "erro")
-        return RedirectResponse("/relatorios", status_code=303)
+        return RedirectResponse("/relatorios?aba=email", status_code=303)
     old = [e for e in str(get_setting(db, "report_recipients") or "").split(",") if e.strip()]
     set_setting(db, "report_recipients", ", ".join(emails))
     # Só a quantidade e os e-mails mascarados (dado pessoal não vai inteiro para o histórico).
@@ -98,7 +100,7 @@ def save_recipients(request: Request, recipients: str = Form(""), db: Session = 
         {"destinatarios": [mask_email(e.strip()) for e in old]}, {"destinatarios": [mask_email(e) for e in emails]}))
     db.commit()
     flash(request, f"Destinatários salvos ({len(emails)}).")
-    return RedirectResponse("/relatorios", status_code=303)
+    return RedirectResponse("/relatorios?aba=email", status_code=303)
 
 
 def _weekly_latest(db: Session):
@@ -115,7 +117,7 @@ def weekly_now(request: Request, db: Session = Depends(get_db), user: User = Dep
     note = (report.content or {}).get("sem_ia")
     flash(request, "Resumo da semana gerado." + (f" Sem o texto da IA: {note}" if note else ""),
           "erro" if note else "ok")
-    return RedirectResponse("/relatorios#semanal", status_code=303)
+    return RedirectResponse("/relatorios?aba=email#semanal", status_code=303)
 
 
 @router.post("/enviar-agora", dependencies=[Depends(verify_csrf)])
@@ -126,4 +128,4 @@ def send_now(request: Request, db: Session = Depends(get_db), user: User = Depen
         flash(request, f"Relatório de teste enviado para {report.sent_to}.")
     else:
         flash(request, f"Não foi enviado: {report.error}", "erro")
-    return RedirectResponse("/relatorios", status_code=303)
+    return RedirectResponse("/relatorios?aba=email", status_code=303)
