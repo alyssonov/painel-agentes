@@ -1174,3 +1174,8 @@ form > .card { margin-bottom: 16px; }
 .sheet-card .howto { margin-top: 12px; }
 /* Tabelas longas: a barra de rolagem começa abaixo do cabeçalho fixo (altura medida no app.js). */
 .table-wrap.is-tall::-webkit-scrollbar-track { margin-top: var(--thead-h, 0px); }
+/* Caixas de seleção: seta própria, à mesma distância da borda que o texto do outro lado (12px). */
+select:not([multiple]):not([size]) { appearance: none; -webkit-appearance: none; padding-right: 36px;
+  background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50%), linear-gradient(135deg, var(--muted) 50%, transparent 50%);
+  background-position: calc(100% - 17px) 52%, calc(100% - 12px) 52%; background-size: 5px 5px, 5px 5px; background-repeat: no-repeat; }
+select:not([multiple]):not([size]):hover { background-image: linear-gradient(45deg, transparent 50%, var(--ink-2) 50%), linear-gradient(135deg, var(--ink-2) 50%, transparent 50%); }
