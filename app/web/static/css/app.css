@@ -320,7 +320,6 @@ input[type=checkbox], input[type=radio] { accent-color: var(--accent); width: 16
 .attention-filter-list label { display: flex; align-items: center; gap: 8px; cursor: pointer; }
 .attention-filter-actions { display: flex; gap: 16px; align-items: center; }
 .attention-filter-actions .btn { margin-left: auto; }
-.attention-filter-actions [hidden] { display: none; }
 .attention-off::before { content: "• "; color: var(--muted); }
 .sev-pill { flex: none; font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .03em; padding: 3px 8px;
   border-radius: 999px; background: var(--info-soft); color: var(--info); }

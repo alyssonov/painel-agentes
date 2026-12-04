@@ -662,15 +662,14 @@ document.addEventListener("click", function (ev) {
   });
 });
 
-// "O que pede atenção hoje" → filtro (funil): cada chave vale na hora, sem recarregar a página.
-// Salva no servidor (POST /avisos/filtro) e troca o quadro pelo novo, deixando o filtro aberto.
-// Sem JavaScript, o botão "Aplicar" continua funcionando.
+// "O que pede atenção hoje" → filtro (funil): marca as caixinhas e clica em "Aplicar" (ou em
+// Mostrar tudo / Ocultar tudo). Salva no servidor (POST /avisos/filtro) e troca o quadro pelo novo,
+// sem recarregar a página. Sem JavaScript, o formulário funciona do jeito normal.
 (function () {
   function bind(root) {
     var form = root.querySelector("form[data-alert-filter]");
     if (!form) return;
-    form.querySelectorAll("[data-no-js]").forEach(function (b) { b.hidden = true; });
-    function save(extra) {
+    function save(extra, keepOpen) {
       var data = new FormData(form);
       if (extra) data.append("todos", extra);
       if (extra) form.querySelectorAll("input[name=tipo]").forEach(function (i) { i.checked = extra === "1"; });
@@ -683,17 +682,17 @@ document.addEventListener("click", function (ev) {
           var old = document.getElementById("atencao");
           if (!fresh || !old) return;
           var details = fresh.querySelector(".attention-filter");
-          if (details) details.open = true;
+          if (details) details.open = keepOpen;
           old.replaceWith(fresh);
           bind(fresh);
-          var again = fresh.querySelector(".filter-funnel");
-          if (again) again.focus();
         })
         .catch(function () { form.submit(); });
     }
-    form.addEventListener("change", function (e) { if (e.target.name === "tipo") save(); });
-    form.querySelectorAll("button[name=todos]").forEach(function (b) {
-      b.addEventListener("click", function (e) { e.preventDefault(); save(b.value); });
+    form.addEventListener("submit", function (e) {
+      e.preventDefault();
+      var button = e.submitter;
+      if (button && button.name === "todos") save(button.value, true);
+      else save(null, false);
     });
   }
   var section = document.getElementById("atencao");

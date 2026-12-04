@@ -65,7 +65,7 @@
   <div class="attention-head">
     <h2 id="attention-title" class="attention-title"><svg class="icon"><use href="#i-alert"/></svg> O que pede atenção hoje</h2>
     {# Filtro (decisão do dono em 04/12/2026): funil com o número de avisos escondidos; dentro,
-       uma caixinha por tipo que vale na hora (app.js, data-alert-filter), Mostrar tudo e Ocultar tudo. #}
+       uma caixinha por tipo + Aplicar (app.js, data-alert-filter, sem recarregar), Mostrar tudo e Ocultar tudo. #}
     <details class="attention-filter"{% if attention.active %} data-active{% endif %}>
       <summary class="filter-funnel" aria-label="Escolher os tipos de aviso{% if attention.hidden_count %} ({{ attention.hidden_count|plural('aviso escondido', 'avisos escondidos') }}){% endif %}" title="{{ attention.hidden_count|plural('aviso escondido', 'avisos escondidos') if attention.hidden_count else 'Escolher os tipos de aviso' }}">
         <svg class="icon" aria-hidden="true"><use href="#i-filter"/></svg>
@@ -84,7 +84,7 @@
         <div class="attention-filter-actions">
           <button class="link-button" type="submit" name="todos" value="1">Mostrar tudo</button>
           <button class="link-button" type="submit" name="todos" value="0">Ocultar tudo</button>
-          <button class="btn btn-primary btn-sm" type="submit" data-no-js>Aplicar</button>
+          <button class="btn btn-primary btn-sm" type="submit">Aplicar</button>
         </div>
       </form>
     </details>
