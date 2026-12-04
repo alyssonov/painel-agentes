@@ -1161,3 +1161,16 @@ form > .card { margin-bottom: 16px; }
 .t-cell { color: var(--ink); font-weight: 600; }
 .brand-link { color: var(--ink); text-decoration: none; }
 .brand-link:hover, .brand-link:focus { text-decoration: underline; }
+/* Planilha de produtos: área para escolher o arquivo. */
+.sheet-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 14px; }
+.sheet-head .card-title { margin-bottom: 2px; }
+.sheet-form { display: flex; gap: 12px; align-items: stretch; flex-wrap: wrap; }
+.file-drop { flex: 1; min-width: 260px; display: flex; align-items: center; gap: 12px; padding: 12px 14px;
+  border: 1px dashed var(--line); border-radius: 8px; background: var(--card-2); cursor: pointer; }
+.file-drop:hover, .file-drop:focus-within { border-color: var(--accent); }
+.file-drop-icon { font-size: 18px; color: var(--accent); }
+.file-drop-text { flex: 1; color: var(--muted); font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.file-drop.has-file .file-drop-text { color: var(--ink); font-weight: 600; }
+.sheet-card .howto { margin-top: 12px; }
+/* Tabelas longas: a barra de rolagem começa abaixo do cabeçalho fixo (altura medida no app.js). */
+.table-wrap.is-tall::-webkit-scrollbar-track { margin-top: var(--thead-h, 0px); }

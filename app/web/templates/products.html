@@ -59,15 +59,29 @@
 </section>
 
 {% if can('editar_produtos') %}
-<section class="card" aria-labelledby="sheet-title">
-  <h2 id="sheet-title" class="card-title">Atualizar vários produtos por planilha</h2>
-  <p class="muted small">Serve para a planilha de custos exportada do Onix ou para cadastrar fornecedor, estoque mínimo, local e compatibilidade de muitos produtos de uma vez. Só as colunas preenchidas mudam; o produto é encontrado pelo SKU do Olist. Compatibilidade: várias motos separadas por <code>|</code> (ex.: <code>Honda CG 160 2016-2024 | Honda Fan 160 2016-2024</code>).</p>
-  <form method="post" action="/produtos/planilha" enctype="multipart/form-data" class="actions">
+<section class="card sheet-card" aria-labelledby="sheet-title">
+  <div class="sheet-head">
+    <div>
+      <h2 id="sheet-title" class="card-title">Atualizar vários produtos por planilha</h2>
+      <p class="muted small">Custos do Onix ou dados de muitos produtos de uma vez.</p>
+    </div>
+    <a class="btn btn-ghost btn-sm" href="/produtos/modelo.csv">Baixar modelo</a>
+  </div>
+  <form method="post" action="/produtos/planilha" enctype="multipart/form-data" class="sheet-form" data-file-form>
     <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-    <input type="file" name="arquivo" accept=".csv,text/csv" required>
-    <button class="btn btn-primary" type="submit">Enviar planilha</button>
-    <a class="btn btn-ghost" href="/produtos/modelo.csv">Baixar modelo</a>
+    <label class="file-drop">
+      <input class="sr-only" type="file" name="arquivo" accept=".csv,text/csv" required data-file-input>
+      <span class="file-drop-icon" aria-hidden="true">⇪</span>
+      <span class="file-drop-text" data-file-name>Escolha a planilha (.csv)</span>
+      <span class="btn btn-secondary btn-sm">Escolher arquivo</span>
+    </label>
+    <button class="btn btn-primary" type="submit" data-file-submit disabled>Enviar planilha</button>
   </form>
+  <details class="howto"><summary>Como preencher?</summary><div class="howto-body">
+    <p>O produto é encontrado pelo SKU do Olist. Só as colunas preenchidas mudam.</p>
+    <p>Dá para mandar custo, fornecedor, estoque mínimo, local e compatibilidade.</p>
+    <p>Várias motos na compatibilidade: separe com <strong>|</strong> (ex.: Honda CG 160 2016-2024 | Honda Fan 160 2016-2024).</p>
+  </div></details>
 </section>
 {% endif %}
 {% endblock %}

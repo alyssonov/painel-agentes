@@ -339,3 +339,28 @@ document.addEventListener("click", function (event) {
     });
   });
 })();
+
+// Escolha de arquivo: mostra o nome escolhido e só libera o envio depois.
+document.querySelectorAll("[data-file-form]").forEach(function (form) {
+  var input = form.querySelector("[data-file-input]");
+  var name = form.querySelector("[data-file-name]");
+  var submit = form.querySelector("[data-file-submit]");
+  input.addEventListener("change", function () {
+    var file = input.files && input.files[0];
+    name.textContent = file ? file.name : "Escolha a planilha (.csv)";
+    input.closest(".file-drop").classList.toggle("has-file", !!file);
+    if (submit) submit.disabled = !file;
+  });
+});
+
+// Tabelas longas: a barra de rolagem começa abaixo do cabeçalho fixo.
+(function () {
+  function measure() {
+    document.querySelectorAll(".table-wrap.is-tall").forEach(function (wrap) {
+      var head = wrap.querySelector("thead");
+      if (head) wrap.style.setProperty("--thead-h", head.offsetHeight + "px");
+    });
+  }
+  measure();
+  window.addEventListener("resize", measure);
+})();
