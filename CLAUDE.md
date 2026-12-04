@@ -211,7 +211,7 @@ automáticas, nada manual).
   (nunca só a cor); texto colorido com contraste ≥ 4,5:1. Cores ficam como
   variáveis em `:root` no `app/web/static/css/app.css`.
 - Visão geral: saudação; 4 cards de hoje (faturamento, margem média real,
-  pedidos hoje, ticket médio hoje — perguntas e reputação saíram dali em 04/12/2026 —, com faixa superior na cor da situação e
+  pedidos hoje, ticket médio hoje — perguntas e reputação saíram dali em 04/12/2026 —, com faixa superior na cor da situação (padrão único em todo o painel: recuada 14px das bordas, 3px, `--bar`) e
   variação em relação a ontem, números que "sobem" ao abrir); gráfico de comparação
   com filtro **Dia / Semana / Mês** (abre em **Semana**; valor no lugar do título + 4 quadradinhos;
   atual × anterior até o mesmo ponto, dica ao passar o mouse em cada hora/dia,

@@ -275,13 +275,16 @@ input[type=checkbox], input[type=radio] { accent-color: var(--accent); width: 16
 .stat-foot.up { color: var(--ok); }
 .stat-foot.down { color: var(--danger); }
 .stat-foot.warn { color: var(--warn); }
-/* Faixa colorida no topo do card conforme a situação (com texto explicando) */
-.stat::after { content: ""; position: absolute; left: 14px; right: 14px; top: -1px; height: 2px; border-radius: 0 0 2px 2px;
-  background: transparent; }
-.stat.tone-ok::after { background: var(--ok-bar); }
-.stat.tone-warn::after { background: var(--warn-bar); }
-.stat.tone-bad::after { background: var(--danger-bar); }
-.stat.tone-info::after { background: var(--info-bar); }
+/* Faixa colorida no topo dos cartões conforme a situação (com texto explicando). Padrão único
+   (pedido do dono, 04/12/2026): começa e termina antes da curva do canto, mesma espessura em
+   todo o painel — cards de número, Meta/Ponto de equilíbrio, colunas dos pedidos e modo TV.
+   A cor vem de --bar (sem cor = sem faixa). */
+.stat::after, .goal-pane::after, .kcol::after, .tv-stat::after { content: ""; position: absolute; left: 14px; right: 14px;
+  top: -1px; height: 3px; border-radius: 0 0 3px 3px; background: var(--bar, transparent); pointer-events: none; }
+.stat.tone-ok { --bar: var(--ok-bar); }
+.stat.tone-warn { --bar: var(--warn-bar); }
+.stat.tone-bad { --bar: var(--danger-bar); }
+.stat.tone-info { --bar: var(--info-bar); }
 
 /* --- "O que pede atenção" ------------------------------------------------------- */
 .attention { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius-lg); padding: 16px 20px; }
@@ -345,12 +348,13 @@ a.seg { text-decoration: none; display: inline-block; }
 
 /* --- Quadro de envios (kanban) ----------------------------------------------------- */
 .kanban { display: grid; grid-template-columns: repeat(4, minmax(170px, 1fr)); gap: 10px; overflow-x: auto; padding-bottom: 4px; }
-.kcol { background: var(--card-2); border: 1px solid var(--line); border-top: 3px solid var(--line); border-radius: var(--radius-md);
-  padding: 10px; display: flex; flex-direction: column; gap: 8px; max-height: 560px; overflow-y: auto; }
-.kcol-a_separar { border-top-color: var(--warn-bar); }
-.kcol-embalado { border-top-color: var(--info-bar); }
-.kcol-enviado { border-top-color: var(--ok-bar); }
-.kcol-problema { border-top-color: var(--danger-bar); }
+.kcol { position: relative; background: var(--card-2); border: 1px solid var(--line); border-radius: var(--radius-md);
+  padding: 10px; display: flex; flex-direction: column; gap: 8px; max-height: 560px; }
+.kcol-body { display: flex; flex-direction: column; gap: 8px; overflow-y: auto; min-height: 0; flex: 1; }
+.kcol-a_separar { --bar: var(--warn-bar); }
+.kcol-embalado { --bar: var(--info-bar); }
+.kcol-enviado { --bar: var(--ok-bar); }
+.kcol-problema { --bar: var(--danger-bar); }
 .kcol-head { display: flex; justify-content: space-between; font-size: 13px; font-weight: 700; padding: 2px 4px; }
 .kcol-problema .kcol-head { color: var(--danger); }
 .kcol-empty { color: var(--muted); font-size: 12.5px; text-align: center; padding: 14px 0; }
@@ -882,9 +886,9 @@ form > .card { margin-bottom: 16px; }
 .goal-empty form { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 /* Meta do mês e ponto de equilíbrio: dois cartões separados, lado a lado (um embaixo do outro em tela estreita). */
 .goals-card { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; }
-.goal-pane { border-top: 3px solid var(--line); min-width: 0; }
-.goal-pane.goal-ok { border-top-color: var(--ok-bar); }
-.goal-pane.goal-warn { border-top-color: var(--warn-bar); }
+.goal-pane { position: relative; min-width: 0; }
+.goal-pane.goal-ok { --bar: var(--ok-bar); }
+.goal-pane.goal-warn { --bar: var(--warn-bar); }
 .goal-pane .goal-pct { font-size: 20px; }
 .goal-line { font-size: 14px; color: var(--ink-2); }
 .goal-more { margin-top: 4px; font-size: 12.5px; color: var(--muted); }
@@ -904,11 +908,11 @@ form > .card { margin-bottom: 16px; }
 .tv-sub { font-size: 20px; color: var(--muted); }
 .tv-clock { font-size: 56px; font-weight: 800; font-variant-numeric: tabular-nums; color: var(--ink); }
 .tv-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px; }
-.tv-stat { background: var(--card); border: 1px solid var(--line); border-top: 6px solid var(--line); border-radius: var(--radius-lg); padding: 18px 24px; }
-.tv-a_separar { border-top-color: var(--warn-bar); }
-.tv-embalado { border-top-color: var(--info-bar); }
-.tv-enviado { border-top-color: var(--ok-bar); }
-.tv-problema { border-top-color: var(--danger-bar); }
+.tv-stat { position: relative; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius-lg); padding: 18px 24px; }
+.tv-a_separar { --bar: var(--warn-bar); }
+.tv-embalado { --bar: var(--info-bar); }
+.tv-enviado { --bar: var(--ok-bar); }
+.tv-problema { --bar: var(--danger-bar); }
 .tv-stat-label { font-size: 22px; font-weight: 600; color: var(--ink-2); }
 .tv-stat-value { font-size: 88px; line-height: 1.05; font-weight: 800; font-variant-numeric: tabular-nums; color: var(--ink); }
 .tv-progress { margin: 22px 0; }

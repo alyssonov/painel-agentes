@@ -10,6 +10,8 @@
     {% for col in columns %}
     <div class="kcol kcol-{{ col.status }}">
       <p class="kcol-head"><span>{{ col.label }}</span><span class="count">{{ col.orders|length }}</span></p>
+      {# A lista rola por dentro; o título e a faixa colorida ficam parados. #}
+      <div class="kcol-body">
       {% set printable = col.orders|selectattr('label_ready')|list %}
       {% if printable|length > 1 %}
       <a class="btn btn-secondary btn-sm kcol-print" target="_blank" rel="noopener"
@@ -31,6 +33,7 @@
       {% else %}
       <p class="kcol-empty">Nenhum pedido</p>
       {% endfor %}
+      </div>
     </div>
     {% endfor %}
   </div>
