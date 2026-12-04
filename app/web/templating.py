@@ -105,6 +105,14 @@ def active_nav(path: str) -> str:
     return best if (best != "/" or path == "/") else ""
 
 
+def nav_icon(href: str) -> str:
+    """Ícone do item do menu (usado ao lado do título da página)."""
+    for item_href, _label, icon in NAV_ITEMS:
+        if item_href == href:
+            return icon
+    return ""
+
+
 def nav_for(user) -> list:
     """Menu só com o que a pessoa pode abrir (mesmas regras do servidor)."""
     if user is None:
@@ -145,6 +153,7 @@ def render(request: Request, template: str, context: dict[str, Any] | None = Non
         "nav_items": NAV_ITEMS,
         "nav_groups": nav_for(getattr(request.state, "user", None)),
         "active_nav": active_nav(request.url.path),
+        "page_icon": nav_icon(active_nav(request.url.path)),
         "current_path": request.url.path,
         "user": getattr(request.state, "user", None),
         # Nome da loja de quem está logado (etiqueta no topo de todas as telas).

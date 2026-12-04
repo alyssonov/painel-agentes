@@ -208,8 +208,10 @@ automáticas, nada manual).
   conectadas). Grupos sempre abertos (o menu recolhível foi desfeito a pedido do dono
   em 04/12/2026). O menu só mostra o que a pessoa pode abrir. O item ativo é o endereço mais
   específico (`active_nav`). O status das contas fica só na página Contas
-  conectadas (sem quadro no pé do menu — decisão do dono em 26/11/2026), em
-  cartões compactos que cabem na tela sem rolar.
+  conectadas (sem quadro no pé do menu — decisão do dono em 26/11/2026), uma conta
+  por linha (nome à esquerda, situação e botões à direita — sugestão 10, 04/12/2026).
+  Título de toda página com o ícone da seção do menu num quadradinho azul (`page_icon`,
+  sugestão 11); Tarefas com barra de progresso do dia e horário à direita (sugestão 9).
 - **Cores de status, com significado fixo** (variáveis `--ok`, `--warn`,
   `--danger`, `--info` e versões `-soft`): verde = tudo certo; âmbar = atenção
   / precisa de você; vermelho = problema / urgente; azul = informação / em

@@ -13,6 +13,11 @@
 {% endif %}
 <section class="card">
   {% if items %}
+  {# Barra de progresso do dia e horário à direita (sugestão 9, 04/12/2026). #}
+  <div class="task-progress">
+    <div class="task-progress-top"><strong>{{ done_count }} de {{ (items|length)|plural('feita') }}</strong><span>{{ (done_count * 100 // items|length) }}%</span></div>
+    <progress class="task-progress-bar" max="{{ items|length }}" value="{{ done_count }}">{{ done_count }} de {{ items|length }}</progress>
+  </div>
   <ul class="task-list">
     {% for i in items %}
     <li class="task{% if i.done %} is-done{% elif i.task.due_time %} has-time{% endif %}">
@@ -24,9 +29,10 @@
       </form>
       <div class="task-body">
         <p class="task-title">{{ i.task.title }}</p>
-        <p class="task-meta">{% if i.task.due_time %}até {{ i.task.due_time }} · {% endif %}{{ i.assignee or 'qualquer pessoa' }}
+        <p class="task-meta">{{ i.assignee or 'qualquer pessoa' }}
           {% if i.done %} · <span class="text-ok">feita por {{ i.done_by or '—' }} às {{ i.done.done_at|localtime }}</span>{% endif %}</p>
       </div>
+      {% if i.task.due_time %}<span class="task-time" title="Fazer até {{ i.task.due_time }}">{{ i.task.due_time }}</span>{% endif %}
     </li>
     {% endfor %}
   </ul>

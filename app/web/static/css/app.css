@@ -133,6 +133,10 @@ details > summary { cursor: pointer; }
 .content { padding: 22px 28px 48px; display: flex; flex-direction: column; gap: var(--gap); min-width: 0; }
 .topbar { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; }
 .page-title { font-size: 24px; font-weight: 700; letter-spacing: -.01em; color: var(--ink); }
+/* Ícone da seção ao lado do título, o mesmo do menu (sugestão 11, 04/12/2026). */
+.page-title.has-icon { display: flex; align-items: center; gap: 12px; }
+.page-icon { display: grid; place-items: center; flex: none; width: 40px; height: 40px; border-radius: 10px; background: var(--accent-soft); color: var(--accent); }
+.page-icon .icon { width: 21px; height: 21px; }
 .topbar .muted { margin-top: 2px; }
 .topbar-user { display: flex; align-items: center; gap: 6px; flex: none; }
 .topbar > div:first-child { min-width: 0; }
@@ -797,10 +801,16 @@ form > .card { margin-bottom: 16px; }
 .asst-convs, .asst-convs li { min-width: 0; }
 
 /* Contas conectadas: cartões compactos, tudo visível sem rolar a tela. */
-.conn-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+/* Uma conta por linha: nome à esquerda, situação e botões à direita (sugestão 10, 04/12/2026). */
+.conn-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
 .conn-grid + .conn-tax { margin-top: 0; }
-@media (min-width: 1200px) { .conn-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
-@media (max-width: 640px) { .conn-grid { grid-template-columns: minmax(0, 1fr); } }
+.conn-grid .conn { display: grid; grid-template-columns: 250px minmax(0, 1fr); column-gap: 24px; row-gap: 0; align-items: start; }
+.conn-grid .conn > :not(.conn-head) ~ :not(.conn-head) { margin-top: 8px; }
+.conn-grid .conn > * { grid-column: 2; }
+.conn-grid .conn > .conn-head { grid-column: 1; grid-row: 1 / span 8; }
+.conn-grid .conn-actions { margin-top: 0; }
+@media (max-width: 720px) { .conn-grid .conn { grid-template-columns: minmax(0, 1fr); }
+  .conn-grid .conn > *, .conn-grid .conn > .conn-head { grid-column: 1; grid-row: auto; } }
 .conn-off { color: var(--muted); margin-left: auto; padding-left: 4px; padding-right: 4px; }
 .conn { display: flex; flex-direction: column; gap: 10px; padding: 16px 18px; }
 .conn-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
@@ -997,6 +1007,17 @@ form > .card { margin-bottom: 16px; }
 .task.is-done .task-title { text-decoration: line-through; color: var(--muted); }
 .task-title { font-weight: 600; color: var(--ink); }
 .task-meta { font-size: 13px; color: var(--muted); }
+.task-body { flex: 1; min-width: 0; }
+.task-time { flex: none; font-size: 13px; font-weight: 700; color: var(--ink); background: var(--card); border: 1px solid var(--line);
+  border-radius: 999px; padding: 3px 10px; font-variant-numeric: tabular-nums; }
+.task.is-done .task-time { color: var(--muted); font-weight: 600; }
+.task-progress { margin-bottom: 14px; }
+.task-progress-top { display: flex; justify-content: space-between; margin-bottom: 8px; font-size: 14px; color: var(--ink); }
+.task-progress-top span { color: var(--muted); }
+.task-progress-bar { display: block; width: 100%; height: 8px; appearance: none; border: 0; border-radius: 999px; background: var(--card-2); overflow: hidden; }
+.task-progress-bar::-webkit-progress-bar { background: var(--card-2); border-radius: 999px; }
+.task-progress-bar::-webkit-progress-value { background: var(--ok-bar); border-radius: 999px; }
+.task-progress-bar::-moz-progress-bar { background: var(--ok-bar); border-radius: 999px; }
 .task-all-title { margin-top: 18px; }
 .task-all { list-style: none; padding: 0; margin: 8px 0 0; display: grid; gap: 6px; }
 .task-all li { display: flex; justify-content: space-between; align-items: center; gap: 10px; border-bottom: 1px solid var(--line); padding: 6px 0; }

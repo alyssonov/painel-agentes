@@ -51,7 +51,9 @@ def test_pedidos_com_botoes_rapidos_e_dias(logged_client):
 def test_titulos_iguais_ao_menu(logged_client):
     for path, title in (("/margem", "Lucro real"), ("/financeiro/despesas", "Despesas"),
                         ("/calendario", "Datas fortes"), ("/margem/recebimentos", "Recebimentos")):
-        assert f'<h1 class="page-title">{title}</h1>' in logged_client.get(path).text, path
+        html = logged_client.get(path).text
+        # O título vem depois do ícone da seção (sugestão 11, 04/12/2026).
+        assert f'</svg></span>{title}</h1>' in html and 'class="page-title has-icon"' in html, path
 
 
 # --- Melhorias de 03/12/2026 (itens 2 a 8 e 10) ---
@@ -81,11 +83,11 @@ def test_agentes_por_area(logged_client):
 def test_anuncios_e_pos_venda_em_abas(logged_client):
     for path in ("/anuncios", "/anuncios/conversao", "/anuncios/tendencias"):
         html = logged_client.get(path).text
-        assert "listing-tabs" in html and '<h1 class="page-title">Anúncios</h1>' in html, path
+        assert "listing-tabs" in html and '</svg></span>Anúncios</h1>' in html, path
     for path in ("/pos-venda", "/pos-venda/avaliacoes"):
         html = logged_client.get(path).text
         assert "Mensagens e reclamações" in html and 'aria-current="page"' in html, path
-        assert '<h1 class="page-title">Pós-venda</h1>' in html, path
+        assert '</svg></span>Pós-venda</h1>' in html, path
 
 
 def test_tempo_relativo():
