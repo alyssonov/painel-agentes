@@ -309,7 +309,9 @@ input[type=checkbox], input[type=radio] { accent-color: var(--accent); width: 16
 .sev-atencao .sev-pill { background: var(--warn-soft); color: var(--warn); }
 
 /* --- Grades ---------------------------------------------------------------------- */
-.overview-grid { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 14px; align-items: stretch; }
+/* 3 colunas iguais (o gráfico ocupa 2): assim as bordas batem com os 3 cards "Este mês" logo acima. */
+.overview-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; align-items: stretch; }
+.overview-grid > :first-child { grid-column: span 2; }
 .overview-grid-even { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
 .integration-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
 .agent-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 14px; align-items: stretch;
@@ -536,6 +538,7 @@ form > .card { margin-bottom: 16px; }
 @media (max-width: 1180px) {
   .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .overview-grid, .overview-grid-even, .report-grid { grid-template-columns: minmax(0, 1fr); }
+  .overview-grid > :first-child { grid-column: auto; }
   .preview-frame { height: 700px; }
 }
 @media (max-width: 980px) { .calc-layout, .calc-layout-even { grid-template-columns: 1fr; } .calc-results { position: static; } }
