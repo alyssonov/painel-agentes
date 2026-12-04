@@ -38,13 +38,22 @@ def test_mais_vendidos(db):
 
 def test_visao_geral_filtro_e_atencao_em_uma_linha(logged_client):
     html = logged_client.get("/?comparar=mes").text
-    assert "Vendas deste mês × mês passado" in html and "Últimas vendas" not in html
+    assert "Vendas do mês" in html and "Últimas vendas" not in html
     assert "quick-actions" not in html
 
 
 def test_comparacao_em_unidades(db):
     c = ox.compare_chart(db, local_today(), utcnow(), "semana", "unidades")
-    assert c.metric == "unidades" and "unidades vendidas" in c.so_far
+    assert c.metric == "unidades" and c.title == "Vendas da semana"
+
+
+def test_previsao_e_quanto_falta():
+    c = ox.CompareChart(mode="dia", metric="valor", width=1, height=1, today_path="", yesterday_path="",
+                        today_area="", now_x=0, now_y=0, labels=[], today_total=1000,
+                        yesterday_same_time=2000, yesterday_total=8000)
+    assert c.forecast == 4000 and c.match_gap == 7000 and c.match_pct == 12.5
+    c.yesterday_same_time = 0
+    assert c.forecast is None
 
 
 def test_mais_vendidos_por_periodo_e_valor(db):
