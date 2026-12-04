@@ -108,3 +108,9 @@ def test_cartoes_do_quadro_enxutos(logged_client):
 def test_pedidos_de_hoje_sem_botao_de_imprimir_etiquetas(logged_client):
     """Pedido do dono (04/12/2026): o quadro da Visão geral não oferece imprimir etiquetas."""
     assert "/envios/etiquetas" not in logged_client.get("/").text
+
+
+def test_atencao_antes_do_grafico_da_semana(logged_client):
+    """Pedido do dono (04/12/2026): "O que pede atenção hoje" vem antes de "Vendas da semana"."""
+    html = logged_client.get("/").text
+    assert html.index('id="atencao"') < html.index('id="horas"') < html.index('id="mes"')

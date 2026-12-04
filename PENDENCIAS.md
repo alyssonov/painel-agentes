@@ -7,7 +7,7 @@ ou chaves no chat**: quando for preciso, o passo a passo diz onde colocar
 
 Situações: 🔴 bloqueia algo · 🟡 em andamento · ⚪ ainda não necessário · ✅ resolvido
 
-Última atualização: 03/12/2026
+Última atualização: 04/12/2026
 
 ---
 
@@ -15,7 +15,7 @@ Situações: 🔴 bloqueia algo · 🟡 em andamento · ⚪ ainda não necessár
 
 | # | O quê | Onde | Situação |
 |---|---|---|---|
-| T1 | Imprimir uma etiqueta do Mercado Livre e uma da Shopee | Visão geral → Envios de hoje (ou Pedidos) → Etiquetas | 🟡 |
+| T1 | Imprimir uma etiqueta do Mercado Livre e uma da Shopee | Pedidos → Etiquetas (o botão saiu do quadro da Visão geral em 04/12) | 🟡 |
 | T2 | Ação em massa pequena (pausar 1 anúncio; adicionar uma moto a 2 anúncios) e ver a proposta | Operação → Anúncios → em massa | 🟡 |
 | T3 | Reputação e Shopee Ads batem com a Central do Vendedor | Visão geral, Atendimento → Reputação, Financeiro → Publicidade | 🟡 |
 | T4 | Lançar as despesas fixas (ver B6) | Financeiro → Despesas | 🟡 |
@@ -32,6 +32,7 @@ Situações: 🔴 bloqueia algo · 🟡 em andamento · ⚪ ainda não necessár
 | T15 | **Imposto por estado**: preencher Lucro Real, GO, marcar "benefício/carga efetiva", carga **7,24%** fora e dentro do estado (3º tri do demonstrativo do contador) e PIS/Cofins **0%** (saldo credor de R$ 780 mil); depois "Usar X% na precificação". Perguntar ao contador: (1) o DIFAL das vendas para consumidor de outro estado está nos 7,24% ou é pago à parte por guia? (2) o saldo credor de PIS/Cofins pode pagar outros impostos (se sim, usar ~5,8%)? (3) a filial 0002 vende nos marketplaces? | Precificação → Impostos e custos (bloco "Imposto por estado") | 🟡 |
 | T16 | **Impulsionador da Shopee**: em Agentes, ligar o "Impulsionador da Shopee" (começa no manual) e aprovar as propostas em Anúncios → Impulsionar na Shopee; se quiser, passar para o automático | Inteligência → Agentes | ⚪ quando quiser |
 | T17 | Conferir as telas novas depois da próxima leitura do ML: **Catálogo do ML** (preço para ganhar), **Estoque no Full** e **Tendências** | Precificação → Catálogo do ML · Estoque → Estoque no Full · Anúncios → Tendências | ⚪ quando quiser |
+| T19 | Conferir as novidades de 04/12: **avisos do Full da Shopee** e os **dias do "Mandar mais"** (Estoque → abas do Full), **Anúncios → Sem ligação** (corrigir os SKUs no ML/Shopee/Olist), **Lucro real → Mercado Livre × Shopee por produto** e **Margem caiu**, **foto na lista de separação** e **galeria** na página do produto (as fotos são relidas do Olist aos poucos), **página inicial de cada pessoa** (Equipe → Editar → Abre o painel em) e a **cópia de segurança** em Contas conectadas (agora uma por dia, com o painel ligado) | Vários | ⚪ quando quiser |
 | T18 | Conferir o layout novo (Precificação em grupos, Sugestões de preço em Precificação, aprovar sem recarregar, Pedidos com botões rápidos, abas de Anúncios e Pós-venda, gráfico do Caixa previsto) e me dizer o que ajustar | Todo o painel | ⚪ quando quiser |
 
 ## A. Decisões (preciso da sua resposta antes de mexer)
@@ -166,8 +167,14 @@ Situações: 🔴 bloqueia algo · 🟡 em andamento · ⚪ ainda não necessár
 ### B8. Relatório diário por e-mail — ⚪
 - Senha de app do Gmail e e-mails de quem recebe (passo a passo no README).
 
-### B9. WhatsApp — ⚪
-- Conta no WhatsApp Business Platform (Meta) para o relatório por WhatsApp.
+### B9. WhatsApp — 🔴 (bloqueia o resumo da semana por WhatsApp, sugestão 12 de 04/12)
+- Conta no WhatsApp Business Platform (Meta) para o relatório por WhatsApp: número da loja
+  cadastrado e um **modelo de mensagem** aprovado pela Meta (mensagem que a loja manda primeiro
+  precisa de modelo aprovado).
+- O ambiente de desenvolvimento não consegue abrir a documentação da Meta
+  (developers.facebook.com bloqueado na rede, 04/12). A regra do projeto é ler a documentação
+  oficial antes de integrar, então o envio por WhatsApp fica para quando a conta existir e o
+  acesso à documentação for liberado. Até lá, o resumo da semana continua por e-mail.
 
 ## C. Resolvido
 

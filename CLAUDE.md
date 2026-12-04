@@ -155,6 +155,9 @@ automáticas, nada manual).
 - Integrações ficam em `app/integrations/<nome>/` (auth, client, mapping,
   dates); a leitura API → banco fica em `app/sync/`. Testes de integração usam
   APIs simuladas com `respx` (ex.: `tests/olist_fake.py`).
+- **Custo na época da venda:** a sincronização do Olist guarda cada mudança de custo em
+  `product_cost_changes`; comparações entre meses (ex.: "Margem caiu", `app/services/product_compare.py`)
+  usam o custo da época. O Lucro real do dia a dia continua com o custo de hoje.
 - Olist: token de acesso vale 4 h e refresh token **1 dia** — a sincronização
   periódica renova; passou disso, a pessoa precisa clicar em "Conectar de novo".
 - Clientes de API herdam de `ReadOnlyApiClient` (`app/integrations/http.py`),
@@ -212,7 +215,7 @@ automáticas, nada manual).
   variáveis em `:root` no `app/web/static/css/app.css`.
 - Visão geral: saudação; 4 cards de hoje (faturamento, margem média real,
   pedidos hoje, ticket médio hoje — perguntas e reputação saíram dali em 04/12/2026 —, com faixa superior na cor da situação (padrão único em todo o painel: recuada 14px das bordas, 2px, `--bar`) e
-  variação em relação a ontem, números que "sobem" ao abrir); gráfico de comparação
+  variação em relação a ontem, números que "sobem" ao abrir); "O que pede atenção hoje" logo abaixo dos cards (antes do gráfico — troca pedida pelo dono em 04/12/2026); gráfico de comparação
   com filtro **Dia / Semana / Mês** (abre em **Semana**; valor no lugar do título + 4 quadradinhos;
   atual × anterior até o mesmo ponto, dica ao passar o mouse em cada hora/dia,
   `app/services/overview_extras.py`, `?comparar=`); "O que pede atenção hoje" em
@@ -222,7 +225,7 @@ automáticas, nada manual).
   de equilíbrio em **anéis** (verde no ritmo, âmbar atrás do ritmo); gráfico de faturamento (últimos 30/60/90 dias ou um mês, com
   "Comparar com" outro mês — `app/services/revenue_view.py`, `?fat=`, `?fat_mes=`, `?fat_comp=`) + "Por marketplace" (Dia / Semana / Mês, abre no mês — `?canais=`); "Mais vendidos" (nome abre o produto, setas de posição contra o período anterior; Dia / Semana / Mês e Valor / Unidades; o gráfico de comparação também tem Valor / Unidades — `?medida=`, `?mais=`, `?por=`); kanban **"Pedidos de hoje"**
   por último (todos os pedidos, com rolagem em cada coluna; Em aberto, Embalado, Enviado,
-  Com problema; cartão só com marketplace, produto, valor e unidades, e o motivo em "Com problema") com filtro Todos / Mercado Livre / Shopee. Sem "Agentes agora",
+  Com problema; cartão só com marketplace, produto, valor e unidades, e o motivo em "Com problema"; sem botão de imprimir etiquetas — decisão do dono em 04/12/2026) com filtro Todos / Mercado Livre / Shopee. Sem "Agentes agora",
   sem atalhos no topo e sem "Últimas vendas" (decisão do dono em 04/12/2026). Regra do dono:
   **"Faturamento hoje" = o que foi VENDIDO hoje**; o quadro = o que **precisa
   ser DESPACHADO hoje** (prazo de despacho/SLA do marketplace, tabela
