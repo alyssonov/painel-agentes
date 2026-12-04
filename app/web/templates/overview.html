@@ -80,10 +80,19 @@
   </div>
   <div class="hour-body">
     <div class="hour-nums">
-      <p class="hour-big" data-countup>{{ qty(h.today_total) }}</p>
-      <p class="muted small">{{ h.so_far }}</p>
-      {% if h.delta_pct is not none %}<p class="hour-delta {{ 'up' if h.delta_pct >= 0 else 'down' }}">{{ '▲' if h.delta_pct >= 0 else '▼' }} {{ h.delta_pct|abs|pct(0) }} <span class="muted">{{ h.versus }} ({{ qty(h.yesterday_same_time) }})</span></p>{% endif %}
-      <p class="muted small">{{ h.before_total_label }}: {{ qty(h.yesterday_total) }}</p>
+      <p class="hour-big"><span data-countup>{{ qty(h.today_total) }}</span>{{ delta_pill(h.delta_pct) }}</p>
+      {% if h.delta_pct is not none %}<p class="muted small">{{ h.versus }}: {{ qty(h.yesterday_same_time) }}</p>{% endif %}
+      <p class="hour-count small">{{ h.orders }} pedido{{ 's' if h.orders != 1 }}{% if h.metric != 'unidades' %} · {{ h.units }} unidade{{ 's' if h.units != 1 }}{% endif %}</p>
+      {% if h.yesterday_total %}
+      <div class="hour-match">
+        <progress class="match-bar{% if h.match_gap <= 0 %} is-done{% endif %}" max="100" value="{{ '%.1f'|format(h.match_pct) }}">{{ '%.0f'|format(h.match_pct) }}%</progress>
+        <p class="small {{ 'text-ok' if h.match_gap <= 0 else 'muted' }}">{% if h.match_gap > 0 %}faltam {{ qty(h.match_gap) }} para {{ h.match_label }}{% else %}✓ passou {{ qty(-h.match_gap) }} além de {{ h.match_label|replace('igualar ', '') }}{% endif %}</p>
+      </div>
+      {% endif %}
+      <div class="hour-foot small muted">
+        {% if h.forecast is not none %}<p>Previsão: <strong>~{% if h.metric == 'unidades' %}{{ h.forecast }} un.{% else %}{{ (h.forecast // 100 * 100)|brl|replace(',00', '') }}{% endif %}</strong></p>{% endif %}
+        <p>{{ h.before_total_label }} {{ qty(h.yesterday_total) }}</p>
+      </div>
     </div>
     <svg class="hour-chart" viewBox="0 0 {{ h.width }} {{ h.height }}" preserveAspectRatio="none" role="img" aria-label="{{ h.title }}, {{ 'unidades' if h.metric == 'unidades' else 'faturamento' }} acumulado">
       <path class="hour-yday" d="{{ h.yesterday_path }}"/>

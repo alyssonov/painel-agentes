@@ -19,15 +19,13 @@ COMPARE_MODES = [("dia", "Dia"), ("semana", "Semana"), ("mes", "Mês")]
 # Medida dos gráficos e do ranking: valor vendido (R$) ou unidades.
 METRICS = [("valor", "Valor"), ("unidades", "Unidades")]
 
-# Textos de cada modo: título, legenda (atual, anterior), "até agora", comparação e total anterior.
+# Textos de cada modo: título, legenda (atual, anterior), comparação curta, "fechou em" e "igualar".
 _TEXTS = {
-    "dia": ("Vendas de hoje × ontem", "hoje", "ontem", "vendido hoje até agora",
-            "em relação a ontem neste horário", "Ontem no dia todo"),
-    "semana": ("Vendas desta semana × semana passada", "esta semana", "semana passada",
-               "vendido nesta semana até agora", "em relação à semana passada até este ponto",
-               "Semana passada inteira"),
-    "mes": ("Vendas deste mês × mês passado", "este mês", "mês passado", "vendido neste mês até agora",
-            "em relação ao mês passado até este ponto", "Mês passado inteiro"),
+    "dia": ("Vendas de hoje", "hoje", "ontem", "ontem a esta hora", "Ontem fechou em", "igualar ontem"),
+    "semana": ("Vendas da semana", "esta semana", "semana passada", "semana passada até este ponto",
+               "Semana passada fechou em", "igualar a semana passada"),
+    "mes": ("Vendas do mês", "este mês", "mês passado", "mês passado até este ponto",
+            "Mês passado fechou em", "igualar o mês passado"),
 }
 
 
@@ -50,9 +48,32 @@ class CompareChart:
     title: str = ""
     legend_now: str = ""
     legend_before: str = ""
-    so_far: str = ""
     versus: str = ""
     before_total_label: str = ""
+    match_label: str = ""
+    orders: int = 0  # pedidos do período atual até agora
+    units: int = 0  # unidades do período atual até agora
+
+    @property
+    def forecast(self) -> int | None:
+        """Previsão de fechamento: o que já vendeu × (anterior inteiro ÷ anterior até este ponto).
+
+        Segue o "formato" do período anterior; sem base para comparar, não há previsão."""
+        if not self.yesterday_same_time or not self.yesterday_total:
+            return None
+        return round(self.today_total * self.yesterday_total / self.yesterday_same_time)
+
+    @property
+    def match_pct(self) -> float:
+        """Quanto do período anterior inteiro já foi alcançado (0 a 100), para a barrinha."""
+        if not self.yesterday_total:
+            return 100.0
+        return min(self.today_total / self.yesterday_total * 100, 100.0)
+
+    @property
+    def match_gap(self) -> int:
+        """Quanto falta (positivo) ou quanto já passou (negativo) do período anterior inteiro."""
+        return self.yesterday_total - self.today_total
 
     @property
     def delta_pct(self) -> float | None:
@@ -138,15 +159,20 @@ def compare_chart(db: Session, today: date, now: datetime, mode: str = "dia", me
     # Período anterior até o mesmo ponto: mesma conta do card "Faturamento hoje" (horário exato).
     same_end = min(prev_start + (now - cur_start), cur_start)
     same_time = sum(int(v or 0) for _, v in db.execute(_sales(metric, prev_start, same_end)))
-    title, l_now, l_before, so_far, versus, before_total = _TEXTS[mode]
-    if metric == "unidades":
-        so_far = so_far.replace("vendido", "unidades vendidas", 1)
+    title, l_now, l_before, versus, before_total, match = _TEXTS[mode]
+    # Pedidos e unidades do período atual até agora (sempre os dois, qualquer que seja a medida).
+    orders, units = db.execute(
+        select(func.count(func.distinct(Order.id)), func.coalesce(func.sum(OrderItem.quantity), 0))
+        .select_from(Order).outerjoin(OrderItem, OrderItem.order_id == Order.id)
+        .where(Order.ordered_at >= cur_start, Order.ordered_at < now,
+               Order.kanban_status != KanbanStatus.CANCELLED)).one()
     return CompareChart(
         mode=mode, metric=metric, width=width, height=height, today_path=path(cur_pts), yesterday_path=path(prev_pts),
         today_area=area, now_x=cur_pts[-1][0], now_y=cur_pts[-1][1],
         labels=[(x(i), t) for i, t in labels], today_total=cum_cur[last], yesterday_same_time=same_time,
         yesterday_total=cum_prev[-1] if cum_prev else 0, title=title, legend_now=l_now, legend_before=l_before,
-        so_far=so_far, versus=versus, before_total_label=before_total)
+        versus=versus, before_total_label=before_total,
+        match_label=match, orders=int(orders or 0), units=int(units or 0))
 
 
 @dataclass
