@@ -2,4 +2,5 @@
 <nav class="segmented segmented-light pricing-tabs" aria-label="Estoque">
   <a class="seg{% if stock_tab == 'estoque' %} is-active{% endif %}" href="/estoque-precos"{% if stock_tab == 'estoque' %} aria-current="page"{% endif %}>Estoque</a>
   <a class="seg{% if stock_tab == 'full' %} is-active{% endif %}" href="/estoque-precos/full"{% if stock_tab == 'full' %} aria-current="page"{% endif %}>Estoque no Full (Mercado Livre)</a>
+  <a class="seg{% if stock_tab == 'full-shopee' %} is-active{% endif %}" href="/estoque-precos/full-shopee"{% if stock_tab == 'full-shopee' %} aria-current="page"{% endif %}>Estoque no Full (Shopee)</a>
 </nav>

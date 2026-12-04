@@ -1,0 +1,84 @@
+"""Estoque no Full da Shopee: quanto tem no armazém da Shopee e quando acaba. Só leitura.
+
+Os números vêm do stock_info_v2 dos anúncios (app/sync/shopee_listings.py, a cada 6 h):
+shopee_stock = armazém da Shopee; seller_stock = com a loja; total_reserved_stock = reservado
+para promoção. O painel nunca mexe no estoque: mandar mais unidades continua na Shopee.
+"""
+
+from dataclasses import dataclass
+from datetime import datetime, timedelta
+
+from sqlalchemy import func, or_, select
+from sqlalchemy.orm import Session
+
+from app.core.db import utcnow
+from app.models import Listing, Order, OrderItem
+from app.models.enums import Channel, KanbanStatus
+from app.services.full_stock import SALES_DAYS, SEND_MORE_DAYS
+
+
+@dataclass
+class ShopeeFullRow:
+    listing: Listing
+    avg_daily: float
+
+    @property
+    def full(self) -> int:
+        return self.listing.full_quantity or 0
+
+    @property
+    def days_left(self) -> float | None:
+        return self.full / self.avg_daily if self.avg_daily > 0 else None
+
+    @property
+    def situation(self) -> tuple[str, str]:
+        """Mesmas regras do Full do Mercado Livre (texto + cor do selo)."""
+        if self.full <= 0:
+            return ("Acabou no Full", "erro") if self.avg_daily > 0 else ("Sem estoque no Full", "pausado")
+        if self.avg_daily <= 0:
+            return "Sem venda em 30 dias", "info"
+        if self.days_left is not None and self.days_left < SEND_MORE_DAYS:
+            return "Mandar mais", "atencao"
+        return "Em dia", "ok"
+
+
+@dataclass
+class ShopeeFullView:
+    rows: list[ShopeeFullRow]
+    checked_at: datetime | None
+    full: int
+    seller: int
+    reserved: int
+
+
+def _sales(db: Session, demo: bool) -> tuple[dict[int, float], dict[str, float]]:
+    """Média de vendas por dia na Shopee nos últimos SALES_DAYS dias, por produto e por SKU."""
+    since = utcnow() - timedelta(days=SALES_DAYS)
+    where = (Order.channel == Channel.SHOPEE, Order.is_demo.is_(demo), Order.ordered_at >= since,
+             Order.kanban_status != KanbanStatus.CANCELLED)
+    by_product = {pid: float(n or 0) / SALES_DAYS for pid, n in db.execute(
+        select(OrderItem.product_id, func.sum(OrderItem.quantity)).join(Order)
+        .where(*where, OrderItem.product_id.is_not(None)).group_by(OrderItem.product_id)).all()}
+    by_sku = {str(sku).lower(): float(n or 0) / SALES_DAYS for sku, n in db.execute(
+        select(OrderItem.sku, func.sum(OrderItem.quantity)).join(Order)
+        .where(*where, OrderItem.sku.is_not(None)).group_by(OrderItem.sku)).all()}
+    return by_product, by_sku
+
+
+def shopee_full_view(db: Session, *, demo: bool = False) -> ShopeeFullView:
+    by_product, by_sku = _sales(db, demo)
+    listings = db.scalars(select(Listing).where(
+        Listing.channel == Channel.SHOPEE, Listing.status != "closed",
+        or_(Listing.fulfillment.is_(True), Listing.full_quantity > 0)))
+    rows = []
+    for li in listings:
+        avg = by_product.get(li.product_id) if li.product_id else None
+        if avg is None:
+            avg = by_sku.get((li.sku or "").lower(), 0.0)
+        rows.append(ShopeeFullRow(li, avg))
+    rank = {"erro": 0, "atencao": 1, "info": 2, "ok": 3, "pausado": 4}
+    rows.sort(key=lambda r: (rank.get(r.situation[1], 5), r.days_left if r.days_left is not None else 1e9))
+    checked = max((r.listing.synced_at for r in rows if r.listing.synced_at), default=None)
+    return ShopeeFullView(rows, checked, sum(r.full for r in rows),
+                          sum(r.listing.seller_quantity or 0 for r in rows),
+                          sum(r.listing.reserved_quantity or 0 for r in rows))

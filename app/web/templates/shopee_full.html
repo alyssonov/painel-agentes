@@ -1,0 +1,35 @@
+{% extends "app_layout.html" %}
+{% block title %}Estoque no Full (Shopee){% endblock %}
+{% block page_title %}Estoque{% endblock %}
+{% block page_subtitle %}<p class="muted">O que está no armazém da Shopee e quando acaba.</p><details class="howto"><summary>Como funciona?</summary><div class="howto-body"><p>"No Full" é o estoque nos armazéns da Shopee; "Com a loja" é o que fica com você; "Reservado" está separado para promoções. "Quando acaba" usa o ritmo de venda na Shopee dos últimos {{ sales_days }} dias.</p><p>Lido junto com os anúncios, a cada 6 horas. O painel não mexe nesse estoque: mandar mais unidades continua na Shopee.</p></div></details>{% endblock %}
+{% block content %}
+{% set stock_tab = 'full-shopee' %}{% include "partials/stock_tabs.html" %}
+{% set urgent = v.rows|selectattr('situation', 'equalto', ('Acabou no Full', 'erro'))|list %}
+{% set send = v.rows|selectattr('situation', 'equalto', ('Mandar mais', 'atencao'))|list %}
+<section class="stats" aria-label="Resumo do Full da Shopee">
+  <article class="card stat tone-info"><p class="stat-label">No Full da Shopee</p><p class="stat-value">{{ v.full }}</p><p class="stat-foot muted">unidades no armazém da Shopee</p></article>
+  <article class="card stat tone-info"><p class="stat-label">Reservado para promoção</p><p class="stat-value">{{ v.reserved }}</p><p class="stat-foot muted">separado para campanhas</p></article>
+  <article class="card stat {{ 'tone-bad' if urgent else 'tone-ok' }}"><p class="stat-label">Acabou</p><p class="stat-value">{{ urgent|length }}</p><p class="stat-foot muted">vendia e zerou no Full</p></article>
+  <article class="card stat {{ 'tone-warn' if send else 'tone-ok' }}"><p class="stat-label">Mandar mais</p><p class="stat-value">{{ send|length }}</p><p class="stat-foot muted">menos de {{ send_days }} dias</p></article>
+</section>
+<section class="card">
+  <div class="card-head"><h2 class="card-title">Anúncios no Full da Shopee</h2>{% if v.checked_at %}<span class="muted small">lido em {{ v.checked_at|localdate }} às {{ v.checked_at|localtime }}</span>{% endif %}</div>
+  {% if v.rows %}
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th>Anúncio</th><th class="num">No Full</th><th class="num">Com a loja</th><th class="num">Reservado</th><th class="num">Vende por dia</th><th class="num">Dura</th><th>Situação</th></tr></thead>
+    <tbody>{% for r in v.rows %}{% set l = r.listing %}{% set sit = r.situation %}<tr>
+      <td><span class="t-strong">{{ l.title }}</span>{% if l.variation_label %} <span class="muted">· {{ l.variation_label }}</span>{% endif %}<br><span class="muted small">{{ l.item_id }}{% if l.sku %} · SKU {{ l.sku }}{% endif %}</span></td>
+      <td class="num">{{ r.full }}</td>
+      <td class="num">{{ l.seller_quantity if l.seller_quantity is not none else '—' }}</td>
+      <td class="num">{{ l.reserved_quantity or '—' }}</td>
+      <td class="num">{{ ('%.1f'|format(r.avg_daily))|replace('.', ',') if r.avg_daily else '—' }}</td>
+      <td class="num">{{ (r.days_left|round|int)|plural('dia') if r.days_left is not none else '—' }}</td>
+      <td><span class="badge badge-{{ sit[1] }}">{{ sit[0] }}</span></td>
+    </tr>{% endfor %}</tbody>
+  </table></div>
+  <p class="muted small">"Mandar mais": o estoque no Full dura menos de {{ send_days }} dias — o envio ao armazém leva alguns dias. "Sem venda em 30 dias": produto parado no armazém.</p>
+  {% else %}
+  <p class="empty-friendly">Nenhum anúncio da Shopee no Full ainda. Ele aparece aqui depois da próxima leitura dos anúncios (até 6 horas).</p>
+  {% endif %}
+</section>
+{% endblock %}

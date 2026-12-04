@@ -281,7 +281,9 @@ def test_anuncios_da_shopee_com_preco_estoque_e_compatibilidade(db, shopee_accou
     db.commit()
     items = [{"item_id": 777, "item_name": "Capa de chuva", "item_sku": "CAPA-1", "item_status": "NORMAL",
               "price_info": [{"current_price": 89.9, "original_price": 99.9}],
-              "stock_info_v2": {"summary_info": {"total_available_stock": 12}},
+              "stock_info_v2": {"summary_info": {"total_available_stock": 12, "total_reserved_stock": 2},
+                                "seller_stock": [{"location_id": "BRZ", "stock": 4, "if_saleable": True}],
+                                "shopee_stock": [{"location_id": "SP1", "stock": 5}, {"location_id": "SP2", "stock": 3}]},
               "compatibility_info": {"vehicle_info_list": [{"brand_id": 1, "model_id": 2}, {"brand_id": 1}]}},
              {"item_id": 888, "item_name": "Retrovisor", "item_sku": "", "item_status": "UNLIST", "has_model": True}]
     _shopee_api(respx, [], items=items)
@@ -291,6 +293,8 @@ def test_anuncios_da_shopee_com_preco_estoque_e_compatibilidade(db, shopee_accou
     assert (rows["777"].product_id, rows["777"].price_cents, rows["777"].available_quantity, rows["777"].status) == \
         (p.id, 8990, 12, "active")
     assert rows["888"].status == "paused" and rows["888"].product_id is None
+    # Estoque por lugar (stock_info_v2): armazém da Shopee (Full), com a loja e reservado.
+    assert (rows["777"].full_quantity, rows["777"].seller_quantity, rows["777"].reserved_quantity) == (8, 4, 2)
     info_call = [c for c in respx.calls if "get_item_base_info" in str(c.request.url)][0]
     assert info_call.request.url.params["item_id_list"] == "777,888"
     assert db.scalar(select(ListingCompat).where(ListingCompat.item_id == "777")).total == 2

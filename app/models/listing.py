@@ -39,4 +39,10 @@ class Listing(CompanyScoped, TimestampMixin, Base):
     permalink: Mapped[str | None] = mapped_column(String(255), nullable=True)
     # Miniatura do anúncio (só https, de um servidor de imagens do marketplace — app/core/images.py).
     thumbnail: Mapped[str | None] = mapped_column(String(300), nullable=True)
+    # Shopee: estoque por lugar (stock_info_v2). full_quantity = soma de shopee_stock (armazém da
+    # Shopee, o "Full"); seller_quantity = soma de seller_stock (com a loja); reserved_quantity =
+    # summary_info.total_reserved_stock (reservado para promoção). Vazio no Mercado Livre.
+    full_quantity: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    seller_quantity: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    reserved_quantity: Mapped[int | None] = mapped_column(Integer, nullable=True)
     synced_at: Mapped[datetime] = mapped_column(DateTime)

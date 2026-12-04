@@ -432,6 +432,17 @@ def reject_price(request: Request, action_id: int, db: Session = Depends(get_db)
     return RedirectResponse("/precificacao/sugestoes", status_code=303)
 
 
+@router.get("/estoque-precos/full-shopee")
+def shopee_full_page(request: Request, db: Session = Depends(get_db), user: User = Depends(current_user)):
+    """Estoque no Full da Shopee: no armazém da Shopee, com a loja e quando acaba. Só leitura."""
+    from app.agents.config import has_real_data
+    from app.services.full_stock import SALES_DAYS, SEND_MORE_DAYS
+    from app.services.shopee_full import shopee_full_view
+
+    return render(request, "shopee_full.html", {"v": shopee_full_view(db, demo=not has_real_data(db)),
+                                                "sales_days": SALES_DAYS, "send_days": SEND_MORE_DAYS}, db=db)
+
+
 @router.get("/estoque-precos/full")
 def full_page(request: Request, db: Session = Depends(get_db), user: User = Depends(current_user)):
     """Estoque no Full do Mercado Livre: disponível, preso (com motivo) e quando acaba. Só leitura."""

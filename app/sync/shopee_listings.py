@@ -62,7 +62,7 @@ def sync_shopee_listings(db: Session, client: ShopeeClient, account, started) ->
             db.add(row)
         sku = str(item.get("item_sku") or "").strip() or None
         price = (item.get("price_info") or [{}])[0] if item.get("price_info") else {}
-        stock = ((item.get("stock_info_v2") or {}).get("summary_info") or {}).get("total_available_stock")
+        stock, row.full_quantity, row.seller_quantity, row.reserved_quantity = _stock(item)
         row.sku = sku
         row.product_id = by_sku.get(sku.lower()) if sku else row.product_id
         row.title = str(item.get("item_name") or row.title or "Anúncio")[:255]
@@ -113,6 +113,21 @@ def sync_shopee_listings(db: Session, client: ShopeeClient, account, started) ->
 MODEL_STATUS = {"MODEL_NORMAL": None, "MODEL_UNAVAILABLE": "paused"}
 
 
+def _stock(data: dict) -> tuple[int, int, int, int]:
+    """Estoque do anúncio/variação a partir de stock_info_v2 (v2.product.get_item_base_info e
+    get_model_list; trecho da documentação colado pelo dono em 04/12/2026):
+    summary_info.total_available_stock, summary_info.total_reserved_stock (reservado para
+    promoção), seller_stock[] (com a loja: location_id, stock, if_saleable) e shopee_stock[]
+    (armazém da Shopee: location_id, stock). Devolve (disponível, no Full, com a loja, reservado)."""
+    info = data.get("stock_info_v2") or {}
+    summary = info.get("summary_info") or {}
+
+    def total(rows) -> int:
+        return sum(int(r.get("stock") or 0) for r in rows or [] if isinstance(r, dict))
+    return (int(summary.get("total_available_stock") or 0), total(info.get("shopee_stock")),
+            total(info.get("seller_stock")), int(summary.get("total_reserved_stock") or 0))
+
+
 def _image(item: dict) -> str | None:
     """Primeira foto do anúncio: campo image.image_url_list de v2.product.get_item_base_info
     (open.shopee.com/documents/v2/v2.product.get_item_base_info — a página recusou a leitura
@@ -144,7 +159,7 @@ def _models(client: ShopeeClient, item_id: str, title: str, item_status: str, by
             if 0 <= int(idx) < len(options) and options[int(idx)].get("option"):
                 labels.append(str(options[int(idx)]["option"]))
         price = (model.get("price_info") or [{}])[0] if model.get("price_info") else {}
-        stock = ((model.get("stock_info_v2") or {}).get("summary_info") or {}).get("total_available_stock")
+        stock, row.full_quantity, row.seller_quantity, row.reserved_quantity = _stock(model)
         sku = str(model.get("model_sku") or "").strip() or None
         row.title = title
         row.variation_label = ", ".join(labels)[:120] or None
