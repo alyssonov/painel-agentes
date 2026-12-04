@@ -177,6 +177,40 @@ def margin_channels_page(request: Request, ver: str = "todos", db: Session = Dep
         "drop_pp": DROP_PP}, db=db)
 
 
+@router.get("/margem/frete")
+def heavy_fees_page(request: Request, db: Session = Depends(get_db), user: User = Depends(current_user)):
+    """Produtos em que taxa + frete do marketplace comem boa parte da venda (últimos 30 dias)."""
+    from app.services.product_compare import COMPARE_DAYS, heavy_fees, heavy_fees_pct
+
+    rows, sold = heavy_fees(db, demo=not has_real_data(db))
+    return render(request, "margin_fees.html", {"rows": rows, "sold": sold, "days": COMPARE_DAYS,
+                                                "limit": heavy_fees_pct(db),
+                                                "lost": sum(r.lost_cents for r in rows)}, db=db)
+
+
+@router.post("/margem/frete", dependencies=[Depends(verify_csrf)])
+def heavy_fees_save(request: Request, limite: str = Form(""), db: Session = Depends(get_db),
+                    user: User = Depends(current_user)):
+    """Guarda o limite de taxa + frete (% da venda) acima do qual o produto aparece na lista."""
+    from app.services.product_compare import heavy_fees_pct
+    from app.services.store_settings import set_setting
+
+    try:
+        value = float(limite.replace(",", ".").replace("%", "").strip())
+    except ValueError:
+        value = 0
+    if not 10 <= value <= 80:
+        flash(request, "Informe um limite entre 10% e 80%.", "erro")
+        return RedirectResponse("/margem/frete", status_code=303)
+    before = heavy_fees_pct(db)
+    set_setting(db, "frete_pesado_pct", value)
+    audit.record(db, actor=f"user:{user.id}", event="loja.frete_pesado", target_type="regra",
+                 target_id="frete_pesado_pct", details={"antes": before, "depois": value})
+    db.commit()
+    flash(request, f"Pronto: mostra os produtos com taxa + frete acima de {value:g}% da venda.".replace(".", ",", 1))
+    return RedirectResponse("/margem/frete", status_code=303)
+
+
 @router.get("/margem/produtos.csv")
 def margin_products_csv(periodo: str = "7", filtro: str = "", pct: str | None = None,
                         db: Session = Depends(get_db), user: User = Depends(current_user)):

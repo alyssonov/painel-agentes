@@ -229,3 +229,115 @@ def margin_drop_alerts(db: Session) -> list[AlertSpec]:
     return specs
 
 
+
+
+# --- Frete que come a margem -------------------------------------------------------------
+
+HEAVY_FEES_PCT = 35.0   # taxa + frete acima disso (% da venda) = pesado demais (configurável)
+TARGET_MARGIN = 0.20    # margem usada para o "preço mínimo" sugerido
+HEAVY_MIN_UNITS = 2
+
+
+@dataclass
+class HeavyFeeRow:
+    stats: ProductStats
+    channel: str
+    st: Stat
+
+    @property
+    def lost_cents(self) -> int:
+        """Quanto sobraria a mais se taxa + frete fossem 25% da venda (referência)."""
+        return max(0, self.st.platform - round(self.st.revenue * 0.25))
+
+    @property
+    def min_price_cents(self) -> int | None:
+        """Preço por unidade estimado para sobrar TARGET_MARGIN (custos variáveis na mesma proporção de hoje)."""
+        st = self.st
+        if not st.units or not st.revenue or not st.cost:
+            return None
+        variable = 1 - (st.profit + st.cost) / st.revenue  # taxa, frete, imposto, publicidade e outros
+        room = 1 - variable - TARGET_MARGIN
+        if room <= 0.05:
+            return None
+        return round(st.cost / st.units / room)
+
+    @property
+    def todo(self) -> str:
+        price = self.min_price_cents
+        if price is None:
+            return "Taxa e frete grandes demais para vender sozinho: venda em kit (um frete para mais unidades)."
+        return f"Preço mínimo estimado para {TARGET_MARGIN:.0%} de margem: {format_brl(price)}; ou venda em kit."
+
+
+def heavy_fees_pct(db: Session) -> float:
+    try:
+        return min(max(float(get_setting(db, "frete_pesado_pct") or HEAVY_FEES_PCT), 10.0), 80.0)
+    except (TypeError, ValueError):
+        return HEAVY_FEES_PCT
+
+
+def heavy_fees(db: Session, *, demo: bool = False, days: int = COMPARE_DAYS) -> tuple[list[HeavyFeeRow], int]:
+    """Produtos (por marketplace) em que taxa + frete passam do limite. Devolve (linhas, produtos vendidos)."""
+    end = utcnow()
+    limit = heavy_fees_pct(db)
+    stats = product_stats(db, end - timedelta(days=days), end, demo=demo)
+    rows = [HeavyFeeRow(st, channel, s) for st in stats.values() for channel, s in st.by_channel.items()
+            if s.units >= HEAVY_MIN_UNITS and (s.platform_pct or 0) > limit]
+    rows.sort(key=lambda r: -(r.st.platform_pct or 0))
+    return rows, len(stats)
+
+
+# --- Preço diferente entre Mercado Livre e Shopee -----------------------------------------
+
+PRICE_GAP_PCT = 15.0
+
+
+@dataclass
+class PriceGapRow:
+    stats: ProductStats | None
+    product: object
+    ml_cents: int
+    shopee_cents: int
+    ml: Stat
+    shopee: Stat
+
+    @property
+    def gap_pct(self) -> float:
+        return (self.shopee_cents - self.ml_cents) / self.ml_cents * 100
+
+    @property
+    def note(self) -> str:
+        cheaper = "Shopee" if self.shopee_cents < self.ml_cents else "Mercado Livre"
+        cheap = self.shopee if cheaper == "Shopee" else self.ml
+        expensive = self.ml if cheaper == "Shopee" else self.shopee
+        if cheap.units and cheap.margin_pct is not None and cheap.margin_pct < 15:
+            return f"{cheaper} barata demais: a margem lá está baixa."
+        if not expensive.units:
+            return f"No {'Mercado Livre' if cheaper == 'Shopee' else 'Shopee'} o preço mais alto pode estar travando as vendas."
+        return f"{cheaper} mais barata: confira se é de propósito."
+
+
+def price_gaps(db: Session, *, demo: bool = False) -> list[PriceGapRow]:
+    """Produtos com anúncio ativo nos dois marketplaces e preço muito diferente entre eles."""
+    from app.models import Listing, Product
+
+    prices: dict[int, dict[str, list[int]]] = {}
+    for li in db.scalars(select(Listing).where(Listing.status == "active", Listing.product_id.is_not(None),
+                                               Listing.price_cents > 0)):
+        prices.setdefault(li.product_id, {}).setdefault(li.channel, []).append(li.price_cents)
+    end = utcnow()
+    stats = {st.product_id: st for st in product_stats(db, end - timedelta(days=COMPARE_DAYS), end, demo=demo).values()
+             if st.product_id}
+    rows = []
+    for pid, by in prices.items():
+        if Channel.ML not in by or Channel.SHOPEE not in by:
+            continue
+        ml, sh = round(sum(by[Channel.ML]) / len(by[Channel.ML])), round(sum(by[Channel.SHOPEE]) / len(by[Channel.SHOPEE]))
+        if abs(sh - ml) / ml * 100 < PRICE_GAP_PCT:
+            continue
+        product = db.get(Product, pid)
+        st = stats.get(pid)
+        rows.append(PriceGapRow(st, product, ml, sh, st.by_channel.get(Channel.ML, Stat()) if st else Stat(),
+                                st.by_channel.get(Channel.SHOPEE, Stat()) if st else Stat()))
+    rows.sort(key=lambda r: -abs(r.gap_pct))
+    return rows

@@ -1,0 +1,38 @@
+{% extends "app_layout.html" %}
+{% block title %}Frete que come a margem{% endblock %}
+{% block page_title %}Lucro real{% endblock %}
+{% block page_subtitle %}<p class="muted">Produtos em que taxa + frete do marketplace levam mais de {{ '%g'|format(limit)|replace('.', ',') }}% da venda.</p><details class="howto"><summary>Como é calculado?</summary><div class="howto-body"><p>Soma a taxa e o frete que o marketplace descontou de cada venda dos últimos {{ days }} dias (mesma conta do Lucro real) e divide pelo valor vendido, por produto e por marketplace.</p><p>"Preço mínimo" é uma estimativa: o preço por unidade para sobrar 20% de margem, se os custos da venda ficarem na mesma proporção de hoje. "Lucro perdido" é quanto sobraria a mais se taxa + frete fossem 25% da venda.</p></div></details>{% endblock %}
+{% block content %}
+<p><a href="/margem">← Voltar ao Lucro real</a></p>
+<section class="stats stats-3" aria-label="Resumo">
+  <article class="card stat {{ 'tone-warn' if rows else 'tone-ok' }}"><p class="stat-label">Acima de {{ '%g'|format(limit)|replace('.', ',') }}%</p><p class="stat-value">{{ rows|length }}</p><p class="stat-foot muted">de {{ sold|plural('produto vendido', 'produtos vendidos') }}</p></article>
+  <article class="card stat {{ 'tone-bad' if lost else 'tone-ok' }}"><p class="stat-label">Lucro perdido</p><p class="stat-value">{{ lost|brl }}</p><p class="stat-foot muted">comparado a 25% de taxa + frete</p></article>
+  <article class="card stat tone-info"><p class="stat-label">Pior caso</p><p class="stat-value">{{ rows[0].st.platform_pct|pct if rows else '—' }}</p><p class="stat-foot muted">{{ rows[0].stats.name if rows else 'nenhum' }}</p></article>
+</section>
+<section class="card">
+  <div class="card-head"><h2 class="card-title">Taxa + frete pesando demais</h2><span class="muted small">últimos {{ days }} dias · mais pesado primeiro</span></div>
+  {% if rows %}
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th>Produto</th><th>Marketplace</th><th class="num">Preço médio</th><th class="num">Taxa + frete por unidade</th><th class="num">% da venda</th><th>O que fazer</th></tr></thead>
+    <tbody>{% for r in rows %}<tr>
+      <td>{% if r.stats.product_id %}<a class="t-strong" href="/produtos/{{ r.stats.product_id }}">{{ r.stats.name }}</a>{% else %}<span class="t-strong">{{ r.stats.name }}</span>{% endif %}<br><span class="muted small">{{ r.st.units|plural('unidade') }}</span></td>
+      <td><span class="chip chip-{{ r.channel }}">{{ {'ml': 'Mercado Livre', 'shopee': 'Shopee'}.get(r.channel, r.channel) }}</span></td>
+      <td class="num">{{ r.st.unit_price|round|int|brl }}</td>
+      <td class="num">{{ (r.st.platform / r.st.units)|round|int|brl }}</td>
+      <td class="num"><span class="badge badge-{{ 'erro' if r.st.platform_pct > 45 else 'atencao' }}">{{ r.st.platform_pct|pct }}</span></td>
+      <td class="small">{{ r.todo }}</td>
+    </tr>{% endfor %}</tbody>
+  </table></div>
+  {% else %}
+  <p class="empty-friendly">Nenhum produto com taxa + frete acima de {{ '%g'|format(limit)|replace('.', ',') }}% da venda.</p>
+  {% endif %}
+  {% if can('configurar_loja') %}
+  <form method="post" action="/margem/frete" class="inline-form full-days">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <label class="field field-inline"><span>Mostrar quando taxa + frete passarem de</span>
+      <span class="input-group"><input type="number" name="limite" min="10" max="80" step="1" value="{{ '%g'|format(limit) }}" aria-label="Limite"><span class="addon">%</span></span></label>
+    <button class="btn" type="submit">Salvar</button>
+  </form>
+  {% endif %}
+</section>
+{% endblock %}

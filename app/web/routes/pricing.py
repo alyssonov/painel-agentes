@@ -369,3 +369,13 @@ def promotion_decide(request: Request, action_id: int, decisao: str, aba: str = 
     except actions.ActionNotAllowed as exc:
         flash(request, str(exc), "erro")
     return RedirectResponse(back, status_code=303)
+
+
+@router.get("/diferenca")
+def price_gap_page(request: Request, db: Session = Depends(get_db), user: User = Depends(current_user)):
+    """Mesmo produto com preço muito diferente entre Mercado Livre e Shopee. Só mostra."""
+    from app.agents.config import has_real_data
+    from app.services.product_compare import PRICE_GAP_PCT, price_gaps
+
+    return render(request, "price_gaps.html", {"rows": price_gaps(db, demo=not has_real_data(db)),
+                                               "gap": PRICE_GAP_PCT}, db=db)

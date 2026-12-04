@@ -1,0 +1,27 @@
+{% extends "app_layout.html" %}
+{% block title %}Preço entre lojas{% endblock %}
+{% block page_title %}Precificação{% endblock %}
+{% block page_subtitle %}<p class="muted">Mesmo produto com preço muito diferente entre Mercado Livre e Shopee.</p><details class="howto"><summary>Como é calculado?</summary><div class="howto-body"><p>Compara o preço dos anúncios ativos ligados ao mesmo produto do Olist (média, quando há mais de um). Entra quando a diferença passa de {{ '%g'|format(gap) }}%. A margem é a do Lucro real dos últimos 30 dias.</p><p>Só mostra: mudar preço continua sendo uma proposta para você aprovar.</p></div></details>{% endblock %}
+{% block content %}
+{% from "partials/thumb.html" import thumb %}
+{% set pricing_tab = 'diferenca' %}{% include "partials/pricing_tabs.html" %}
+<section class="card">
+  <div class="card-head"><h2 class="card-title">Preço diferente entre os marketplaces</h2><span class="muted small">diferença acima de {{ '%g'|format(gap) }}%</span></div>
+  {% if rows %}
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th>Produto</th><th class="num">Mercado Livre</th><th class="num">Shopee</th><th class="num">Diferença</th><th class="num">Margem no ML</th><th class="num">Margem na Shopee</th><th>Atenção</th></tr></thead>
+    <tbody>{% for r in rows %}<tr>
+      <td><a class="t-strong" href="/produtos/{{ r.product.id }}">{{ r.product.name }}</a><br><span class="muted small">{{ r.product.sku }}</span></td>
+      <td class="num">{{ r.ml_cents|brl }}</td>
+      <td class="num">{{ r.shopee_cents|brl }}</td>
+      <td class="num"><span class="badge badge-atencao">{{ '+' if r.gap_pct > 0 else '−' }}{{ '%.0f'|format(r.gap_pct|abs) }}%</span><br><span class="muted small">na Shopee</span></td>
+      <td class="num">{{ r.ml.margin_pct|pct if r.ml.units else '—' }}</td>
+      <td class="num">{{ r.shopee.margin_pct|pct if r.shopee.units else '—' }}</td>
+      <td class="small">{{ r.note }}</td>
+    </tr>{% endfor %}</tbody>
+  </table></div>
+  {% else %}
+  <p class="empty-friendly">Nenhum produto com preço muito diferente entre o Mercado Livre e a Shopee.</p>
+  {% endif %}
+</section>
+{% endblock %}

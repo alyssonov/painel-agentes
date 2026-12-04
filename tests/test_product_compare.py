@@ -76,3 +76,43 @@ def test_pagina(logged_client, db):
     html = logged_client.get("/margem/marketplaces").text
     assert "Mercado Livre × Shopee por produto" in html and "Capa Especial" in html and "Margem caiu neste mês" in html
     assert "/margem/marketplaces" in logged_client.get("/margem").text
+
+
+def test_frete_que_come_a_margem(db, logged_client):
+    a = Product(sku="A", name="Lampada", cost_cents=1000)
+    b = Product(sku="B", name="Kit relação", cost_cents=5000)
+    db.add_all([a, b])
+    db.commit()
+    for _ in range(2):
+        _order(db, Channel.ML, a, price=3000, fee=1500)   # 50% da venda
+        _order(db, Channel.ML, b, price=20000, fee=3000)  # 15%
+    db.commit()
+    rows, sold = pc.heavy_fees(db)
+    assert [r.stats.sku for r in rows] == ["A"] and sold == 2
+    assert rows[0].st.platform_pct == 50 and rows[0].lost_cents == 1500
+    assert "Preço mínimo estimado" in rows[0].todo or "kit" in rows[0].todo
+    db.query(Order).update({"is_demo": True})
+    db.commit()
+    html = logged_client.get("/margem/frete").text
+    assert "Taxa + frete pesando demais" in html and "Lampada" in html
+    from tests.conftest import csrf_from
+    r = logged_client.post("/margem/frete", data={"csrf_token": csrf_from(html), "limite": "60"}, follow_redirects=False)
+    assert r.status_code == 303 and pc.heavy_fees_pct(db) == 60
+
+
+def test_preco_diferente_entre_lojas(db, logged_client):
+    from app.models import Listing
+
+    p = Product(sku="A", name="Retrovisor", cost_cents=1000)
+    q = Product(sku="B", name="Manete", cost_cents=1000)
+    db.add_all([p, q])
+    db.commit()
+    for pid, ch, ext, price in [(p.id, Channel.ML, "1", 10000), (p.id, Channel.SHOPEE, "2", 7500),
+                                (q.id, Channel.ML, "3", 10000), (q.id, Channel.SHOPEE, "4", 10500)]:
+        db.add(Listing(channel=ch, external_id=ext, item_id=ext, title="x", status="active", price_cents=price,
+                       product_id=pid, synced_at=utcnow()))
+    db.commit()
+    rows = pc.price_gaps(db)
+    assert [r.product.sku for r in rows] == ["A"] and round(rows[0].gap_pct) == -25
+    html = logged_client.get("/precificacao/diferenca").text
+    assert "Retrovisor" in html and "Preço entre lojas" in html
