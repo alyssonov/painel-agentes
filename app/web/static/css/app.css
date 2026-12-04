@@ -1231,6 +1231,7 @@ select:not([multiple]):not([size]):hover { background-image: linear-gradient(45d
 .ring-fg { fill: none; stroke: var(--accent); stroke-width: 12; stroke-linecap: round; transition: stroke-dasharray .8s ease; }
 .ring-pct { fill: var(--ink); font-size: 24px; font-weight: 800; text-anchor: middle; transform: rotate(90deg); transform-origin: 60px 60px; }
 .stats-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.stats-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .top-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
 .top-row { display: flex; align-items: center; gap: 12px; }
 .top-pos { width: 28px; height: 28px; border-radius: 50%; background: var(--accent-soft); color: var(--accent); font-weight: 800;
@@ -1372,4 +1373,5 @@ select.is-open { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent
 .pick-extra { margin-top: 6px; border-top: 1px solid var(--line); border-radius: 0 0 var(--radius-sm) var(--radius-sm); }
 @media print { .pick-pop { display: none; } }
 .full-days { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line); }
-.full-days .input-days { width: 80px; }
+.full-days .input-group { width: 150px; }
+.full-days .field-inline { flex: 0 1 auto; }

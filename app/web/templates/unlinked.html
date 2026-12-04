@@ -1,0 +1,50 @@
+{% extends "app_layout.html" %}
+{% block title %}Anúncios sem ligação{% endblock %}
+{% block page_title %}Anúncios{% endblock %}
+{% block page_subtitle %}<p class="muted">Anúncios sem produto do Olist e produtos do Olist sem anúncio.</p><details class="howto"><summary>Como funciona?</summary><div class="howto-body"><p>O anúncio é ligado ao produto do Olist pelo SKU (sem diferenciar maiúsculas). Anúncio sem produto fica sem custo e sem estoque: o lucro e os avisos de estoque dele erram.</p><p>"SKU parecido" é só uma sugestão. O painel não muda SKU: a correção é feita no marketplace ou no Olist, e a ligação acontece sozinha na próxima leitura dos anúncios.</p></div></details>{% endblock %}
+{% block content %}
+{% set listing_tab = 'sem-ligacao' %}{% include "partials/listing_tabs.html" %}
+<section class="stats stats-2" aria-label="Resumo">
+  <article class="card stat {{ 'tone-warn' if v.listings_total else 'tone-ok' }}"><p class="stat-label">Anúncios sem produto</p><p class="stat-value">{{ v.listings_total }}</p><p class="stat-foot muted">sem custo e sem estoque do Olist</p></article>
+  <article class="card stat {{ 'tone-info' if v.products_total else 'tone-ok' }}"><p class="stat-label">Produtos sem anúncio</p><p class="stat-value">{{ v.products_total }}</p><p class="stat-foot muted">{% if v.channels %}faltando no {{ v.channels|join(' ou na ') }}{% else %}nenhum marketplace lido ainda{% endif %}</p></article>
+</section>
+<section class="card">
+  <nav class="segmented segmented-light" aria-label="Lista">
+    <a class="seg{% if aba == 'anuncio' %} is-active{% endif %}" href="?aba=anuncio"{% if aba == 'anuncio' %} aria-current="page"{% endif %}>Anúncio sem produto</a>
+    <a class="seg{% if aba == 'produto' %} is-active{% endif %}" href="?aba=produto"{% if aba == 'produto' %} aria-current="page"{% endif %}>Produto sem anúncio</a>
+  </nav>
+  {% if aba == 'anuncio' %}
+    {% if v.listings %}
+    <div class="table-wrap"><table class="table">
+      <thead><tr><th>Anúncio</th><th>Marketplace</th><th>SKU no anúncio</th><th>SKU parecido no Olist</th><th>O que fazer</th></tr></thead>
+      <tbody>{% for r in v.listings %}{% set l = r.listing %}<tr>
+        <td><span class="t-strong">{% if l.permalink %}<a href="{{ l.permalink }}" target="_blank" rel="noopener">{{ l.title }}</a>{% else %}{{ l.title }}{% endif %}</span>{% if l.variation_label %} <span class="muted">· {{ l.variation_label }}</span>{% endif %}<br><span class="muted small">{{ l.item_id }}{% if l.status != 'active' %} · pausado{% endif %}</span></td>
+        <td>{{ r.channel_label }}</td>
+        <td>{{ l.sku or '—' }}</td>
+        <td>{% if r.suggestion %}<a href="/produtos/{{ r.suggestion.id }}">{{ r.suggestion.sku }}</a><br><span class="muted small">{{ r.suggestion.name }}</span>{% else %}<span class="muted">nenhum</span>{% endif %}</td>
+        <td>{{ r.todo }}</td>
+      </tr>{% endfor %}</tbody>
+    </table></div>
+    {% if v.listings_total > v.listings|length %}<p class="muted small">Mostrando {{ v.listings|length }} de {{ v.listings_total }}.</p>{% endif %}
+    {% else %}
+    <p class="empty-friendly">Todos os anúncios estão ligados a um produto do Olist.</p>
+    {% endif %}
+  {% else %}
+    {% if v.products %}
+    <div class="table-wrap"><table class="table">
+      <thead><tr><th>Produto</th><th>SKU</th><th class="num">Estoque</th><th>Falta anúncio no</th><th>O que fazer</th></tr></thead>
+      <tbody>{% for r in v.products %}{% set p = r.product %}<tr>
+        <td><a class="t-strong" href="/produtos/{{ p.id }}">{{ p.name }}</a></td>
+        <td>{{ p.sku }}</td>
+        <td class="num">{{ r.stock }}</td>
+        <td>{{ r.missing|join(' e ') }}</td>
+        <td>{{ r.todo }}{% if not r.stock %} <span class="muted small">(sem estoque)</span>{% endif %}</td>
+      </tr>{% endfor %}</tbody>
+    </table></div>
+    {% if v.products_total > v.products|length %}<p class="muted small">Mostrando {{ v.products|length }} de {{ v.products_total }} (os com mais estoque primeiro).</p>{% endif %}
+    {% else %}
+    <p class="empty-friendly">Todo produto do Olist tem anúncio{% if v.channels %} no {{ v.channels|join(' e na ') }}{% endif %}.</p>
+    {% endif %}
+  {% endif %}
+</section>
+{% endblock %}

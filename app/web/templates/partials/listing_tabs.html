@@ -3,6 +3,7 @@
   {% for key, href, label, perm in [('qualidade', '/anuncios', 'Qualidade', 'ver_painel'),
                                     ('conversao', '/anuncios/conversao', 'Conversão', 'ver_painel'),
                                     ('tendencias', '/anuncios/tendencias', 'Tendências', 'ver_painel'),
+                                    ('sem-ligacao', '/anuncios/sem-ligacao', 'Sem ligação', 'ver_painel'),
                                     ('impulsionar', '/anuncios/impulsionar', 'Impulsionar na Shopee', 'aprovar_precos_anuncios'),
                                     ('massa', '/anuncios/massa', 'Ações em massa', 'aprovar_precos_anuncios')] %}
     {% if perm == 'ver_painel' or can(perm) %}<a class="seg{% if listing_tab == key %} is-active{% endif %}" href="{{ href }}"{% if listing_tab == key %} aria-current="page"{% endif %}>{{ label }}</a>{% endif %}

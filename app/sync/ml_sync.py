@@ -397,7 +397,9 @@ def sync_listings(db: Session, client: MLClient, account, seller_id: str, starte
     if last and started - last < LISTINGS_EVERY:
         return 0
     ids = list(client.iter_my_item_ids(seller_id))
-    by_sku = dict(db.execute(select(Product.sku, Product.id).where(Product.is_demo.is_(False))).all())
+    # SKU sem diferenciar maiúsculas nem espaços nas pontas (igual à Shopee).
+    by_sku = {str(sku).strip().lower(): pid for sku, pid in db.execute(
+        select(Product.sku, Product.id).where(Product.is_demo.is_(False))).all() if sku}
     seen: set[str] = set()
     for item in client.get_items_full(ids):
         for row in listing_rows(item):
@@ -412,7 +414,7 @@ def sync_listings(db: Session, client: MLClient, account, seller_id: str, starte
                         "fulfillment", "sku", "variation_label", "brand", "catalog_listing", "inventory_id", "category_id",
                         "thumbnail"):
                 setattr(listing, key, row[key])
-            listing.product_id = by_sku.get(row["sku"]) if row["sku"] else None
+            listing.product_id = by_sku.get(row["sku"].strip().lower()) if row["sku"] else None
             listing.synced_at = started
     # Anúncios que não estão mais ativos: marcados como tal (não entram na comparação).
     for listing in db.scalars(select(Listing).where(Listing.channel == Channel.ML,

@@ -200,3 +200,14 @@ def trends_page(request: Request, db: Session = Depends(get_db), user: User = De
     from app.services.trends import trends_view
 
     return render(request, "trends.html", {"v": trends_view(db, demo=not has_real_data(db))}, db=db)
+
+
+@router.get("/sem-ligacao")
+def unlinked_page(request: Request, aba: str = "anuncio", db: Session = Depends(get_db),
+                  user: User = Depends(current_user)):
+    """Anúncios sem produto do Olist ligado (pelo SKU) e produtos do Olist sem anúncio. Só leitura."""
+    from app.agents.config import has_real_data
+    from app.services.unlinked import unlinked_view
+
+    aba = aba if aba in ("anuncio", "produto") else "anuncio"
+    return render(request, "unlinked.html", {"v": unlinked_view(db, demo=not has_real_data(db)), "aba": aba}, db=db)
