@@ -88,7 +88,7 @@ def test_lancar_editar_excluir_despesa(logged_client, db):
 def test_permissoes_do_financeiro(client, db, user):
     _add(db, "fin@loja.com", "financeiro")
     login(client, "fin@loja.com")
-    assert client.get("/financeiro/dre").status_code == 200 and "Lançar despesa" in client.get("/financeiro/despesas").text
+    assert client.get("/financeiro/dre").status_code == 200 and "Nova despesa" in client.get("/financeiro/despesas").text
     client.post("/logout", data={"csrf_token": csrf_from(client.get("/").text)})
     _add(db, "op@loja.com", "operador")
     login(client, "op@loja.com")

@@ -27,7 +27,7 @@ def test_tema_unico_escuro_sem_botao_de_trocar(logged_client):
 
 def test_formularios_de_edicao_so_salvam_quando_algo_muda(logged_client):
     """Botão "Salvar" apagado até mudar algo (data-salvar + app.js) nas telas de configuração."""
-    for url in ("/precificacao/impostos", "/relatorios", "/automacoes", "/agentes", "/precificacao/taxas"):
+    for url in ("/precificacao/impostos", "/relatorios?aba=email", "/automacoes", "/agentes", "/precificacao/taxas"):
         assert "data-salvar" in logged_client.get(url).text, url
     js = logged_client.get("/static/js/app.js").text
     assert "form[data-salvar]" in js and "Salvando…" in js

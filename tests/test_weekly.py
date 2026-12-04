@@ -49,8 +49,8 @@ def test_numeros_e_texto_da_ia(db):
 
 
 def test_sem_ia_vai_so_com_os_numeros_e_aparece_em_relatorios(logged_client, db):
-    page = logged_client.get("/relatorios")
+    page = logged_client.get("/relatorios?aba=email")
     assert "Resumo da semana (IA)" in page.text
     logged_client.post("/relatorios/semanal", data={"csrf_token": csrf_from(page.text)})
-    html = logged_client.get("/relatorios").text
+    html = logged_client.get("/relatorios?aba=email").text
     assert "Sem o texto da IA" in html and "Semana " in html

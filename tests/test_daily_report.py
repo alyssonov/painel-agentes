@@ -148,7 +148,7 @@ def test_falha_vira_alerta_e_tenta_de_novo(db, smtp):
 
 
 def test_pagina_de_relatorios(logged_client, db, smtp):
-    html = logged_client.get("/relatorios").text
+    html = logged_client.get("/relatorios?aba=email").text
     assert "Quem recebe" in html and "Prévia de hoje" in html
     previa = logged_client.get("/relatorios/previa")
     assert "Resumo de hoje" in previa.text

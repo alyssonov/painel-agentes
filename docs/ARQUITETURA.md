@@ -1053,3 +1053,8 @@ Decisão do dono: aplicar os pacotes de layout de leitura e dinâmico.
     com uma frase e o próximo passo.
   - **Tarefas e Equipe:** blocos secundários em `details.fold-card` (abrem com um clique);
     Equipe mostra as pessoas primeiro.
+- **Quarta rodada (04/12/2026):** subtítulos curtos também em Recebimentos, Gráficos,
+  Curva ABC, Despesas, Automações, Datas fortes e Estoque no Full; Despesas com
+  "+ Nova despesa" (`fold-card`); abas em Estoque (`partials/stock_tabs.html`) e em
+  Relatórios (`?aba=email`: os POSTs de e-mail voltam para essa aba); página do produto
+  em dois grupos (Compra | Anúncio, `.extra-groups`); Pedidos com o botão "Colunas".
