@@ -33,7 +33,7 @@ def reports_page(request: Request, aba: str = "", db: Session = Depends(get_db),
     history = [{
         "r": r, "label": STATUS.get(r.status, (r.status, "info")),
         "when": to_local(r.sent_at or r.updated_at).strftime("%d/%m %H:%M"),
-        "kind": {"teste": "Teste", "semanal": "Semanal"}.get(r.kind, "Diário"),
+        "kind": {"teste": "Teste", "semanal": "Semanal", "mensal": "Mensal"}.get(r.kind, "Diário"),
     } for r in db.scalars(select(Report).order_by(Report.updated_at.desc()).limit(30))]
     return render(request, "reports.html", {
         "recipients": get_setting(db, "report_recipients") or "",
@@ -44,6 +44,7 @@ def reports_page(request: Request, aba: str = "", db: Session = Depends(get_db),
         "enabled": bool(agent and agent.enabled),
         "history": history,
         "weekly": _weekly_latest(db),
+        "monthly": _monthly_latest(db),
         "export_kinds": exports.KINDS, "export_periods": exports.PERIODS,
         "export_default": exports.parse_period("mes"),
         "aba": "email" if aba == "email" else "baixar",
@@ -107,6 +108,21 @@ def _weekly_latest(db: Session):
     from app.reports.weekly import latest
     report = latest(db)
     return report.content | {"status": report.status} if report and report.content else None
+
+
+def _monthly_latest(db: Session):
+    from app.reports.monthly import latest
+    report = latest(db)
+    return report.content | {"status": report.status} if report and report.content else None
+
+
+@router.post("/mensal", dependencies=[Depends(verify_csrf)])
+def monthly_now(request: Request, db: Session = Depends(get_db), user: User = Depends(current_user)):
+    """Gera agora o fechamento do mês passado (mostra aqui; o e-mail sai sozinho no dia 1)."""
+    from app.reports.monthly import make_monthly
+    make_monthly(db, local_today(), triggered_by=f"user:{user.id}", send=False)
+    flash(request, "Fechamento do mês passado gerado.")
+    return RedirectResponse("/relatorios?aba=email#mensal", status_code=303)
 
 
 @router.post("/semanal", dependencies=[Depends(verify_csrf)])

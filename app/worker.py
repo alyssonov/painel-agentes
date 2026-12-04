@@ -160,6 +160,17 @@ def job_weekly_report() -> None:
         logger.exception("Erro no resumo semanal")
 
 
+def job_monthly_report() -> None:
+    """Fechamento do mês por e-mail (dia 1 a partir das 8h; confere a cada 30 min)."""
+    try:
+        from app.reports.monthly import run_monthly_report
+        report = run_monthly_report(get_sessionmaker())
+        if report is not None:
+            logger.info("Fechamento do mês: %s", report.status)
+    except Exception:  # noqa: BLE001 - o agendador não pode parar
+        logger.exception("Erro no fechamento do mês")
+
+
 def job_daily_backup() -> None:
     """Cópia de segurança diária do banco local (SQLite). No servidor, quem copia é o serviço backup."""
     try:
@@ -198,6 +209,7 @@ def main() -> None:
     scheduler.add_job(job_daily_report, "interval", minutes=10, id="daily_report", max_instances=1, coalesce=True)
     scheduler.add_job(job_automations, "interval", minutes=1, id="automations", max_instances=1, coalesce=True)
     scheduler.add_job(job_weekly_report, "interval", minutes=30, id="weekly_report", max_instances=1, coalesce=True)
+    scheduler.add_job(job_monthly_report, "interval", minutes=30, id="monthly_report", max_instances=1, coalesce=True)
     scheduler.add_job(job_daily_backup, "interval", minutes=60, id="daily_backup", max_instances=1, coalesce=True,
                       next_run_time=datetime.now(settings.tz) + timedelta(minutes=2))
     logger.info("Worker iniciado (DRY_RUN=%s). Ctrl+C para parar.", settings.dry_run)

@@ -37,7 +37,7 @@
     <a class="link" href="/produtos">Produtos (planilha na página)</a></p>
 </section>
 {% else %}
-<p class="muted small">O resumo do dia chega todo dia a partir das {{ hour }}h; o da semana, às segundas.</p>
+<p class="muted small">O resumo do dia chega todo dia a partir das {{ hour }}h; o da semana, às segundas; o fechamento do mês, no dia 1.</p>
 <div class="report-grid">
   <div class="report-side">
     <section class="card" id="semanal" aria-labelledby="semanal-title">
@@ -56,6 +56,21 @@
       {% if can('configurar_loja') %}
       <form method="post" action="/relatorios/semanal"><input type="hidden" name="csrf_token" value="{{ csrf_token }}">
         <button class="btn btn-secondary btn-sm" type="submit">Gerar o da semana passada agora</button></form>
+      {% endif %}
+    </section>
+    <section class="card" id="mensal" aria-labelledby="mensal-title">
+      <div class="integration-head"><h2 id="mensal-title" class="card-title">Fechamento do mês</h2></div>
+      <p class="muted small">No dia 1, a partir das 8h: faturamento, lucro real, DRE, campeões e produtos no prejuízo do mês que acabou (segue a chave do Relatório diário).</p>
+      {% if monthly %}{% set n = monthly.numeros %}
+      <p class="t-strong">{{ n.mes[:1]|upper ~ n.mes[1:] }}{% if n.simulacao %} <span class="badge badge-info">simulação</span>{% endif %}</p>
+      <p class="small">Faturamento {{ n.faturamento }} (antes {{ n.faturamento_antes }}) · lucro real {{ n.lucro_real }} · margem {{ n.margem }} · {{ n.pedidos|plural('pedido') }}</p>
+      <p class="small">DRE: lucro bruto {{ n.dre.lucro_bruto }} − despesas {{ n.dre.despesas_total }} = <b>{{ n.dre.lucro_liquido }}</b></p>
+      {% if n.campeoes %}<p class="small t-strong weekly-sub">Campeões de lucro</p><ul class="weekly-list">{% for name, value, units in n.campeoes %}<li>{{ name }}: {{ value }}</li>{% endfor %}</ul>{% endif %}
+      {% if n.prejuizo %}<p class="small t-strong weekly-sub">Deram prejuízo</p><ul class="weekly-list">{% for name, value, units in n.prejuizo %}<li>{{ name }}: {{ value }}</li>{% endfor %}</ul>{% endif %}
+      {% else %}<p class="muted">Ainda não há fechamento do mês.</p>{% endif %}
+      {% if can('configurar_loja') %}
+      <form method="post" action="/relatorios/mensal"><input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <button class="btn btn-secondary btn-sm" type="submit">Gerar o do mês passado agora</button></form>
       {% endif %}
     </section>
     <section class="card integration">
