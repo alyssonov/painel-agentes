@@ -661,3 +661,45 @@ document.addEventListener("click", function (ev) {
     b.setAttribute("aria-pressed", b === btn ? "true" : "false");
   });
 });
+
+// "O que pede atenção hoje" → filtro (funil): cada chave vale na hora, sem recarregar a página.
+// Salva no servidor (POST /avisos/filtro) e troca o quadro pelo novo, deixando o filtro aberto.
+// Sem JavaScript, o botão "Aplicar" continua funcionando.
+(function () {
+  function bind(root) {
+    var form = root.querySelector("form[data-alert-filter]");
+    if (!form) return;
+    form.querySelectorAll("[data-no-js]").forEach(function (b) { b.hidden = true; });
+    function save(extra) {
+      var data = new FormData(form);
+      if (extra) data.append("todos", extra);
+      if (extra) form.querySelectorAll("input[name=tipo]").forEach(function (i) { i.checked = extra === "1"; });
+      fetch(form.action, { method: "POST", body: data, credentials: "same-origin" })
+        .then(function () { return fetch(location.pathname + location.search, { credentials: "same-origin" }); })
+        .then(function (r) { return r.ok ? r.text() : null; })
+        .then(function (html) {
+          if (!html) return;
+          var fresh = new DOMParser().parseFromString(html, "text/html").getElementById("atencao");
+          var old = document.getElementById("atencao");
+          if (!fresh || !old) return;
+          var details = fresh.querySelector(".attention-filter");
+          if (details) details.open = true;
+          old.replaceWith(fresh);
+          bind(fresh);
+          var again = fresh.querySelector(".filter-funnel");
+          if (again) again.focus();
+        })
+        .catch(function () { form.submit(); });
+    }
+    form.addEventListener("change", function (e) { if (e.target.name === "tipo") save(); });
+    form.querySelectorAll("button[name=todos]").forEach(function (b) {
+      b.addEventListener("click", function (e) { e.preventDefault(); save(b.value); });
+    });
+  }
+  var section = document.getElementById("atencao");
+  if (section) bind(section);
+  // Fecha o filtro ao clicar fora dele.
+  document.addEventListener("click", function (e) {
+    document.querySelectorAll(".attention-filter[open]").forEach(function (d) { if (!d.contains(e.target)) d.open = false; });
+  });
+})();
