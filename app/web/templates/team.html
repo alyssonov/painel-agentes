@@ -4,34 +4,7 @@
 {% block page_subtitle %}<p class="muted">Quem acessa o painel e o que cada pessoa pode fazer. As permissões valem na hora, em todas as telas.</p>{% endblock %}
 {% block content %}
 
-<section class="card" aria-labelledby="handle-title">
-  <h2 id="handle-title" class="card-title">Loja e login</h2>
-  <form method="post" action="/equipe/loja" class="inline-form" data-salvar>
-    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-    <label class="field field-inline"><span>Nome da loja</span>
-      <input type="text" name="name" value="{{ store_name or '' }}" placeholder="Atacadão Motopeças" maxlength="60"></label>
-    <label class="field field-inline"><span>@ da loja</span>
-      <span class="input-group"><span class="addon">@</span><input type="text" name="handle" value="{{ handle or '' }}" placeholder="atacadao" maxlength="40" autocapitalize="none" spellcheck="false"></span></label>
-    <button class="btn btn-primary" type="submit">Salvar</button>
-  </form>
-  <p class="muted small">{% if handle %}O nome aparece no topo de todas as telas. Cada pessoa entra com <strong>usuário@{{ handle }}</strong> (ex.: {{ user.username or 'alysson' }}@{{ handle }}) e a senha. O e-mail também continua valendo.{% else %}O nome aparece no topo de todas as telas. Defina o @ da loja para a equipe entrar com usuário@loja, como no Olist. Enquanto isso, o login é pelo e-mail.{% endif %}</p>
-</section>
-
-{% if can_become_creator %}
-<section class="card" aria-labelledby="creator-title">
-  <h2 id="creator-title" class="card-title">Login de criador do sistema</h2>
-  <p class="muted small">Para quem criou o Gerente do Ano: o login fica <strong>seu-nome@criador</strong>, acima das lojas.
-    A equipe continua entrando com nome@{{ handle or 'loja' }}, e só você pode mudar a sua conta. Isso só pode ser feito uma vez.</p>
-  <form method="post" action="/equipe/criador" class="inline-form">
-    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-    <label class="field field-inline"><span>Seu usuário</span>
-      <span class="input-group"><input type="text" name="username" value="{{ user.username or '' }}" maxlength="40" autocapitalize="none" spellcheck="false"><span class="addon">@criador</span></span></label>
-    <label class="check"><input type="checkbox" name="tirar_email" value="1" checked> Tirar meu e-mail (entrar só com o usuário)</label>
-    <button class="btn btn-primary" type="submit">Usar este login</button>
-  </form>
-</section>
-{% endif %}
-
+{# Pessoas primeiro; o resto abre com um clique (decisão de 04/12/2026). A configuração fica aberta enquanto o @ da loja não foi definido. #}
 <section class="card" aria-labelledby="team-title">
   <div class="card-head"><h2 id="team-title" class="card-title">Pessoas ({{ members|length }})</h2>
     <a class="link small" href="/equipe/produtividade">Ver a produtividade da equipe →</a></div>
@@ -100,8 +73,8 @@
   </div>
 </section>
 
-<section class="card" aria-labelledby="new-title">
-  <h2 id="new-title" class="card-title">Adicionar pessoa</h2>
+<details class="card fold-card">
+  <summary class="fold-summary"><span class="card-title">Adicionar pessoa</span></summary>
   <form method="post" action="/equipe/novo" class="team-form">
     <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
     <div class="team-fields">
@@ -119,10 +92,41 @@
     <div class="actions"><button class="btn btn-primary" type="submit">Adicionar</button></div>
     <p class="muted small">Passe a senha pessoalmente (nunca por mensagem). Depois é só ajustar o papel ou as permissões aqui.</p>
   </form>
-</section>
+</details>
 
-<section class="card" aria-labelledby="roles-title">
-  <h2 id="roles-title" class="card-title">O que cada papel pode fazer</h2>
+<details class="card fold-card"{% if not handle %} open{% endif %}>
+  <summary class="fold-summary"><span class="card-title">Nome da loja e login</span>{% if handle %}<span class="muted small">{{ store_name or '' }} · entrar com usuário@{{ handle }}</span>{% endif %}</summary>
+<div class="fold-part">
+  <h3 class="card-title">Loja e login</h3>
+  <form method="post" action="/equipe/loja" class="inline-form" data-salvar>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <label class="field field-inline"><span>Nome da loja</span>
+      <input type="text" name="name" value="{{ store_name or '' }}" placeholder="Atacadão Motopeças" maxlength="60"></label>
+    <label class="field field-inline"><span>@ da loja</span>
+      <span class="input-group"><span class="addon">@</span><input type="text" name="handle" value="{{ handle or '' }}" placeholder="atacadao" maxlength="40" autocapitalize="none" spellcheck="false"></span></label>
+    <button class="btn btn-primary" type="submit">Salvar</button>
+  </form>
+  <p class="muted small">{% if handle %}O nome aparece no topo de todas as telas. Cada pessoa entra com <strong>usuário@{{ handle }}</strong> (ex.: {{ user.username or 'alysson' }}@{{ handle }}) e a senha. O e-mail também continua valendo.{% else %}O nome aparece no topo de todas as telas. Defina o @ da loja para a equipe entrar com usuário@loja, como no Olist. Enquanto isso, o login é pelo e-mail.{% endif %}</p>
+</div>
+
+{% if can_become_creator %}
+<div class="fold-part">
+  <h3 class="card-title">Login de criador do sistema</h3>
+  <p class="muted small">Para quem criou o Gerente do Ano: o login fica <strong>seu-nome@criador</strong>, acima das lojas.
+    A equipe continua entrando com nome@{{ handle or 'loja' }}, e só você pode mudar a sua conta. Isso só pode ser feito uma vez.</p>
+  <form method="post" action="/equipe/criador" class="inline-form">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <label class="field field-inline"><span>Seu usuário</span>
+      <span class="input-group"><input type="text" name="username" value="{{ user.username or '' }}" maxlength="40" autocapitalize="none" spellcheck="false"><span class="addon">@criador</span></span></label>
+    <label class="check"><input type="checkbox" name="tirar_email" value="1" checked> Tirar meu e-mail (entrar só com o usuário)</label>
+    <button class="btn btn-primary" type="submit">Usar este login</button>
+  </form>
+</div>
+{% endif %}
+</details>
+
+<details class="card fold-card">
+  <summary class="fold-summary"><span class="card-title">O que cada papel pode fazer</span></summary>
   <div class="table-wrap">
     <table class="table">
       <thead><tr><th>Permissão</th>{% for key, (label, _d, _p) in roles.items() %}<th class="num">{{ label }}</th>{% endfor %}</tr></thead>
@@ -135,5 +139,5 @@
       </tbody>
     </table>
   </div>
-</section>
+</details>
 {% endblock %}

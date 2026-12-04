@@ -1,7 +1,7 @@
 {% extends "app_layout.html" %}
 {% block title %}Produtos{% endblock %}
 {% block page_title %}Produtos{% endblock %}
-{% block page_subtitle %}<p class="muted">Produtos do Olist com marca (do Olist ou do anúncio do Mercado Livre) e o cadastro complementar do Gerente do Ano (fornecedor, estoque mínimo, local e compatibilidade com as motos). O Olist nunca é alterado.</p>{% endblock %}
+{% block page_subtitle %}<p class="muted">Produtos do Olist com o cadastro complementar do Gerente do Ano.</p><details class="howto"><summary>Como funciona?</summary><div class="howto-body"><p>A marca vem do Olist ou do anúncio do Mercado Livre. Fornecedor, estoque mínimo, local e compatibilidade com as motos ficam só no Gerente do Ano.</p><p>O Olist nunca é alterado.</p></div></details>{% endblock %}
 {% block content %}
 <form class="card hist-filters" method="get" action="/produtos" role="search">
   <label class="field"><span>Buscar</span><input type="search" name="busca" value="{{ busca }}" placeholder="palavras em qualquer ordem: nome, SKU ou moto (ex.: protetor biz)"></label>
@@ -23,15 +23,17 @@
   {% if rows %}
   <div class="table-wrap is-tall">
     <table class="table">
-      <thead><tr><th>Produto</th><th title="Cód. Fábrica do Onix">Código</th><th class="num">Estoque</th><th>Marca</th>{% if can('ver_financeiro') %}<th class="num">Custo</th>{% endif %}</tr></thead>
+      {# Colunas sem nenhum valor na página ficam escondidas (decisão de 04/12/2026). #}
+      {% set show_code = rows|selectattr('factory_code')|list %}{% set show_brand = rows|selectattr('brand')|list %}
+      <thead><tr><th>Produto</th>{% if show_code %}<th title="Cód. Fábrica do Onix">Código</th>{% endif %}<th class="num">Estoque</th>{% if show_brand %}<th>Marca</th>{% endif %}{% if can('ver_financeiro') %}<th class="num" title="Do Olist, a não ser quando indicado (Onix ou digitado)">Custo</th>{% endif %}</tr></thead>
       <tbody>
       {% for r in rows %}{% set e = r.extra %}
         <tr>
           <td><a class="product-link" href="/produtos/{{ r.product.id }}">{{ r.product.name }}</a><br><span class="muted small">{{ r.product.sku }}</span>{% if r.is_variation_parent %} <span class="badge badge-info" title="Produto com variações no Olist: o custo e o Onix ficam em cada variação">com variações</span>{% elif can('ver_financeiro') and r.missing_cost %} <span class="badge badge-atencao">Sem custo</span>{% endif %}</td>
-          <td class="small">{{ r.factory_code or '—' }}</td>
+          {% if show_code %}<td class="small">{{ r.factory_code or '—' }}</td>{% endif %}
           <td class="num">{{ r.stock if r.stock is not none else '—' }}{% if e and e.min_stock is not none %}<br><span class="small {{ 'text-danger' if r.below_min else 'muted' }}">mín. {{ e.min_stock }}{% if r.below_min %} (abaixo){% endif %}</span>{% endif %}</td>
-          <td class="small">{% if r.brand %}<a class="link" href="/produtos?marca={{ r.brand|urlencode }}" title="Ver todos da marca · marca do(a) {{ r.brand_source }}">{{ r.brand }}</a>{% else %}<span class="muted">—</span>{% endif %}</td>
-          {% if can('ver_financeiro') %}<td class="num small">{% if e and e.onix_cost_cents %}{{ e.onix_cost_cents|brl }}<br><span class="muted">{{ 'digitado' if e.cost_manual else 'Onix' }}{% if r.cost_differs %} · Olist {{ r.product.cost_cents|brl }}{% endif %}</span>{% elif r.product.cost_cents %}{{ r.product.cost_cents|brl }}<br><span class="muted">Olist</span>{% else %}<span class="muted">—</span>{% endif %}</td>{% endif %}
+          {% if show_brand %}<td class="small">{% if r.brand %}<a class="link" href="/produtos?marca={{ r.brand|urlencode }}" title="Ver todos da marca · marca do(a) {{ r.brand_source }}">{{ r.brand }}</a>{% else %}<span class="muted">—</span>{% endif %}</td>{% endif %}
+          {% if can('ver_financeiro') %}<td class="num small">{% if e and e.onix_cost_cents %}{{ e.onix_cost_cents|brl }}<br><span class="muted">{{ 'digitado' if e.cost_manual else 'Onix' }}{% if r.cost_differs %} · Olist {{ r.product.cost_cents|brl }}{% endif %}</span>{% elif r.product.cost_cents %}{{ r.product.cost_cents|brl }}{% else %}<span class="muted">—</span>{% endif %}</td>{% endif %}
         </tr>
       {% endfor %}
       </tbody>

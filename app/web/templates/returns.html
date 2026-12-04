@@ -1,7 +1,7 @@
 {% extends "app_layout.html" %}
 {% block title %}Devoluções{% endblock %}
 {% block page_title %}Devoluções{% endblock %}
-{% block page_subtitle %}<p class="muted">Devoluções e reclamações do Mercado Livre e da Shopee: quantas foram, quanto voltou, por quê e quais produtos mais voltam. Só leitura: a solução é feita no marketplace.</p>{% endblock %}
+{% block page_subtitle %}<p class="muted">Quantas devoluções e reclamações, por quê e quais produtos mais voltam.</p><details class="howto"><summary>Como funciona?</summary><div class="howto-body"><p>Mercado Livre e Shopee. Só leitura: a solução é feita no marketplace.</p></div></details>{% endblock %}
 {% macro qs(extra) %}?periodo={{ periodo }}&canal={{ canal }}&aba={{ aba }}{% if motivo %}&motivo={{ motivo|urlencode }}{% endif %}{{ extra }}{% endmacro %}
 {% block content %}
 <div class="toolbar">

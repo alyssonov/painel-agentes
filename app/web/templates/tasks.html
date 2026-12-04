@@ -36,8 +36,9 @@
 </section>
 
 {% if manage %}
-<section class="card" aria-labelledby="nova-title">
-  <h2 id="nova-title" class="card-title">Nova tarefa</h2>
+{# Formulário e lista de cadastradas fechados até a pessoa abrir (decisão de 04/12/2026). #}
+<details class="card fold-card"{% if not all_tasks %} open{% endif %}>
+  <summary class="fold-summary"><span class="btn btn-secondary btn-sm">+ Nova tarefa</span></summary>
   <form method="post" action="/tarefas/nova" class="team-form">
     <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
     <div class="team-fields">
@@ -52,8 +53,10 @@
     </div>
     <div class="actions"><button class="btn btn-primary" type="submit">Criar tarefa</button></div>
   </form>
-  {% if all_tasks %}
-  <h3 class="card-title task-all-title">Tarefas cadastradas</h3>
+</details>
+{% if all_tasks %}
+<details class="card fold-card">
+  <summary class="fold-summary"><span class="card-title">Tarefas cadastradas <span class="count">{{ all_tasks|length }}</span></span></summary>
   <ul class="task-all">
     {% for t in all_tasks %}
     <li><span><strong>{{ t.title }}</strong> <span class="muted small">· {{ repeats.get(t.repeat, t.repeat) }}{% if t.repeat == 'uma_vez' and t.on_date %} ({{ t.on_date.strftime('%d/%m') }}){% endif %}{% if t.due_time %} · até {{ t.due_time }}{% endif %} · {{ names.get(t.assignee_id) or 'qualquer pessoa' }}</span></span>
@@ -61,7 +64,7 @@
         <button class="btn btn-ghost btn-sm" type="submit">Remover</button></form></li>
     {% endfor %}
   </ul>
-  {% endif %}
-</section>
+</details>
+{% endif %}
 {% endif %}
 {% endblock %}

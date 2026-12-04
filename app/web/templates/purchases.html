@@ -1,7 +1,7 @@
 {% extends "app_layout.html" %}
 {% block title %}Compras{% endblock %}
 {% block page_title %}Compras{% endblock %}
-{% block page_subtitle %}<p class="muted">Pedidos feitos aos fornecedores. O que está "a caminho" é descontado da sugestão de compra. Receber um pedido não mexe no estoque: a entrada continua no Olist.</p>{% endblock %}
+{% block page_subtitle %}<p class="muted">Pedidos feitos aos fornecedores.</p><details class="howto"><summary>Como funciona?</summary><div class="howto-body"><p>O que está "a caminho" é descontado da sugestão de compra.</p><p>Receber um pedido não mexe no estoque: a entrada continua no Olist.</p></div></details>{% endblock %}
 {% block content %}
 <div class="toolbar">
   <div class="segmented segmented-light" role="group" aria-label="Situação">
@@ -37,6 +37,11 @@
       </tbody>
     </table>
   </div>
-  {% else %}<p class="muted">Nenhum pedido de compra {{ 'nesta situação' if situacao in statuses else '' }}.</p>{% endif %}
+  {% elif situacao == 'aberto' or situacao not in statuses %}
+  {# Estado vazio amigável, com o próximo passo em destaque (decisão de 04/12/2026). #}
+  <div class="empty-friendly"><p class="empty-title">Nenhum pedido a caminho</p>
+    <p class="muted">O painel já sabe o que está acabando: comece pela sugestão de compra e ajuste as quantidades.</p>
+    {% if can('registrar_compras') %}<p><a class="btn btn-primary" href="/compras/novo?sugestao=1">Novo pedido com a sugestão</a></p>{% endif %}</div>
+  {% else %}<p class="muted">Nenhum pedido de compra nesta situação.</p>{% endif %}
 </section>
 {% endblock %}

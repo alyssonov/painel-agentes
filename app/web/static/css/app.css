@@ -1140,3 +1140,11 @@ form > .card { margin-bottom: 16px; }
 .cash-group td { background: var(--card-2); }
 .link-button { background: none; border: 0; padding: 0; font: inherit; font-size: 13px; color: var(--ink-2); cursor: pointer; text-align: left; }
 .link-button:hover { color: var(--link); }
+/* Cartão que abre com um clique (Tarefas, Equipe). */
+.fold-card > .fold-summary { list-style: none; display: flex; align-items: center; gap: 10px; }
+.fold-card > .fold-summary::-webkit-details-marker { display: none; }
+.fold-card > .fold-summary .card-title::before { content: "▸ "; color: var(--muted); }
+.fold-card[open] > .fold-summary .card-title::before { content: "▾ "; }
+.fold-card[open] > .fold-summary { margin-bottom: 14px; }
+.fold-part + .fold-part { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--line); }
+.fold-part > .card-title { font-size: 14px; margin-bottom: 8px; }

@@ -1,7 +1,7 @@
 {% extends "app_layout.html" %}
 {% block title %}Reputação{% endblock %}
 {% block page_title %}Reputação{% endblock %}
-{% block page_subtitle %}<p class="muted">Os indicadores que mais pesam na reputação das duas lojas, com o limite de cada um. Quando algum passa do limite, o aviso aparece em "O que pede atenção hoje".</p>{% endblock %}
+{% block page_subtitle %}<p class="muted">Os indicadores que mais pesam na reputação, com o limite de cada um.</p><details class="howto"><summary>Como funciona?</summary><div class="howto-body"><p>Quando algum passa do limite, o aviso aparece em "O que pede atenção hoje", na Visão geral.</p></div></details>{% endblock %}
 {% block content %}
 {% macro table(rows) %}
 <div class="table-wrap"><table class="table">

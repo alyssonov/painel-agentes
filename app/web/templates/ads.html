@@ -1,9 +1,18 @@
 {% extends "app_layout.html" %}
 {% block title %}Publicidade{% endblock %}
 {% block page_title %}Publicidade{% endblock %}
-{% block page_subtitle %}<p class="muted">Quanto a loja investe em anúncios patrocinados no Mercado Livre e na Shopee e quanto volta. O gasto de cada dia já entra no lucro das vendas do mesmo dia. Só leitura: o painel não cria, pausa nem muda campanhas.{% if last_read %} Atualizado em {{ last_read }} (o Mercado Livre fecha os números do dia às 10h).{% endif %}</p>{% endblock %}
+{% block page_subtitle %}<p class="muted">Quanto a loja investe em anúncios patrocinados e quanto volta.{% if last_read %} <span class="small">Atualizado em {{ last_read }}.</span>{% endif %}</p><details class="howto"><summary>Como funciona?</summary><div class="howto-body"><p>Mercado Livre e Shopee. O gasto de cada dia já entra no lucro das vendas do mesmo dia.</p><p>O Mercado Livre fecha os números do dia às 10h.</p><p>Só leitura: o painel não cria, pausa nem muda campanhas.</p></div></details>{% endblock %}
 {% block content %}
 
+{% if not ml_connected and not (sp.status or sp.cost) %}
+{# Sem conta conectada: só uma frase, sem a fileira de zeros (decisão de 04/12/2026). #}
+<section class="card">
+  <div class="empty-friendly">
+    <p class="empty-title">Conecte o Mercado Livre para ver a publicidade</p>
+    <p class="muted">O investimento, as vendas que vieram dos anúncios e o retorno aparecem aqui sozinhos.</p>
+    {% if can('configurar_loja') %}<p><a class="btn btn-primary" href="/integracoes">Ir para Contas conectadas</a></p>{% endif %}</div>
+</section>
+{% else %}
 {% if not ml_connected %}
   <p class="notice">Conecte o Mercado Livre em <a class="link" href="/integracoes">Contas conectadas</a> para ver a publicidade.</p>
 {% elif s.message %}
@@ -101,4 +110,5 @@
   {% else %}<p class="muted">Nenhum anúncio patrocinado encontrado.</p>{% endif %}
   <p class="muted small">Dicas automáticas, a partir do retorno do Mercado Ads, da conversão (vendas ÷ cliques) e da margem real do produto nos últimos 30 dias. O painel não muda campanhas: ajuste orçamento e anúncios no Mercado Livre. Vendas pelos anúncios: compras feitas até 14 dias depois de um clique (regra do Mercado Livre). O investimento entra sozinho no DRE do mês.</p>
 </section>
+{% endif %}
 {% endblock %}
