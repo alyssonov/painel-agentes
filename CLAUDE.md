@@ -216,7 +216,7 @@ automáticas, nada manual).
   **1 linha** (3 avisos + "Ver mais"); meta e ponto de equilíbrio em **anéis**; 3 cards
   "Este mês" (lucro real, pedidos, ticket médio, comparados com o mesmo período do
   mês passado — `app/services/month.py`); gráfico de faturamento dos últimos 30
-  dias + "Por marketplace"; "Mais vendidos da semana"; kanban **"Pedidos de hoje"**
+  dias + "Por marketplace"; "Mais vendidos" (Dia / Semana / Mês e Valor / Unidades; o gráfico de comparação também tem Valor / Unidades — `?medida=`, `?mais=`, `?por=`); kanban **"Pedidos de hoje"**
   por último (máx. 3 por coluna + "+ N pedidos"; Em aberto, Embalado, Enviado,
   Com problema) com filtro Todos / Mercado Livre / Shopee. Sem "Agentes agora",
   sem atalhos no topo e sem "Últimas vendas" (decisão do dono em 04/12/2026). Regra do dono:
