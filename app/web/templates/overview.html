@@ -19,14 +19,15 @@
   </article>
 
   {% if can('ver_financeiro') %}
-  <article class="card stat {{ 'tone-bad' if ov.loss_orders else ('tone-warn' if not ov.tax_configured or ov.avg_margin_pct is none else 'tone-ok') }}">
-    <div class="stat-top"><span class="stat-icon" aria-hidden="true"><svg class="icon"><use href="#i-trend"/></svg></span></div>
+  {# Diferença em pontos de margem contra ontem até o mesmo horário. Vendas com prejuízo
+     ficam só em "O que pede atenção" (pedido do dono, 04/12/2026). #}
+  {% set mg, mgy = ov.avg_margin_pct, ov.margin_yesterday_pct %}
+  {% set mg_diff = (mg - mgy) if mg is not none and mgy is not none else none %}
+  <article class="card stat {{ 'tone-warn' if not ov.tax_configured else ('tone-info' if mg_diff is none else ('tone-ok' if mg_diff >= 0 else 'tone-warn')) }}">
+    <div class="stat-top"><span class="stat-icon" aria-hidden="true"><svg class="icon"><use href="#i-trend"/></svg></span>{% if mg_diff is not none %}<span class="delta {{ 'up' if mg_diff >= 0 else 'down' }}" data-tip="{{ mg_diff|abs|pct(1) }} {{ 'acima' if mg_diff >= 0 else 'abaixo' }} da margem de ontem neste horário">{{ '↗' if mg_diff >= 0 else '↘' }} {{ mg_diff|abs|pct(1) }}</span>{% endif %}</div>
     <p class="stat-label">Margem média real (hoje)</p>
-    <p class="stat-value" data-countup>{{ ov.avg_margin_pct|pct }}</p>
-    {% if ov.margin_yesterday_pct is not none %}<p class="stat-foot">ontem neste horário: {{ ov.margin_yesterday_pct|pct }}</p>{% endif %}
-    {% if ov.loss_orders %}<p class="stat-foot down">{{ ov.loss_orders }} venda{{ 's' if ov.loss_orders > 1 }} com prejuízo</p>
-    {% elif ov.avg_margin_pct is not none %}<p class="stat-foot up">Nenhuma venda com prejuízo</p>{% endif %}
-    {% if ov.fees_missing %}<p class="stat-foot">Algumas vendas com taxa ainda não conferida</p>{% endif %}
+    <p class="stat-value" data-countup>{{ mg|pct }}</p>
+    <p class="stat-foot">{% if mgy is not none %}ontem neste horário: {{ mgy|pct }}{% else %}sem vendas ontem até este horário{% endif %}</p>
     {% if not ov.tax_configured %}<p class="stat-foot warn"><a class="link" href="/integracoes#imposto">Informe a alíquota de impostos</a></p>{% endif %}
   </article>
   {% endif %}
@@ -39,7 +40,6 @@
     <p class="stat-label">Pedidos do dia</p>
     <p class="stat-value" data-countup>{{ ov.orders_today }}</p>
     <p class="stat-foot">{% if ov.orders_yesterday %}ontem neste horário: {{ ov.orders_yesterday|plural('pedido') }}{% else %}sem pedidos ontem até este horário{% endif %}</p>
-    <p class="stat-foot">{{ ov.units_today|plural('unidade vendida') }}</p>
   </article>
 
   {% set tk, tky = ov.ticket_today_cents, ov.ticket_yesterday_cents %}

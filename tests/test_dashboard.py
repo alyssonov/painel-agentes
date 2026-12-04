@@ -83,3 +83,13 @@ def test_simulacao_nao_apaga_dados_reais(db):
     db.commit()
     seed_demo(db, rng_seed=1)
     assert db.scalar(select(Product).where(Product.sku == "REAL-1")) is not None
+
+
+def test_cards_de_hoje_sem_textos_extras(logged_client):
+    """Os 4 cards de hoje só comparam com ontem; prejuízo fica em "O que pede atenção"."""
+    html = logged_client.get("/").text
+    hoje = html.split('id="hoje"')[1].split("</section>")[0]
+    assert "com prejuízo" not in hoje and "taxa ainda não conferida" not in hoje
+    assert "unidade vendida" not in hoje and "unidades vendidas" not in hoje
+    assert hoje.count("ontem neste horário") + hoje.count("sem vendas ontem") + hoje.count("sem pedidos ontem") >= 4
+    assert "prejuízo" in html.split('id="hoje"')[1]  # continua no "O que pede atenção"
