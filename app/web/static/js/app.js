@@ -276,7 +276,8 @@ document.querySelectorAll("form.hist-filters[method=get]").forEach(function (for
         if (!html) return;
         var page = new DOMParser().parseFromString(html, "text/html");
         document.querySelectorAll("[data-auto][id]").forEach(function (old) {
-          if (old.contains(document.activeElement) || old.querySelector("details[open]")) return;
+          // Não troca o que a pessoa abriu (filtro aberto, lista com "Ver mais" aberta).
+          if (old.contains(document.activeElement) || old.querySelector('details[open], [data-show-more][aria-expanded="true"]')) return;
           var fresh = page.getElementById(old.id);
           if (fresh && fresh.innerHTML !== old.innerHTML) {
             old.replaceWith(fresh);
@@ -299,11 +300,21 @@ document.addEventListener("click", function (event) {
 });
 
 // "Ver todas as N": mostra os itens escondidos da mesma lista (ex.: Respondidas hoje).
+// Com data-less="texto", o botão vira "Mostrar menos" e esconde de novo (ex.: O que pede atenção).
 document.addEventListener("click", function (event) {
   var button = event.target.closest("[data-show-more]");
   if (!button) return;
-  button.parentElement.querySelectorAll("[data-more]").forEach(function (item) { item.hidden = false; });
-  button.remove();
+  var items = button.parentElement.querySelectorAll("[data-more]");
+  if (!button.dataset.less) {
+    items.forEach(function (item) { item.hidden = false; });
+    button.remove();
+    return;
+  }
+  var open = button.getAttribute("aria-expanded") !== "true";
+  if (!button.dataset.moreLabel) button.dataset.moreLabel = button.textContent;
+  items.forEach(function (item) { item.hidden = !open; });
+  button.setAttribute("aria-expanded", open ? "true" : "false");
+  button.textContent = open ? button.dataset.less : button.dataset.moreLabel;
 });
 
 // Escolha de colunas de uma tabela ([data-col-picker] + [data-col-table] com o mesmo nome).

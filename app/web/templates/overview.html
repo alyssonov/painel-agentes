@@ -152,7 +152,7 @@
     </li>
     {% endfor %}
   </ul>
-  {% if attention.alerts|length > 3 %}<button type="button" class="link-button attention-more" data-show-more>Ver mais {{ attention.alerts|length - 3 }} aviso{{ 's' if attention.alerts|length - 3 > 1 }}</button>{% endif %}
+  {% if attention.alerts|length > 3 %}<button type="button" class="link-button attention-more" data-show-more data-less="Mostrar menos" aria-expanded="false">Ver mais {{ (attention.alerts|length - 3)|plural('aviso') }}</button>{% endif %}
   {% elif attention.hidden_count %}
   <p class="attention-empty">Nada nos tipos que você escolheu.</p>
   {% else %}
