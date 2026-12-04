@@ -210,7 +210,7 @@ automáticas, nada manual).
   (nunca só a cor); texto colorido com contraste ≥ 4,5:1. Cores ficam como
   variáveis em `:root` no `app/web/static/css/app.css`.
 - Visão geral: saudação; 4 cards de hoje (faturamento, margem média real,
-  pedidos do dia, ticket médio hoje — perguntas e reputação saíram dali em 04/12/2026 —, com faixa superior na cor da situação e
+  pedidos hoje, ticket médio hoje — perguntas e reputação saíram dali em 04/12/2026 —, com faixa superior na cor da situação e
   variação em relação a ontem, números que "sobem" ao abrir); gráfico de comparação
   com filtro **Dia / Semana / Mês** (abre em **Semana**; valor no lugar do título + 4 quadradinhos;
   atual × anterior até o mesmo ponto, dica ao passar o mouse em cada hora/dia,
@@ -220,7 +220,7 @@ automáticas, nada manual).
   mês passado — `app/services/month.py`); gráfico de faturamento dos últimos 30
   dias + "Por marketplace" (Dia / Semana / Mês, abre no mês — `?canais=`); "Mais vendidos" (nome abre o produto, setas de posição contra o período anterior; Dia / Semana / Mês e Valor / Unidades; o gráfico de comparação também tem Valor / Unidades — `?medida=`, `?mais=`, `?por=`); kanban **"Pedidos de hoje"**
   por último (todos os pedidos, com rolagem em cada coluna; Em aberto, Embalado, Enviado,
-  Com problema) com filtro Todos / Mercado Livre / Shopee. Sem "Agentes agora",
+  Com problema; cartão só com marketplace, produto, valor e unidades, e o motivo em "Com problema") com filtro Todos / Mercado Livre / Shopee. Sem "Agentes agora",
   sem atalhos no topo e sem "Últimas vendas" (decisão do dono em 04/12/2026). Regra do dono:
   **"Faturamento hoje" = o que foi VENDIDO hoje**; o quadro = o que **precisa
   ser DESPACHADO hoje** (prazo de despacho/SLA do marketplace, tabela

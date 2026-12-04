@@ -92,7 +92,7 @@ def test_cards_de_hoje_pedidos_e_ticket(db, logged_client):
     if ov.orders_today:
         assert ov.ticket_today_cents == round(ov.revenue_today_cents / ov.orders_today)
     html = logged_client.get("/").text
-    assert "Pedidos do dia" in html and "Ticket médio hoje" in html
+    assert "Pedidos hoje" in html and "Ticket médio hoje" in html
     assert "Perguntas respondidas" not in html
 
 

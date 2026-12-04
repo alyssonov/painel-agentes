@@ -10,6 +10,7 @@ from sqlalchemy import and_, func, or_, select
 from sqlalchemy.orm import Session, object_session, selectinload
 
 from app.config import get_settings
+from app.core.text import plural
 from app.core.timeutil import local_day_bounds_utc, local_today, to_local, utcnow
 from app.agents.config import has_real_data
 from app.integrations.mercadolivre.mapping import DISPATCHED_SUBSTATUSES, left_the_store
@@ -57,6 +58,7 @@ class OrderCard:
     time_label: str
     problem: str | None
     is_loss: bool
+    units: int = 0  # unidades vendidas no pedido
     shipment_pk: int = 0  # id do envio no painel (para imprimir a etiqueta)
     label_ready: bool = False  # a etiqueta já pode ser impressa pelo painel
 
@@ -322,7 +324,7 @@ def _shipment_cards(db: Session, channel: str | None) -> tuple[list[KanbanColumn
             day.to_ship += 1
         if order and order.items:
             first, extra = order.items[0].title, len(order.items) - 1
-            summary = first + (f" + {extra} item" + ("s" if extra > 1 else "") if extra > 0 else "")
+            summary = first + (f" + {plural(extra, 'item', 'itens')}" if extra > 0 else "")
         else:
             summary = "Pedido ainda não importado do Olist"
         columns[status].orders.append(OrderCard(
@@ -330,6 +332,7 @@ def _shipment_cards(db: Session, channel: str | None) -> tuple[list[KanbanColumn
             external_id=row.order_ref, customer=order.customer_short_name if order else "—", summary=summary,
             total_cents=order.items_total_cents if order else 0, time_label=label, problem=problem,
             is_loss=order_margin(order, tax_rate, other).is_loss if order else False,
+            units=sum(i.quantity or 0 for i in order.items) if order else 0,
             shipment_pk=row.id, label_ready=status != KanbanStatus.SHIPPED and can_print(row)))
     return list(columns.values()), day
 
@@ -361,7 +364,7 @@ def kanban(db: Session, channel: str | None = None) -> list[KanbanColumn]:
     for order in _orders_between(db, start, end, channel):
         first = order.items[0].title if order.items else "Pedido"
         extra = len(order.items) - 1
-        summary = first + (f" + {extra} item" + ("s" if extra > 1 else "") if extra > 0 else "")
+        summary = first + (f" + {plural(extra, 'item', 'itens')}" if extra > 0 else "")
         card = OrderCard(
             id=order.id,
             channel=order.channel,
@@ -373,6 +376,7 @@ def kanban(db: Session, channel: str | None = None) -> list[KanbanColumn]:
             time_label=to_local(order.ordered_at).strftime("%H:%M"),
             problem=order.problem_note,
             is_loss=order_margin(order, tax_rate, other).is_loss,
+            units=sum(i.quantity or 0 for i in order.items),
         )
         columns.get(KanbanStatus(order.kanban_status), columns[KanbanStatus.PROBLEM]).orders.append(card)
     return list(columns.values())

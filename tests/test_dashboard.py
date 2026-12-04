@@ -12,7 +12,7 @@ from app.services import dashboard
 def test_visao_geral_mostra_simulacao(logged_client):
     html = logged_client.get("/").text
     assert "sim-chip" not in html  # etiqueta do topo removida (decisão do dono, 03/12/2026)
-    for texto in ("Faturamento hoje", "Margem média real", "Pedidos do dia", "Ticket médio hoje",
+    for texto in ("Faturamento hoje", "Margem média hoje", "Pedidos hoje", "Ticket médio hoje",
                   "O que pede atenção", "Pedidos de hoje", "Vendas da semana",
                   "Mais vendidos",
                   "Em aberto", "Embalado", "Enviado", "Com problema"):
@@ -93,3 +93,13 @@ def test_cards_de_hoje_sem_textos_extras(logged_client):
     assert "unidade vendida" not in hoje and "unidades vendidas" not in hoje
     assert hoje.count("ontem neste horário") + hoje.count("sem vendas ontem") + hoje.count("sem pedidos ontem") >= 4
     assert "prejuízo" in html.split('id="hoje"')[1]  # continua no "O que pede atenção"
+
+
+def test_cartoes_do_quadro_enxutos(logged_client):
+    """Cartão do quadro: marketplace, produto, valor e unidades; o motivo só em "Com problema"."""
+    html = logged_client.get("/").text
+    quadro = html.split('id="kanban"')[1]
+    assert "unidade" in quadro and "Imprimir etiqueta<" not in quadro and "Venda com prejuízo" not in quadro
+    for col in quadro.split('class="kcol kcol-')[1:]:
+        if not col.startswith("problema"):
+            assert "order-problem" not in col

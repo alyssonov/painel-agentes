@@ -25,7 +25,7 @@
   {% set mg_diff = (mg - mgy) if mg is not none and mgy is not none else none %}
   <article class="card stat {{ 'tone-warn' if not ov.tax_configured else ('tone-info' if mg_diff is none else ('tone-ok' if mg_diff >= 0 else 'tone-warn')) }}">
     <div class="stat-top"><span class="stat-icon" aria-hidden="true"><svg class="icon"><use href="#i-trend"/></svg></span>{% if mg_diff is not none %}<span class="delta {{ 'up' if mg_diff >= 0 else 'down' }}" data-tip="{{ mg_diff|abs|pct(1) }} {{ 'acima' if mg_diff >= 0 else 'abaixo' }} da margem de ontem neste horário">{{ '↗' if mg_diff >= 0 else '↘' }} {{ mg_diff|abs|pct(1) }}</span>{% endif %}</div>
-    <p class="stat-label">Margem média real (hoje)</p>
+    <p class="stat-label">Margem média hoje</p>
     <p class="stat-value" data-countup>{{ mg|pct }}</p>
     <p class="stat-foot">{% if mgy is not none %}ontem neste horário: {{ mgy|pct }}{% else %}sem vendas ontem até este horário{% endif %}</p>
     {% if not ov.tax_configured %}<p class="stat-foot warn"><a class="link" href="/integracoes#imposto">Informe a alíquota de impostos</a></p>{% endif %}
@@ -37,7 +37,7 @@
   {% set ord_diff = ((ov.orders_today - ov.orders_yesterday) / ov.orders_yesterday * 100) if ov.orders_yesterday else none %}
   <article class="card stat {{ 'tone-info' if ord_diff is none else ('tone-ok' if ord_diff >= 0 else 'tone-warn') }}">
     <div class="stat-top"><span class="stat-icon" aria-hidden="true"><svg class="icon"><use href="#i-receipt"/></svg></span>{{ delta_pill(ord_diff) }}</div>
-    <p class="stat-label">Pedidos do dia</p>
+    <p class="stat-label">Pedidos hoje</p>
     <p class="stat-value" data-countup>{{ ov.orders_today }}</p>
     <p class="stat-foot">{% if ov.orders_yesterday %}ontem neste horário: {{ ov.orders_yesterday|plural('pedido') }}{% else %}sem pedidos ontem até este horário{% endif %}</p>
   </article>
