@@ -210,11 +210,16 @@ automáticas, nada manual).
   variáveis em `:root` no `app/web/static/css/app.css`.
 - Visão geral: saudação; 4 cards de hoje (faturamento, margem média real,
   perguntas respondidas, reputação, com faixa superior na cor da situação e
-  variação em relação a ontem); faixa "O que pede atenção hoje"; 4 cards
-  "Este mês" (faturamento, lucro real, pedidos, ticket médio, comparados com o
-  mesmo período do mês passado — `app/services/month.py`); gráfico de
-  faturamento dos últimos 30 dias + "Por marketplace"; "Agentes agora"; kanban **"Envios de hoje"** (Em aberto, Embalado, Enviado,
-  Com problema) com filtro Todos / Mercado Livre / Shopee. Regra do dono:
+  variação em relação a ontem, números que "sobem" ao abrir); gráfico de comparação
+  com filtro **Dia / Semana / Mês** (atual × anterior até o mesmo ponto,
+  `app/services/overview_extras.py`, `?comparar=`); "O que pede atenção hoje" em
+  **1 linha** (3 avisos + "Ver mais"); meta e ponto de equilíbrio em **anéis**; 3 cards
+  "Este mês" (lucro real, pedidos, ticket médio, comparados com o mesmo período do
+  mês passado — `app/services/month.py`); gráfico de faturamento dos últimos 30
+  dias + "Por marketplace"; "Mais vendidos da semana"; kanban **"Pedidos de hoje"**
+  por último (máx. 3 por coluna + "+ N pedidos"; Em aberto, Embalado, Enviado,
+  Com problema) com filtro Todos / Mercado Livre / Shopee. Sem "Agentes agora",
+  sem atalhos no topo e sem "Últimas vendas" (decisão do dono em 04/12/2026). Regra do dono:
   **"Faturamento hoje" = o que foi VENDIDO hoje**; o quadro = o que **precisa
   ser DESPACHADO hoje** (prazo de despacho/SLA do marketplace, tabela
   `shipments`) + atrasados; Full fica de fora. Sem conta real (simulação), o

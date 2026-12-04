@@ -1058,3 +1058,12 @@ Decisão do dono: aplicar os pacotes de layout de leitura e dinâmico.
   "+ Nova despesa" (`fold-card`); abas em Estoque (`partials/stock_tabs.html`) e em
   Relatórios (`?aba=email`: os POSTs de e-mail voltam para essa aba); página do produto
   em dois grupos (Compra | Anúncio, `.extra-groups`); Pedidos com o botão "Colunas".
+- **Visão geral, quinta rodada (04/12/2026, aprovada pelo dono):** sai "Agentes agora" (lista
+  completa em `/agentes`) e o card "Faturamento do mês" (repetia a meta). Entram: gráfico
+  atual × anterior com filtro Dia / Semana / Mês (`compare_chart` em
+  `app/services/overview_extras.py`; "anterior até o mesmo ponto" usa a mesma conta exata do
+  card "Faturamento hoje"); anéis SVG da meta e do equilíbrio (`GoalRing`); "Mais vendidos
+  da semana" (`top_products`, por SKU, em unidades); contagem animada dos números de hoje
+  (`[data-countup]`, respeita "menos movimento"); atenção em 1 linha; quadro de pedidos no fim
+  com no máximo 3 por coluna (`kanban_limit`). Recusados pelo dono: atalhos com números no
+  topo, data/próxima data forte no subtítulo e "Últimas vendas".
