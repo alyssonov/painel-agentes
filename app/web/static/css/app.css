@@ -1157,3 +1157,7 @@ form > .card { margin-bottom: 16px; }
   background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px;
   display: flex; flex-direction: column; gap: 8px; box-shadow: var(--shadow); }
 .table [data-col][hidden] { display: none; }
+/* Produtos: colunas na mesma fonte do nome do produto; marca em branco. */
+.t-cell { color: var(--ink); font-weight: 600; }
+.brand-link { color: var(--ink); text-decoration: none; }
+.brand-link:hover, .brand-link:focus { text-decoration: underline; }

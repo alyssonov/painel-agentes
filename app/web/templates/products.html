@@ -34,15 +34,15 @@
   {% if rows %}
   <div class="table-wrap is-tall">
     <table class="table" data-col-table="produtos">
-      <thead><tr><th>Produto</th><th data-col="codigo" title="Cód. Fábrica do Onix">Código</th><th class="num" data-col="estoque">Estoque</th><th data-col="marca">Marca</th>{% if can('ver_financeiro') %}<th class="num" data-col="custo" title="Do Olist, a não ser quando indicado (Onix ou digitado)">Custo</th>{% endif %}</tr></thead>
+      <thead><tr><th>Produto</th><th data-col="codigo" title="Cód. Fábrica do Onix">Código</th><th class="num" data-col="estoque">Estoque</th><th data-col="marca">Marca</th>{% if can('ver_financeiro') %}<th class="num" data-col="custo" title="Passe o mouse no valor para ver de onde vem; os detalhes ficam na página do produto">Custo</th>{% endif %}</tr></thead>
       <tbody>
       {% for r in rows %}{% set e = r.extra %}
         <tr>
           <td><a class="product-link" href="/produtos/{{ r.product.id }}">{{ r.product.name }}</a><br><span class="muted small">{{ r.product.sku }}</span>{% if r.is_variation_parent %} <span class="badge badge-info" title="Produto com variações no Olist: o custo e o Onix ficam em cada variação">com variações</span>{% elif can('ver_financeiro') and r.missing_cost %} <span class="badge badge-atencao">Sem custo</span>{% endif %}</td>
-          <td class="small" data-col="codigo">{{ r.factory_code or '—' }}</td>
-          <td class="num" data-col="estoque">{{ r.stock if r.stock is not none else '—' }}{% if e and e.min_stock is not none %}<br><span class="small {{ 'text-danger' if r.below_min else 'muted' }}">mín. {{ e.min_stock }}{% if r.below_min %} (abaixo){% endif %}</span>{% endif %}</td>
-          <td class="small" data-col="marca">{% if r.brand %}<a class="link" href="/produtos?marca={{ r.brand|urlencode }}" title="Ver todos da marca · marca do(a) {{ r.brand_source }}">{{ r.brand }}</a>{% else %}<span class="muted">—</span>{% endif %}</td>
-          {% if can('ver_financeiro') %}<td class="num small" data-col="custo">{% if e and e.onix_cost_cents %}{{ e.onix_cost_cents|brl }}<br><span class="muted">{{ 'digitado' if e.cost_manual else 'Onix' }}{% if r.cost_differs %} · Olist {{ r.product.cost_cents|brl }}{% endif %}</span>{% elif r.product.cost_cents %}{{ r.product.cost_cents|brl }}{% else %}<span class="muted">—</span>{% endif %}</td>{% endif %}
+          <td class="t-cell" data-col="codigo">{{ r.factory_code or '—' }}</td>
+          <td class="num t-cell" data-col="estoque">{{ r.stock if r.stock is not none else '—' }}</td>
+          <td class="t-cell" data-col="marca">{% if r.brand %}<a class="brand-link" href="/produtos?marca={{ r.brand|urlencode }}" title="Ver todos da marca · marca do(a) {{ r.brand_source }}">{{ r.brand }}</a>{% else %}<span class="muted">—</span>{% endif %}</td>
+          {% if can('ver_financeiro') %}<td class="num t-cell" data-col="custo">{% if e and e.onix_cost_cents %}<span title="Custo {{ 'digitado' if e.cost_manual else 'do Onix' }}{% if r.cost_differs %} · no Olist: {{ r.product.cost_cents|brl }}{% endif %} — detalhes na página do produto">{{ e.onix_cost_cents|brl }}</span>{% elif r.product.cost_cents %}{{ r.product.cost_cents|brl }}{% else %}<span class="muted">—</span>{% endif %}</td>{% endif %}
         </tr>
       {% endfor %}
       </tbody>
