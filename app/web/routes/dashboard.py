@@ -1,5 +1,7 @@
 """Visão geral do painel."""
 
+from urllib.parse import urlencode
+
 from fastapi import APIRouter, Depends, Request
 from fastapi.responses import RedirectResponse
 from sqlalchemy.orm import Session
@@ -35,10 +37,20 @@ def overview(request: Request, db: Session = Depends(get_db), user: User = Depen
     columns = dashboard.kanban(db)
     goal = goal_view(get_goal(db), month.current.revenue, today, now)
     break_even = break_even_view(db, today) if user.can("ver_financeiro") else None
+    # Filtros da página: comparar (dia/semana/mês), medida do gráfico, período e medida do ranking.
+    q = {k: v for k, v in request.query_params.items() if k in ("comparar", "medida", "mais", "por")}
+    top_period = q.get("mais", "semana") if q.get("mais") in extras.TOP_PERIODS else "semana"
+    top_metric = "valor" if q.get("por") == "valor" else "unidades"
     return render(request, "overview.html", {
-        "hours": extras.compare_chart(db, today, now, request.query_params.get("comparar", "dia")),
+        "hours": extras.compare_chart(db, today, now, q.get("comparar", "dia"), q.get("medida", "valor")),
         "compare_modes": extras.COMPARE_MODES,
-        "top_products": extras.top_products(db, today),
+        "metrics": extras.METRICS,
+        "top_products": extras.top_products(db, today, period=top_period, metric=top_metric),
+        "top_period": top_period,
+        "top_metric": top_metric,
+        "top_periods": extras.TOP_PERIODS,
+        # Endereço da Visão geral mudando só um filtro (os outros continuam como estão).
+        "overview_url": lambda **kw: "/?" + urlencode({**q, **kw}),
         "goal_ring": extras.GoalRing(goal.pct) if goal else None,
         "be_ring": extras.GoalRing(break_even.pct) if break_even and break_even.target else None,
         "ov": ov,

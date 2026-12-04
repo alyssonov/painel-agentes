@@ -58,27 +58,34 @@
 </a>
 {% endif %}
 {% set h = hours %}
+{% macro qty(v) %}{% if h.metric == 'unidades' %}{{ v }} un.{% else %}{{ v|brl }}{% endif %}{% endmacro %}
 <section class="card hour-card" id="horas" data-auto aria-labelledby="hours-title">
   <div class="card-head">
     <h2 id="hours-title" class="card-title">{{ h.title }}</h2>
     <div class="hour-tools">
       <span class="hour-legend"><span><span class="lg-today"></span>{{ h.legend_now }}</span><span><span class="lg-yday"></span>{{ h.legend_before }}</span></span>
+      <div class="segmented" role="group" aria-label="Medida">
+        {% for value, label in metrics %}
+        <button type="button" class="seg{% if h.metric == value %} is-active{% endif %}" aria-pressed="{{ 'true' if h.metric == value else 'false' }}"
+                hx-get="{{ overview_url(medida=value) }}" hx-select="#horas" hx-target="#horas" hx-swap="outerHTML" hx-push-url="true">{{ label }}</button>
+        {% endfor %}
+      </div>
       <div class="segmented" role="group" aria-label="Comparar por">
         {% for value, label in compare_modes %}
         <button type="button" class="seg{% if h.mode == value %} is-active{% endif %}" aria-pressed="{{ 'true' if h.mode == value else 'false' }}"
-                hx-get="/?comparar={{ value }}" hx-select="#horas" hx-target="#horas" hx-swap="outerHTML" hx-push-url="true">{{ label }}</button>
+                hx-get="{{ overview_url(comparar=value) }}" hx-select="#horas" hx-target="#horas" hx-swap="outerHTML" hx-push-url="true">{{ label }}</button>
         {% endfor %}
       </div>
     </div>
   </div>
   <div class="hour-body">
     <div class="hour-nums">
-      <p class="hour-big" data-countup>{{ h.today_total|brl }}</p>
+      <p class="hour-big" data-countup>{{ qty(h.today_total) }}</p>
       <p class="muted small">{{ h.so_far }}</p>
-      {% if h.delta_pct is not none %}<p class="hour-delta {{ 'up' if h.delta_pct >= 0 else 'down' }}">{{ '▲' if h.delta_pct >= 0 else '▼' }} {{ h.delta_pct|abs|pct(0) }} <span class="muted">{{ h.versus }} ({{ h.yesterday_same_time|brl }})</span></p>{% endif %}
-      <p class="muted small">{{ h.before_total_label }}: {{ h.yesterday_total|brl }}</p>
+      {% if h.delta_pct is not none %}<p class="hour-delta {{ 'up' if h.delta_pct >= 0 else 'down' }}">{{ '▲' if h.delta_pct >= 0 else '▼' }} {{ h.delta_pct|abs|pct(0) }} <span class="muted">{{ h.versus }} ({{ qty(h.yesterday_same_time) }})</span></p>{% endif %}
+      <p class="muted small">{{ h.before_total_label }}: {{ qty(h.yesterday_total) }}</p>
     </div>
-    <svg class="hour-chart" viewBox="0 0 {{ h.width }} {{ h.height }}" preserveAspectRatio="none" role="img" aria-label="{{ h.title }}, faturamento acumulado">
+    <svg class="hour-chart" viewBox="0 0 {{ h.width }} {{ h.height }}" preserveAspectRatio="none" role="img" aria-label="{{ h.title }}, {{ 'unidades' if h.metric == 'unidades' else 'faturamento' }} acumulado">
       <path class="hour-yday" d="{{ h.yesterday_path }}"/>
       <path class="hour-area" d="{{ h.today_area }}"/>
       <path class="hour-today" d="{{ h.today_path }}"/>
@@ -256,17 +263,31 @@
 
 <div class="overview-single" id="vendas" data-auto>
   <section class="card" aria-labelledby="top-title">
-    <div class="card-head"><h2 id="top-title" class="card-title">Mais vendidos da semana</h2><span class="muted small">últimos 7 dias</span></div>
+    <div class="card-head"><h2 id="top-title" class="card-title">Mais vendidos <span class="muted small">{{ top_periods[top_period] }}</span></h2>
+    <div class="hour-tools">
+      <div class="segmented" role="group" aria-label="Ordenar por">
+        {% for value, label in metrics %}
+        <button type="button" class="seg{% if top_metric == value %} is-active{% endif %}" aria-pressed="{{ 'true' if top_metric == value else 'false' }}"
+                hx-get="{{ overview_url(por=value) }}" hx-select="#vendas" hx-target="#vendas" hx-swap="outerHTML" hx-push-url="true">{{ label }}</button>
+        {% endfor %}
+      </div>
+      <div class="segmented" role="group" aria-label="Período">
+        {% for value, label in compare_modes %}
+        <button type="button" class="seg{% if top_period == value %} is-active{% endif %}" aria-pressed="{{ 'true' if top_period == value else 'false' }}"
+                hx-get="{{ overview_url(mais=value) }}" hx-select="#vendas" hx-target="#vendas" hx-swap="outerHTML" hx-push-url="true">{{ label }}</button>
+        {% endfor %}
+      </div>
+    </div></div>
     {% if top_products %}
     <ol class="top-list">
       {% for t in top_products %}
       <li class="top-row"><span class="top-pos">{{ loop.index }}</span>
         <div class="top-main"><p class="top-name">{{ t.title }}</p>
           <progress class="top-bar" max="100" value="{{ t.pct }}">{{ t.pct }}%</progress></div>
-        <span class="top-units">{{ t.units }} un.</span></li>
+        <span class="top-units">{% if top_metric == 'valor' %}{{ t.revenue|brl }}<span class="muted small">{{ t.units }} un.</span>{% else %}{{ t.units }} un.<span class="muted small">{{ t.revenue|brl }}</span>{% endif %}</span></li>
       {% endfor %}
     </ol>
-    {% else %}<p class="empty-friendly">Nenhuma venda nos últimos 7 dias.</p>{% endif %}
+    {% else %}<p class="empty-friendly">Nenhuma venda {{ top_periods[top_period] }}.</p>{% endif %}
   </section>
 </div>
 

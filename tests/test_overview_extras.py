@@ -37,3 +37,24 @@ def test_visao_geral_filtro_e_atencao_em_uma_linha(logged_client):
     html = logged_client.get("/?comparar=mes").text
     assert "Vendas deste mês × mês passado" in html and "Últimas vendas" not in html
     assert "quick-actions" not in html
+
+
+def test_comparacao_em_unidades(db):
+    c = ox.compare_chart(db, local_today(), utcnow(), "semana", "unidades")
+    assert c.metric == "unidades" and "unidades vendidas" in c.so_far
+
+
+def test_mais_vendidos_por_periodo_e_valor(db):
+    today = local_today()
+    por_valor = ox.top_products(db, today, period="mes", metric="valor")
+    assert all(a.revenue >= b.revenue for a, b in zip(por_valor, por_valor[1:]))
+    hoje = sum(t.units for t in ox.top_products(db, today, period="dia", limit=100))
+    mes = sum(t.units for t in ox.top_products(db, today, period="mes", limit=100))
+    assert hoje <= mes
+
+
+def test_filtros_da_visao_geral_mantem_os_outros(logged_client):
+    html = logged_client.get("/?comparar=mes&por=valor&mais=dia").text
+    assert "Mais vendidos" in html and "Mais vendidos da semana" not in html
+    # Trocar a medida do gráfico mantém o ranking como estava.
+    assert "/?comparar=mes&amp;por=valor&amp;mais=dia&amp;medida=unidades" in html

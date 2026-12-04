@@ -16,6 +16,8 @@ from app.models.enums import KanbanStatus
 
 # Filtro do gráfico de comparação: (valor na URL, rótulo do botão).
 COMPARE_MODES = [("dia", "Dia"), ("semana", "Semana"), ("mes", "Mês")]
+# Medida dos gráficos e do ranking: valor vendido (R$) ou unidades.
+METRICS = [("valor", "Valor"), ("unidades", "Unidades")]
 
 # Textos de cada modo: título, legenda (atual, anterior), "até agora", comparação e total anterior.
 _TEXTS = {
@@ -33,6 +35,7 @@ _TEXTS = {
 class CompareChart:
     """Faturamento acumulado do período atual (até agora) contra o período anterior inteiro."""
     mode: str
+    metric: str
     width: int
     height: int
     today_path: str
@@ -69,10 +72,20 @@ def _days_in_month(first: date) -> int:
     return (_month_start(first + timedelta(days=32)) - first).days
 
 
-def compare_chart(db: Session, today: date, now: datetime, mode: str = "dia", *,
+def _sales(metric: str, start: datetime, end: datetime):
+    """(data do pedido, valor) de cada pedido não cancelado: valor em centavos ou em unidades."""
+    alive = (Order.ordered_at >= start, Order.ordered_at < end, Order.kanban_status != KanbanStatus.CANCELLED)
+    if metric == "unidades":
+        return (select(Order.ordered_at, func.sum(OrderItem.quantity)).join(OrderItem, OrderItem.order_id == Order.id)
+                .where(*alive).group_by(Order.id, Order.ordered_at))
+    return select(Order.ordered_at, Order.items_total_cents).where(*alive)
+
+
+def compare_chart(db: Session, today: date, now: datetime, mode: str = "dia", metric: str = "valor", *,
                   width: int = 1000, height: int = 200) -> CompareChart:
-    """Gráfico "atual × anterior": dia (hora a hora), semana ou mês (dia a dia)."""
+    """Gráfico "atual × anterior": dia (hora a hora), semana ou mês (dia a dia), em R$ ou unidades."""
     mode = mode if mode in _TEXTS else "dia"
+    metric = metric if metric in dict(METRICS) else "valor"
     now_local = to_local(now)
     frac_day = (now_local.hour + now_local.minute / 60) / 24
     if mode == "dia":
@@ -96,9 +109,7 @@ def compare_chart(db: Session, today: date, now: datetime, mode: str = "dia", *,
     def buckets(start_utc: datetime, first: date, size: int) -> list[int]:
         out = [0] * size
         end_utc = start_utc + (timedelta(hours=size) if unit == "hour" else timedelta(days=size + 1))
-        for ordered_at, total in db.execute(select(Order.ordered_at, Order.items_total_cents).where(
-                Order.ordered_at >= start_utc, Order.ordered_at < end_utc,
-                Order.kanban_status != KanbanStatus.CANCELLED)):
+        for ordered_at, total in db.execute(_sales(metric, start_utc, end_utc)):
             local = to_local(ordered_at)
             i = local.hour if unit == "hour" else (local.date() - first).days
             if 0 <= i < size and (unit == "day" or local.date() == first):
@@ -126,12 +137,12 @@ def compare_chart(db: Session, today: date, now: datetime, mode: str = "dia", *,
     area = path(cur_pts) + f" L{cur_pts[-1][0]},{base} L{cur_pts[0][0]},{base} Z"
     # Período anterior até o mesmo ponto: mesma conta do card "Faturamento hoje" (horário exato).
     same_end = min(prev_start + (now - cur_start), cur_start)
-    same_time = int(db.scalar(select(func.coalesce(func.sum(Order.items_total_cents), 0)).where(
-        Order.ordered_at >= prev_start, Order.ordered_at < same_end,
-        Order.kanban_status != KanbanStatus.CANCELLED)) or 0)
+    same_time = sum(int(v or 0) for _, v in db.execute(_sales(metric, prev_start, same_end)))
     title, l_now, l_before, so_far, versus, before_total = _TEXTS[mode]
+    if metric == "unidades":
+        so_far = so_far.replace("vendido", "unidades vendidas", 1)
     return CompareChart(
-        mode=mode, width=width, height=height, today_path=path(cur_pts), yesterday_path=path(prev_pts),
+        mode=mode, metric=metric, width=width, height=height, today_path=path(cur_pts), yesterday_path=path(prev_pts),
         today_area=area, now_x=cur_pts[-1][0], now_y=cur_pts[-1][1],
         labels=[(x(i), t) for i, t in labels], today_total=cum_cur[last], yesterday_same_time=same_time,
         yesterday_total=cum_prev[-1] if cum_prev else 0, title=title, legend_now=l_now, legend_before=l_before,
@@ -147,18 +158,29 @@ class TopProduct:
     pct: float  # da barra (o primeiro = 100)
 
 
-def top_products(db: Session, today: date, *, days: int = 7, limit: int = 5) -> list[TopProduct]:
-    """Os mais vendidos (em unidades) nos últimos `days` dias, contando hoje."""
-    start, _ = local_day_bounds_utc(today - timedelta(days=days - 1))
+# Período do ranking: (valor na URL, texto ao lado do título).
+TOP_PERIODS = {"dia": "hoje", "semana": "esta semana", "mes": "este mês"}
+
+
+def top_products(db: Session, today: date, *, period: str = "semana", metric: str = "unidades",
+                 limit: int = 5) -> list[TopProduct]:
+    """Os mais vendidos do período (hoje, esta semana desde segunda ou este mês), por unidades ou valor."""
+    period = period if period in TOP_PERIODS else "semana"
+    first = {"dia": today, "semana": today - timedelta(days=today.weekday()), "mes": today.replace(day=1)}[period]
+    start, _ = local_day_bounds_utc(first)
     _, end = local_day_bounds_utc(today)
+    units = func.sum(OrderItem.quantity)
+    revenue = func.sum(OrderItem.quantity * OrderItem.unit_price_cents)
+    order = revenue if metric == "valor" else units
     rows = db.execute(
-        select(OrderItem.sku, func.max(OrderItem.title), func.sum(OrderItem.quantity),
-               func.sum(OrderItem.quantity * OrderItem.unit_price_cents))
+        select(OrderItem.sku, func.max(OrderItem.title), units, revenue)
         .join(Order, Order.id == OrderItem.order_id)
         .where(Order.ordered_at >= start, Order.ordered_at < end, Order.kanban_status != KanbanStatus.CANCELLED)
-        .group_by(OrderItem.sku).order_by(func.sum(OrderItem.quantity).desc()).limit(limit)).all()
-    best = max((int(r[2] or 0) for r in rows), default=0) or 1
-    return [TopProduct(title=t, sku=s, units=int(u or 0), revenue=int(v or 0), pct=round(int(u or 0) / best * 100))
+        .group_by(OrderItem.sku).order_by(order.desc(), units.desc()).limit(limit)).all()
+    key = 3 if metric == "valor" else 2
+    best = max((int(r[key] or 0) for r in rows), default=0) or 1
+    return [TopProduct(title=t, sku=s, units=int(u or 0), revenue=int(v or 0),
+                       pct=round(int((v if metric == "valor" else u) or 0) / best * 100))
             for s, t, u, v in rows]
 
 
@@ -176,4 +198,4 @@ class GoalRing:
         self.dash = round(self.circumference * min(max(self.pct, 0), 100) / 100, 1)
 
 
-__all__ = ["COMPARE_MODES", "compare_chart", "top_products", "GoalRing"]
+__all__ = ["COMPARE_MODES", "METRICS", "TOP_PERIODS", "compare_chart", "top_products", "GoalRing"]
