@@ -1410,3 +1410,11 @@ select.is-open { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent
 .heat-legend { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
 .heat-legend .heat-c { width: 14px; }
 @media (max-width: 640px) { .heat { grid-template-columns: 2.2rem repeat(24, minmax(0, 1fr)); gap: 1px; } .heat-h { font-size: .6rem; } }
+
+/* Kits sugeridos (Produtos que vendem juntos) */
+.kit-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: .75rem; margin-bottom: .6rem; }
+.kit-card { background: var(--card-2); border: 1px solid var(--line); border-radius: 8px; padding: .8rem; display: flex; flex-direction: column; gap: .35rem; }
+.kit-card p { margin: 0; }
+.kit-nums { display: grid; grid-template-columns: 1fr auto; gap: .2rem .6rem; margin: .2rem 0; font-size: .9rem; }
+.kit-nums dt { color: var(--muted); }
+.kit-nums dd { margin: 0; text-align: right; }

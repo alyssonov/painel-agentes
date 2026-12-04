@@ -48,9 +48,11 @@ def _csv(content: str, name: str) -> Response:
 def bundles_page(request: Request, db: Session = Depends(get_db), user: User = Depends(current_user)):
     """Produtos que vendem juntos (sugestão de kits)."""
     from app.agents.config import has_real_data
-    from app.services.bundles import DAYS, MIN_TIMES, pairs
+    from app.services.bundles import DAYS, KIT_DISCOUNT, MIN_TIMES, kit_suggestions, pairs
 
-    return render(request, "bundles.html", {"pairs": pairs(db, demo=not has_real_data(db), min_times=MIN_TIMES),
+    found = pairs(db, demo=not has_real_data(db), min_times=MIN_TIMES)
+    return render(request, "bundles.html", {"pairs": found, "kits": kit_suggestions(db, found),
+                                            "kit_discount": round(KIT_DISCOUNT * 100),
                                             "days": DAYS, "min_times": MIN_TIMES}, db=db)
 
 

@@ -56,3 +56,47 @@ def pairs(db: Session, *, days: int = DAYS, min_times: int = MIN_TIMES, demo: bo
     products = {p.id: p for p in db.scalars(select(Product).where(Product.id.in_(ids)))}
     return [Pair(products[a], products[b], n, per_product[a], per_product[b])
             for (a, b), n in top if a in products and b in products]
+
+
+# --- Kits sugeridos (dica 6 do dono, 04/12/2026) ------------------------------------------
+
+KIT_DISCOUNT = 0.08  # desconto sugerido no kit (o frete único costuma cobrir)
+KIT_MIN_SHARE = 30.0
+MAX_KITS = 6
+
+
+@dataclass
+class KitSuggestion:
+    pair: Pair
+    separate_cents: int     # preço somado no Olist
+    price_cents: int        # preço sugerido do kit
+    cost_cents: int         # custo somado (Onix, senão Olist)
+
+    @property
+    def name(self) -> str:
+        return f"Kit {self.pair.a.name} + {self.pair.b.name}"
+
+    @property
+    def gross_cents(self) -> int:
+        """Preço do kit − custo dos produtos (antes de taxas, frete e impostos)."""
+        return self.price_cents - self.cost_cents
+
+
+def kit_suggestions(db: Session, found: list[Pair]) -> list[KitSuggestion]:
+    """Os pares fortes (frequência ≥ 30%) viram sugestão de kit, sem repetir produto."""
+    from app.services.costs import unit_cost
+
+    used: set[int] = set()
+    kits = []
+    for p in sorted(found, key=lambda p: (-p.share_pct, -p.times)):
+        if p.share_pct < KIT_MIN_SHARE or p.a.id in used or p.b.id in used:
+            continue
+        if not p.a.price_cents or not p.b.price_cents:
+            continue  # sem preço no Olist não dá para sugerir o preço do kit
+        separate = p.a.price_cents + p.b.price_cents
+        kits.append(KitSuggestion(p, separate, round(separate * (1 - KIT_DISCOUNT) / 10) * 10,
+                                  unit_cost(p.a, db) + unit_cost(p.b, db)))
+        used |= {p.a.id, p.b.id}
+        if len(kits) >= MAX_KITS:
+            break
+    return kits

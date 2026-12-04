@@ -3,6 +3,26 @@
 {% block page_title %}Produtos que vendem juntos{% endblock %}
 {% block page_subtitle %}<p class="muted">Pares que os clientes compram no mesmo pedido (últimos {{ days }} dias, pelo menos {{ min_times }} vezes). Bons candidatos a kit: um anúncio só, frete único e ticket maior. <a class="link-light" href="/produtos">← Voltar para Produtos</a></p>{% endblock %}
 {% block content %}
+{% if kits %}
+<section class="card" id="kits">
+  <div class="card-head"><h2 class="card-title">Kits sugeridos</h2><span class="muted small">{{ kits|length|plural('sugestão', 'sugestões') }}</span></div>
+  <div class="kit-grid">
+  {% for k in kits %}
+    <article class="kit-card">
+      <p class="t-strong">{{ k.name }}</p>
+      <p class="muted small">Saem juntos em {{ '%.0f'|format(k.pair.share_pct) }}% dos pedidos ({{ k.pair.times|plural('pedido') }}).</p>
+      <dl class="kit-nums">
+        <dt>Separados</dt><dd>{{ k.separate_cents|brl }}</dd>
+        <dt>Kit (−{{ kit_discount }}%)</dt><dd class="t-strong">{{ k.price_cents|brl }}</dd>
+        {% if k.cost_cents %}<dt>Sobra antes das taxas</dt><dd>{{ k.gross_cents|brl }}</dd>{% endif %}
+      </dl>
+      <p class="small"><a class="link" href="/produtos/{{ k.pair.a.id }}">{{ k.pair.a.sku }}</a> + <a class="link" href="/produtos/{{ k.pair.b.id }}">{{ k.pair.b.sku }}</a></p>
+    </article>
+  {% endfor %}
+  </div>
+  <p class="muted small">Preço do kit: a soma dos preços no Olist com {{ kit_discount }}% de desconto (o frete único costuma cobrir). Confira na Precificação antes de anunciar. O kit é cadastrado no Olist e anunciado no marketplace; o painel não cria anúncios.</p>
+</section>
+{% endif %}
 <section class="card">
   {% if pairs %}
   <div class="table-wrap">
