@@ -69,3 +69,8 @@ def test_quadro_com_tamanho_fixo(logged_client):
         box = logged_client.get(url).text.split('id="faturamento"')[1].split("</section>")[0]
         assert 'name="fat_mes"' in box and 'class="rev-sub"' in box
     assert "média de R$" in logged_client.get("/?fat=30").text
+
+
+def test_cards_do_mes_com_faixa(logged_client):
+    box = logged_client.get("/").text.split('id="mes"')[1].split("</section>")[0]
+    assert box.count("tone-") >= 4
