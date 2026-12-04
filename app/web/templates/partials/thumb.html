@@ -1,0 +1,2 @@
+{# Miniatura do produto/anúncio: foto do anúncio (servidor do marketplace) ou um ícone. #}
+{% macro thumb(url, size='') %}<span class="thumb{{ ' thumb-' ~ size if size }}" aria-hidden="true">{% if url %}<img src="{{ url }}" alt="" loading="lazy" referrerpolicy="no-referrer">{% else %}<svg class="icon"><use href="#i-box"/></svg>{% endif %}</span>{% endmacro %}

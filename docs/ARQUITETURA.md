@@ -1070,3 +1070,20 @@ Decisão do dono: aplicar os pacotes de layout de leitura e dinâmico.
 - **Visão geral, "Este mês" (04/12/2026, opção C do dono):** divisória discreta "ESTE MÊS · DEZEMBRO"
   (`.month-head`) com "Ver lucro real →" à direita, sem margem extra (só o espaço normal entre
   os cartões). A quantidade de avisos escondidos pelo filtro fica no botão "Filtrar" (`.f-count`).
+
+## Sugestões de layout aprovadas (04/12/2026)
+
+- Visão geral: dica no gráfico de comparação (faixas `.hour-hit` com os textos; `app.js` mostra a
+  caixinha), anéis da meta/equilíbrio na cor do ritmo (`BreakEven.on_track`: média por dia × dias
+  do mês), "Mais vendidos" com link para o produto e posição contra o período anterior inteiro
+  (`TopProduct.moved`, `None` = novo), "Por marketplace" com Dia / Semana / Mês
+  (`month.channels_for`, `?canais=`).
+- Pedidos: 4 cards (pedidos, faturamento, ticket, atrasados) contra o mesmo tanto de tempo logo antes
+  (`orders.period_cards`; respeita o marketplace escolhido).
+- Fotos: `listings.thumbnail` (migração 0052), lida do ML (`secure_thumbnail`/`thumbnail` de `/items`)
+  e da Shopee (`image.image_url_list` de `get_item_base_info`). Só https dos servidores de imagem dos
+  marketplaces (`app/core/images.py`), liberados no `img-src` da CSP. Sem foto: ícone.
+- Lucro real: linha vermelha no produto com prejuízo. Estoque: barrinha de dias (vermelha < 7,
+  âmbar < 15). Contas conectadas: faixa com a situação geral (Olist, ML, Shopee, Onix).
+- Carregando: `htmx:beforeRequest` põe `.is-loading` no alvo; os números viram formas cinzas
+  (sem animação com "menos movimento"). A atualização automática de fundo não usa isso.

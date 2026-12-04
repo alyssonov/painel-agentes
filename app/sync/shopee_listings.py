@@ -16,6 +16,7 @@ from datetime import timedelta
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.core.images import safe_image_url
 from app.integrations.errors import AuthExpired, IntegrationError, TemporaryError
 from app.integrations.olist.dates import to_cents
 from app.integrations.shopee.client import ShopeeClient
@@ -69,12 +70,14 @@ def sync_shopee_listings(db: Session, client: ShopeeClient, account, started) ->
         row.available_quantity = int(stock or 0)
         row.status = STATUS.get(str(item.get("item_status") or ""), "closed")
         row.fulfillment = bool(item.get("is_fulfillment_by_shopee"))
+        row.thumbnail = _image(item)
         row.synced_at = started
         if item.get("has_model"):
             # Anúncio com variações: cada variação vira uma linha (SKU, preço e estoque próprios),
             # como no Mercado Livre; a linha do anúncio "inteiro" sai da lista.
             try:
-                models = _models(client, item_id, row.title, row.status, by_sku, started, db)
+                models = _models(client, item_id, row.title, row.status, by_sku, started, db,
+                                 thumbnail=row.thumbnail)
             except (AuthExpired, TemporaryError):
                 raise
             except IntegrationError as exc:
@@ -110,8 +113,16 @@ def sync_shopee_listings(db: Session, client: ShopeeClient, account, started) ->
 MODEL_STATUS = {"MODEL_NORMAL": None, "MODEL_UNAVAILABLE": "paused"}
 
 
+def _image(item: dict) -> str | None:
+    """Primeira foto do anúncio: campo image.image_url_list de v2.product.get_item_base_info
+    (open.shopee.com/documents/v2/v2.product.get_item_base_info — a página recusou a leitura
+    automática em 04/12/2026; sem o campo, fica sem foto)."""
+    urls = (item.get("image") or {}).get("image_url_list") or []
+    return safe_image_url(urls[0]) if urls else None
+
+
 def _models(client: ShopeeClient, item_id: str, title: str, item_status: str, by_sku: dict, started,
-            db: Session) -> set[str]:
+            db: Session, thumbnail: str | None = None) -> set[str]:
     """Grava as variações do anúncio (external_id "item-model"). Devolve os external_ids gravados."""
     data = client.get_model_list(item_id)
     tiers = data.get("tier_variation") or []
@@ -143,5 +154,6 @@ def _models(client: ShopeeClient, item_id: str, title: str, item_status: str, by
         row.available_quantity = int(stock or 0)
         row.status = MODEL_STATUS.get(str(model.get("model_status") or ""), None) or item_status
         row.fulfillment = bool(model.get("is_fulfillment_by_shopee"))
+        row.thumbnail = thumbnail
         row.synced_at = started
     return seen

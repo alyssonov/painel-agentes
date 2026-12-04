@@ -179,7 +179,8 @@ automáticas, nada manual).
 - **Busca:** toda caixa de busca usa `app/services/search.py` (palavras em
   qualquer ordem, sem acento) — nunca `LIKE '%frase inteira%'`.
 - Sem scripts/estilos inline nem de terceiros (CSP `'self'`): JS e CSS ficam
-  em `app/web/static/`.
+  em `app/web/static/`. Única exceção: fotos dos anúncios direto dos servidores de imagem do
+  ML/Shopee (`app/core/images.py`, só https e só esses servidores).
 
 ## Visual do painel
 
@@ -212,12 +213,12 @@ automáticas, nada manual).
   pedidos do dia, ticket médio hoje — perguntas e reputação saíram dali em 04/12/2026 —, com faixa superior na cor da situação e
   variação em relação a ontem, números que "sobem" ao abrir); gráfico de comparação
   com filtro **Dia / Semana / Mês** (abre em **Semana**; valor no lugar do título + 4 quadradinhos;
-  atual × anterior até o mesmo ponto,
+  atual × anterior até o mesmo ponto, dica ao passar o mouse em cada hora/dia,
   `app/services/overview_extras.py`, `?comparar=`); "O que pede atenção hoje" em
-  **1 linha** (3 avisos + "Ver mais"); meta e ponto de equilíbrio em **anéis**; 3 cards
+  **1 linha** (3 avisos + "Ver mais"); meta e ponto de equilíbrio em **anéis** (verde no ritmo, âmbar atrás do ritmo); 3 cards
   "Este mês" (lucro real, pedidos, ticket médio, comparados com o mesmo período do
   mês passado — `app/services/month.py`); gráfico de faturamento dos últimos 30
-  dias + "Por marketplace"; "Mais vendidos" (Dia / Semana / Mês e Valor / Unidades; o gráfico de comparação também tem Valor / Unidades — `?medida=`, `?mais=`, `?por=`); kanban **"Pedidos de hoje"**
+  dias + "Por marketplace" (Dia / Semana / Mês, abre no mês — `?canais=`); "Mais vendidos" (nome abre o produto, setas de posição contra o período anterior; Dia / Semana / Mês e Valor / Unidades; o gráfico de comparação também tem Valor / Unidades — `?medida=`, `?mais=`, `?por=`); kanban **"Pedidos de hoje"**
   por último (todos os pedidos, com rolagem em cada coluna; Em aberto, Embalado, Enviado,
   Com problema) com filtro Todos / Mercado Livre / Shopee. Sem "Agentes agora",
   sem atalhos no topo e sem "Últimas vendas" (decisão do dono em 04/12/2026). Regra do dono:

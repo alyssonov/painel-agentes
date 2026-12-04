@@ -409,7 +409,8 @@ def sync_listings(db: Session, client: MLClient, account, seller_id: str, starte
                                   title=row["title"], status=row["status"], synced_at=started)
                 db.add(listing)
             for key in ("item_id", "title", "price_cents", "available_quantity", "status", "permalink",
-                        "fulfillment", "sku", "variation_label", "brand", "catalog_listing", "inventory_id", "category_id"):
+                        "fulfillment", "sku", "variation_label", "brand", "catalog_listing", "inventory_id", "category_id",
+                        "thumbnail"):
                 setattr(listing, key, row[key])
             listing.product_id = by_sku.get(row["sku"]) if row["sku"] else None
             listing.synced_at = started

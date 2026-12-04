@@ -11,6 +11,38 @@
   {% if run %}{{ label }} · {% if run.status == 'ok' %}deu certo{% elif run.status == 'rodando' %}em andamento…{% else %}não deu certo{% endif %}{% else %}nenhuma ainda{% endif %}
 {%- endmacro %}
 {% block content %}
+{# Faixa no topo com a situação geral (sugestão 11, 04/12/2026): só as contas da loja
+   (Olist, Mercado Livre, Shopee e Onix); IA e e-mail são configuração do painel. #}
+{% set checks = [
+  ('Olist ERP', 'olist-title', not connected, connected and account and account.status != 'ok'),
+  ('Mercado Livre', 'ml-title', not ml.connected, ml.connected and ml.account and ml.account.status != 'ok'),
+  ('Shopee', 'shopee-title', not shopee.connected, shopee.connected and shopee.account and shopee.account.status != 'ok'),
+  ('Onix', 'onix-title', not onix.configured, onix.configured and onix.last_run and onix.last_run.status == 'erro'),
+] %}
+{% set errors = checks|selectattr(3)|list %}
+{% set missing = checks|selectattr(2)|list %}
+{% set ok_count = checks|length - errors|length - missing|length %}
+{% if errors %}
+<div class="conn-banner conn-banner-bad" role="status">
+  <span class="conn-banner-icon" aria-hidden="true">!</span>
+  <div><p class="conn-banner-title">{{ errors|length|plural('conta precisa', 'contas precisam') }} de atenção</p>
+    <p class="conn-banner-text">{{ errors|map(attribute=0)|join(', ') }}: {{ 'parou' if errors|length == 1 else 'pararam' }} de atualizar. Clique em "Conectar de novo" no quadro abaixo.{% if ok_count %} {{ ok_count|plural('conta funcionando', 'contas funcionando') }}.{% endif %}</p></div>
+  <a class="btn btn-primary btn-sm conn-banner-btn" href="#{{ errors[0][1] }}">Resolver</a>
+</div>
+{% elif missing %}
+<div class="conn-banner conn-banner-warn" role="status">
+  <span class="conn-banner-icon" aria-hidden="true">!</span>
+  <div><p class="conn-banner-title">{{ missing|length|plural('conta ainda não conectada', 'contas ainda não conectadas') }}</p>
+    <p class="conn-banner-text">{{ missing|map(attribute=0)|join(', ') }}.{% if ok_count %} {{ ok_count|plural('conta funcionando', 'contas funcionando') }}.{% endif %}</p></div>
+  <a class="btn btn-secondary btn-sm conn-banner-btn" href="#{{ missing[0][1] }}">Conectar</a>
+</div>
+{% else %}
+<div class="conn-banner conn-banner-ok" role="status">
+  <span class="conn-banner-icon" aria-hidden="true">✓</span>
+  <div><p class="conn-banner-title">Tudo conectado</p>
+    <p class="conn-banner-text">Olist, Mercado Livre, Shopee e Onix estão atualizando normalmente.</p></div>
+</div>
+{% endif %}
 <div class="conn-grid">
 
 <section class="card conn" aria-labelledby="olist-title">

@@ -150,6 +150,52 @@ def list_orders(db: Session, f: OrderFilter, *, paginate: bool = True) -> OrderL
     return OrderList(rows=rows, total=total, revenue_cents=revenue, counts=counts, pages=pages)
 
 
+@dataclass
+class PeriodCards:
+    """Cards do topo da página Pedidos: o período escolhido × o período anterior até o mesmo ponto."""
+    orders: int
+    revenue: int
+    prev_orders: int
+    prev_revenue: int
+    late: int
+    before_label: str  # "ontem neste horário", "7 dias antes"...
+
+    @property
+    def ticket(self) -> int | None:
+        return self.revenue // self.orders if self.orders else None
+
+    @property
+    def prev_ticket(self) -> int | None:
+        return self.prev_revenue // self.prev_orders if self.prev_orders else None
+
+    @staticmethod
+    def delta(now: int | None, before: int | None) -> float | None:
+        return (now - before) / before * 100 if now is not None and before else None
+
+
+def period_cards(db: Session, f: OrderFilter, late: int) -> PeriodCards:
+    """Pedidos e faturamento do período (sem cancelados, respeitando o marketplace escolhido),
+    comparados com o mesmo tanto de tempo logo antes: hoje × ontem até este horário; 7 dias × os 7 anteriores."""
+    start, now = _period_start(f.period), utcnow()
+    span = timedelta(days=1 if f.period == "hoje" else int(f.period))
+    prev_start = start - span
+    prev_end = prev_start + (now - start)
+
+    def totals(a: datetime, b: datetime) -> tuple[int, int]:
+        stmt = select(func.count(Order.id), func.coalesce(func.sum(Order.items_total_cents), 0)).where(
+            Order.ordered_at >= a, Order.ordered_at < b, Order.kanban_status != KanbanStatus.CANCELLED)
+        if f.channel:
+            stmt = stmt.where(Order.channel == f.channel)
+        n, v = db.execute(stmt).one()
+        return int(n or 0), int(v or 0)
+
+    _, today_end = local_day_bounds_utc(local_today())
+    orders, revenue = totals(start, today_end)
+    prev_orders, prev_revenue = totals(prev_start, min(prev_end, start))
+    label = "ontem neste horário" if f.period == "hoje" else f"{f.period} dias antes"
+    return PeriodCards(orders, revenue, prev_orders, prev_revenue, late, label)
+
+
 def to_csv(result: OrderList) -> str:
     """Planilha (separador ;, padrão do Excel em português). Sem dados pessoais além do nome abreviado."""
     out = io.StringIO()

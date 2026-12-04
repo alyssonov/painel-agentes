@@ -21,7 +21,7 @@ CHANNEL_FILTERS = [("", "Todos"), ("ml", "Mercado Livre"), ("shopee", "Shopee")]
 def overview(request: Request, db: Session = Depends(get_db), user: User = Depends(current_user)):
     from app.agents.config import has_real_data
     from app.services.charts import bar_chart, daily_points
-    from app.services.month import month_summary
+    from app.services.month import CHANNEL_PERIODS, channels_for, month_summary
     from app.services.store_settings import get_setting
 
     points = daily_points(db, 30, float(get_setting(db, "tax_rate_pct") or 0), demo=not has_real_data(db))
@@ -38,9 +38,10 @@ def overview(request: Request, db: Session = Depends(get_db), user: User = Depen
     goal = goal_view(get_goal(db), month.current.revenue, today, now)
     break_even = break_even_view(db, today) if user.can("ver_financeiro") else None
     # Filtros da página: comparar (dia/semana/mês), medida do gráfico, período e medida do ranking.
-    q = {k: v for k, v in request.query_params.items() if k in ("comparar", "medida", "mais", "por")}
+    q = {k: v for k, v in request.query_params.items() if k in ("comparar", "medida", "mais", "por", "canais")}
     top_period = q.get("mais", "semana") if q.get("mais") in extras.TOP_PERIODS else "semana"
     top_metric = "valor" if q.get("por") == "valor" else "unidades"
+    mk_period = q.get("canais") if q.get("canais") in CHANNEL_PERIODS else "mes"
     return render(request, "overview.html", {
         "hours": extras.compare_chart(db, today, now, q.get("comparar", extras.DEFAULT_MODE), q.get("medida", "valor")),
         "compare_modes": extras.COMPARE_MODES,
@@ -49,6 +50,10 @@ def overview(request: Request, db: Session = Depends(get_db), user: User = Depen
         "top_period": top_period,
         "top_metric": top_metric,
         "top_periods": extras.TOP_PERIODS,
+        "top_before": extras.TOP_BEFORE,
+        "mk_period": mk_period,
+        "mk_periods": CHANNEL_PERIODS,
+        "mk_channels": channels_for(db, mk_period, month),
         # Endereço da Visão geral mudando só um filtro (os outros continuam como estão).
         "overview_url": lambda **kw: "/?" + urlencode({**q, **kw}),
         "goal_ring": extras.GoalRing(goal.pct) if goal else None,

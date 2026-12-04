@@ -3,6 +3,7 @@
 {% block page_title %}Anúncios{% endblock %}
 {% block page_subtitle %}<p class="muted">Nota de qualidade dos anúncios e sugestões de texto do agente. Nada é publicado sem a sua aprovação.</p>{% endblock %}
 {% block content %}
+{% from "partials/thumb.html" import thumb %}
 {% set listing_tab = 'qualidade' %}{% include "partials/listing_tabs.html" %}
 <section class="stats" aria-label="Qualidade dos anúncios">
   <article class="card stat tone-ok"><p class="stat-label">Profissional</p><p class="stat-value">{{ counts['Profissional'] }}</p><p class="stat-foot muted">Boa qualidade</p></article>
@@ -27,10 +28,10 @@
       <tbody>
       {% for item in found %}{% set l = item.l %}{% set q = item.q %}
         <tr>
-          <td><span class="chip chip-{{ l.channel }}">{{ 'Mercado Livre' if l.channel == 'ml' else ('Shopee' if l.channel == 'shopee' else l.channel) }}</span>
+          <td><div class="with-thumb">{{ thumb(l.thumbnail) }}<div><span class="chip chip-{{ l.channel }}">{{ 'Mercado Livre' if l.channel == 'ml' else ('Shopee' if l.channel == 'shopee' else l.channel) }}</span>
             {% if l.permalink %}<a class="link t-strong" href="{{ l.permalink }}" target="_blank" rel="noopener noreferrer">{{ l.title }}</a>{% else %}<span class="t-strong">{{ l.title }}</span>{% endif %}
             {% if l.variation_label %}<span class="muted small">· {{ l.variation_label }}</span>{% endif %}
-            <br><span class="muted small">{{ l.item_id }}{% if l.sku %} · {{ l.sku }}{% endif %}{% if l.fulfillment %} · Full{% endif %}</span></td>
+            <br><span class="muted small">{{ l.item_id }}{% if l.sku %} · {{ l.sku }}{% endif %}{% if l.fulfillment %} · Full{% endif %}</span></div></div></td>
           <td class="num">{{ l.price_cents|brl }}</td>
           <td class="num">{{ l.available_quantity }}</td>
           <td><span class="badge badge-{{ 'ok' if l.status == 'active' else 'pausado' }}">{{ {'active': 'Ativo', 'paused': 'Pausado', 'closed': 'Encerrado', 'under_review': 'Em revisão'}.get(l.status, l.status) }}</span></td>

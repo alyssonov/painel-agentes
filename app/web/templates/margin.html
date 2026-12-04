@@ -90,13 +90,14 @@
       <tbody>
       {% for p in products %}
         {% set tone = 'erro' if p.profit < 0 else ('atencao' if p.margin_pct is not none and p.margin_pct < min_margin else 'ok') %}
-        <tr>
+        {# Produto com prejuízo: a linha inteira fica vermelha (sugestão 9, 04/12/2026). #}
+        <tr{% if p.profit < 0 %} class="row-loss"{% endif %}>
           <td><span class="t-strong">{{ p.name }}</span><br><span class="muted small">{{ p.sku }}</span>
             {% if p.missing_cost %}<span class="badge badge-atencao">Sem custo</span>{% endif %}</td>
           <td class="num">{{ p.units }}</td>
           <td class="num">{{ p.revenue|brl }}</td>
           <td class="num {{ 'text-danger' if p.profit < 0 }}">{{ p.profit|brl }}</td>
-          <td class="num"><span class="badge badge-{{ tone }}">{{ p.margin_pct|pct }}</span></td>
+          <td class="num"><span class="badge badge-{{ tone }}">{% if p.profit < 0 %}<span aria-hidden="true">⚠ </span>{% endif %}{{ p.margin_pct|pct }}</span></td>
         </tr>
       {% endfor %}
       </tbody>

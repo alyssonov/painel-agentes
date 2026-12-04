@@ -1,5 +1,6 @@
 """Tradução dos dados do Mercado Livre para o modelo do painel."""
 
+from app.core.images import safe_image_url
 from app.integrations.olist.dates import to_cents
 from app.models.enums import QuestionStatus
 
@@ -54,6 +55,7 @@ def order_refs(order: dict) -> list[str]:
     return refs
 
 
+
 def _sku_from(entity: dict) -> str | None:
     for attr in entity.get("attributes") or []:
         if attr.get("id") == "SELLER_SKU" and attr.get("value_name"):
@@ -84,6 +86,10 @@ def listing_rows(item: dict) -> list[dict]:
         "catalog_listing": bool(item.get("catalog_listing")),
         "category_id": item.get("category_id") or None,
         "inventory_id": item.get("inventory_id") or None,
+        # Miniatura do anúncio: campos "secure_thumbnail"/"thumbnail" do recurso /items
+        # (developers.mercadolivre.com.br/pt_br/itens-e-buscas — a página recusou a leitura
+        # automática em 04/12/2026; campos já devolvidos pela API /items, lidos com cuidado).
+        "thumbnail": safe_image_url(item.get("secure_thumbnail") or item.get("thumbnail")),
     }
     variations = item.get("variations") or []
     if not variations:

@@ -167,6 +167,11 @@ Situações: 🔴 bloqueia algo · 🟡 em andamento · ⚪ ainda não necessár
 ### B8. Relatório diário por e-mail — ⚪
 - Senha de app do Gmail e e-mails de quem recebe (passo a passo no README).
 
+### B8b. Fotos dos anúncios — 🟡 (04/12/2026)
+- As fotos aparecem em Produtos e na busca de Anúncios depois da próxima leitura dos anúncios
+  (até 6 h na Shopee). As páginas da documentação recusaram a leitura automática: se alguma foto
+  não aparecer com a conta real, me avise (o resto do painel continua igual).
+
 ### B9. WhatsApp — ⚪
 - Conta no WhatsApp Business Platform (Meta) para o relatório por WhatsApp.
 

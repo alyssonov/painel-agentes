@@ -73,6 +73,17 @@ class BreakEven:
     achieved: int          # faturamento do mês até agora
     contribution_pct: float | None  # o que sobra de cada venda depois de custo, taxas, imposto e Ads
     days_left: int
+    day: int = 1  # dia do mês de hoje (para o ritmo)
+
+    @property
+    def on_track(self) -> bool:
+        """No ritmo atual (média por dia até hoje), o mês fecha pagando as despesas?"""
+        if self.done:
+            return True
+        if not self.target or self.day < 1:
+            return False
+        days_in_month = self.day + self.days_left - 1
+        return self.achieved / self.day * days_in_month >= self.target
 
     @property
     def missing(self) -> int:
@@ -101,4 +112,4 @@ def break_even_view(db: Session, today: date) -> BreakEven | None:
     days_in_month = calendar.monthrange(today.year, today.month)[1]
     contribution = dre.gross_profit / dre.revenue * 100 if dre.revenue else None
     return BreakEven(dre.total_expenses, dre.break_even, dre.revenue, contribution,
-                     days_in_month - today.day + 1)
+                     days_in_month - today.day + 1, today.day)

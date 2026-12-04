@@ -88,6 +88,7 @@ class ProductRow:
     extra: ProductExtra | None
     stock: int | None
     listing_brand: str | None = None  # marca mais comum nos anúncios do ML deste produto
+    thumbnail: str | None = None  # foto de um anúncio do produto (ML ou Shopee)
 
     @property
     def brand(self) -> str | None:
@@ -157,13 +158,25 @@ def listing_brands(db: Session) -> dict[int, str]:
     return {pid: c.most_common(1)[0][0] for pid, c in counts.items()}
 
 
+def product_thumbnails(db: Session) -> dict[int, str]:
+    """Foto de cada produto: a miniatura de um anúncio ligado a ele (ativo primeiro)."""
+    out: dict[int, str] = {}
+    rows = db.execute(select(Listing.product_id, Listing.thumbnail, Listing.status)
+                      .where(Listing.product_id.is_not(None), Listing.thumbnail.is_not(None))).all()
+    for product_id, thumb, status in sorted(rows, key=lambda r: r[2] != "active"):
+        out.setdefault(product_id, thumb)
+    return out
+
+
 def list_products(db: Session, q: str = "", flt: str = "", brand: str = "") -> list[ProductRow]:
     """Produtos ativos; a busca acha pelas palavras em qualquer ordem (nome, SKU, marca, moto, fornecedor, local)."""
     stmt = select(Product).where(Product.is_active.is_(True)).order_by(Product.name)
     extras = {e.product_id: e for e in db.scalars(select(ProductExtra))}
     stock = latest_stock(db)
     by_listing = listing_brands(db)
-    rows = [ProductRow(p, extras.get(p.id), stock.get(p.id), by_listing.get(p.id)) for p in db.scalars(stmt)]
+    photos = product_thumbnails(db)
+    rows = [ProductRow(p, extras.get(p.id), stock.get(p.id), by_listing.get(p.id), photos.get(p.id))
+            for p in db.scalars(stmt)]
     wanted = terms(q)
     if wanted:
         rows = [r for r in rows if matches(wanted, r.product.name, r.product.sku, r.brand, r.factory_code, *(

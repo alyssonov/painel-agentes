@@ -96,12 +96,35 @@ def month_summary(db: Session) -> MonthSummary:
     per_channel: dict[str, Totals] = {}
     current = _totals(db, start, today_end, tax_rate, per_channel)
     previous = _totals(db, prev_start, prev_end, tax_rate)
+    return MonthSummary(current, previous, _channel_list(per_channel, current),
+                        f"{MONTHS[today.month - 1]} de {today.year}")
+
+
+def _channel_list(per_channel: dict[str, Totals], total: Totals) -> list[ChannelTotals]:
     channels = []
     for key, totals in sorted(per_channel.items(), key=lambda kv: -kv[1].revenue):
         try:
             label = CHANNEL_LABELS[Channel(key)]
         except ValueError:
             label = key
-        share = totals.revenue / current.revenue * 100 if current.revenue else 0.0
+        share = totals.revenue / total.revenue * 100 if total.revenue else 0.0
         channels.append(ChannelTotals(key, label, totals, share))
-    return MonthSummary(current, previous, channels, f"{MONTHS[today.month - 1]} de {today.year}")
+    return channels
+
+
+# Filtro do quadro "Por marketplace" na Visão geral: (valor na URL, texto ao lado do título, total).
+CHANNEL_PERIODS = {"dia": ("hoje", "Total de hoje"), "semana": ("esta semana", "Total da semana"),
+                   "mes": ("este mês", "Total do mês")}
+
+
+def channels_for(db: Session, period: str, month: MonthSummary | None = None) -> list[ChannelTotals]:
+    """Vendas por marketplace de hoje, desta semana (desde segunda) ou deste mês (até o fim de hoje)."""
+    if period == "mes" and month is not None:
+        return month.channels
+    today = local_today()
+    first = {"dia": today, "semana": today - timedelta(days=today.weekday())}.get(period, today.replace(day=1))
+    start, _ = local_day_bounds_utc(first)
+    _, end = local_day_bounds_utc(today)
+    per_channel: dict[str, Totals] = {}
+    total = _totals(db, start, end, float(get_setting(db, "tax_rate_pct") or 0), per_channel)
+    return _channel_list(per_channel, total)

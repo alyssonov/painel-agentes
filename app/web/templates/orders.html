@@ -18,6 +18,39 @@
   <div class="actions"><button class="btn btn-primary" type="submit">Filtrar</button><a class="btn btn-ghost" href="/pedidos">Limpar</a></div>
 </form>
 
+{# 4 cards do período escolhido × o mesmo tanto de tempo logo antes (sugestão 7, 04/12/2026). #}
+{% macro delta_pill(value) %}{% if value is not none %}<span class="delta {{ 'up' if value >= 0 else 'down' }}">{{ '↗' if value >= 0 else '↘' }} {{ value|abs|pct(0) }}</span>{% endif %}{% endmacro %}
+{% set c = cards %}
+<section class="stats" aria-label="Resumo do período">
+  {% set d = c.delta(c.orders, c.prev_orders) %}
+  <article class="card stat {{ 'tone-info' if d is none else ('tone-ok' if d >= 0 else 'tone-warn') }}">
+    <div class="stat-top"><span class="stat-icon" aria-hidden="true"><svg class="icon"><use href="#i-receipt"/></svg></span>{{ delta_pill(d) }}</div>
+    <p class="stat-label">Pedidos</p>
+    <p class="stat-value">{{ c.orders }}</p>
+    <p class="stat-foot">{{ c.before_label }}: {{ c.prev_orders|plural('pedido') }}</p>
+  </article>
+  {% set d = c.delta(c.revenue, c.prev_revenue) %}
+  <article class="card stat {{ 'tone-info' if d is none else ('tone-ok' if d >= 0 else 'tone-warn') }}">
+    <div class="stat-top"><span class="stat-icon" aria-hidden="true"><svg class="icon"><use href="#i-cart"/></svg></span>{{ delta_pill(d) }}</div>
+    <p class="stat-label">Faturamento</p>
+    <p class="stat-value">{{ c.revenue|brl }}</p>
+    <p class="stat-foot">{{ c.before_label }}: {{ c.prev_revenue|brl }}</p>
+  </article>
+  {% set d = c.delta(c.ticket, c.prev_ticket) %}
+  <article class="card stat {{ 'tone-info' if d is none else ('tone-ok' if d >= 0 else 'tone-warn') }}">
+    <div class="stat-top"><span class="stat-icon" aria-hidden="true"><svg class="icon"><use href="#i-tag"/></svg></span>{{ delta_pill(d) }}</div>
+    <p class="stat-label">Ticket médio</p>
+    <p class="stat-value">{{ c.ticket|brl if c.ticket else '—' }}</p>
+    <p class="stat-foot">{% if c.prev_ticket %}{{ c.before_label }}: {{ c.prev_ticket|brl }}{% else %}valor médio por pedido{% endif %}</p>
+  </article>
+  <article class="card stat {{ 'tone-bad' if c.late else 'tone-ok' }}">
+    <div class="stat-top"><span class="stat-icon" aria-hidden="true"><svg class="icon"><use href="#i-alert"/></svg></span></div>
+    <p class="stat-label">Atrasados</p>
+    <p class="stat-value {{ 'text-danger' if c.late }}">{{ c.late }}</p>
+    <p class="stat-foot">{% if c.late %}<a class="link" href="/pedidos?periodo=30&situacao=atrasado">passaram do prazo de envio →</a>{% else %}nenhum pedido passou do prazo{% endif %}</p>
+  </article>
+</section>
+
 {# Botões rápidos por situação, com a quantidade (layout de 03/12/2026). #}
 {% set base_q = '/pedidos?periodo=' ~ f.period ~ '&canal=' ~ f.channel ~ '&busca=' ~ (f.q|urlencode) %}
 <nav class="quick-chips" aria-label="Situação dos pedidos">

@@ -37,4 +37,6 @@ class Listing(CompanyScoped, TimestampMixin, Base):
     category_id: Mapped[str | None] = mapped_column(String(32), nullable=True)  # categoria do ML (para tendências)
     inventory_id: Mapped[str | None] = mapped_column(String(32), nullable=True)  # código do estoque no Full (ML)
     permalink: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    # Miniatura do anúncio (só https, de um servidor de imagens do marketplace — app/core/images.py).
+    thumbnail: Mapped[str | None] = mapped_column(String(300), nullable=True)
     synced_at: Mapped[datetime] = mapped_column(DateTime)

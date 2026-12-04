@@ -3,6 +3,9 @@
 {% block page_title %}Estoque{% endblock %}
 {% block page_subtitle %}<p class="muted">Estoque do Olist (somente leitura) e ritmo de vendas dos últimos {{ window }} dias. </p>{% endblock %}
 {% block content %}
+{# Quantos dias o estoque dura, com barrinha: vermelha abaixo de 7 dias, âmbar abaixo de 15
+   (sugestão 10, 04/12/2026). A barra enche até 30 dias. #}
+{% macro days_left(d) %}{% if d is none %}—{% else %}{% set n = [d|round(0, 'floor')|int, 0]|max %}<span class="days-cell"><span>{{ n|plural('dia') }}</span><progress class="days-bar {{ 'days-bad' if n < 7 else ('days-warn' if n < 15 else 'days-ok') }}" max="30" value="{{ [n, 30]|min }}">{{ n }}</progress></span>{% endif %}{% endmacro %}
 {% set stock_tab = 'estoque' %}{% include "partials/stock_tabs.html" %}
 <section class="stats" aria-label="Resumo do estoque">
   <article class="card stat {{ 'tone-bad' if counts.esgotado else 'tone-ok' }}">
@@ -54,7 +57,7 @@
           <td class="num">{{ i.available }}{% if i.min_stock %}<br><span class="muted small">mín. {{ i.min_stock }}</span>{% endif %}</td>
           <td class="num">{{ i.on_order or '—' }}</td>
           <td class="num">{{ ('%.1f'|format(i.avg_daily))|replace('.', ',') }}</td>
-          <td class="num">{{ ('%.0f'|format(i.days_left)) ~ ' dias' if i.days_left is not none else '—' }}</td>
+          <td class="num">{{ days_left(i.days_left) }}</td>
           <td class="num t-strong">{{ i.quantity|plural('unidade') }}</td>
           <td class="num">{{ i.total_cost_cents|brl if i.unit_cost_cents else '—' }}</td>
           <td><span class="badge badge-{{ tone }}">{{ label }}</span></td>
@@ -162,7 +165,7 @@
           <td><span class="t-strong">{{ r.name }}</span><br><span class="muted small">{{ r.sku }}</span></td>
           <td class="num">{{ r.available if r.available is not none else '—' }}</td>
           <td class="num">{{ ('%.1f'|format(r.avg_daily))|replace('.', ',') }}</td>
-          <td class="num">{% if r.days_left is not none %}{{ '%.0f'|format(r.days_left) }} dias{% else %}—{% endif %}</td>
+          <td class="num">{{ days_left(r.days_left) }}</td>
           <td>
             {% for l in r.listings %}
               <div class="small {{ 'text-danger' if l.diverges }}">{{ l.channel_label }}: {{ l.quantity }}{% if l.fulfillment %} (Full){% endif %}{% if l.diverges %} — diferente do Olist{% endif %}</div>

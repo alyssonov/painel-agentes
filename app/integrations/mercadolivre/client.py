@@ -202,7 +202,7 @@ class MLClient(ReadOnlyApiClient):
         """GET /items?ids=... — anúncios com estoque, preço, SKU e variações (lotes de 20)."""
         items: list[dict] = []
         attrs = ("id,title,price,available_quantity,status,permalink,seller_custom_field,attributes,variations,shipping,"
-                 "catalog_listing,inventory_id,category_id")
+                 "catalog_listing,inventory_id,category_id,thumbnail,secure_thumbnail")
         for start in range(0, len(item_ids), ITEMS_BATCH):
             batch = item_ids[start:start + ITEMS_BATCH]
             try:

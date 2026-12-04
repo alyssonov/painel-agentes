@@ -4,10 +4,13 @@ from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.requests import Request
 
 from app.config import get_settings
+from app.core.images import CSP_IMAGE_SOURCES
 
-# Só arquivos do próprio painel: nada de scripts ou estilos de terceiros.
+# Só arquivos do próprio painel: nada de scripts ou estilos de terceiros. Imagens: também as
+# miniaturas dos anúncios, direto dos servidores de imagem do Mercado Livre e da Shopee.
 _CSP = (
-    "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; "
+    "default-src 'self'; script-src 'self'; style-src 'self'; "
+    f"img-src 'self' data: {CSP_IMAGE_SOURCES}; "
     "font-src 'self'; connect-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'self'"
 )
 

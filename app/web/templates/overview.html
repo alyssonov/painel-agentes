@@ -102,13 +102,20 @@
         <div class="hour-tile"><span>{{ h.before_total_label }}</span><strong>{{ round_qty(h.yesterday_total) }}</strong></div>
       </div>
     </div>
+    {# Dica ao passar o mouse (sugestão 1, 04/12/2026): cada faixa invisível guarda os textos;
+       o app.js mostra a caixinha e a linha guia. #}
+    <div class="hour-plot" data-hour-plot>
     <svg class="hour-chart" viewBox="0 0 {{ h.width }} {{ h.height }}" preserveAspectRatio="none" role="img" aria-label="{{ h.title }}, {{ 'unidades' if h.metric == 'unidades' else 'faturamento' }} acumulado">
       <path class="hour-yday" d="{{ h.yesterday_path }}"/>
       <path class="hour-area" d="{{ h.today_area }}"/>
       <path class="hour-today" d="{{ h.today_path }}"/>
       <circle class="hour-now" cx="{{ h.now_x }}" cy="{{ h.now_y }}" r="6"/>
       {% for x, label in h.labels %}<text class="hour-label" x="{{ x }}" y="{{ h.height - 6 }}">{{ label }}</text>{% endfor %}
+      {% for x0, x1, name, now_v, before_v in h.points %}<rect class="hour-hit" x="{{ x0 }}" y="0" width="{{ x1 - x0 }}" height="{{ h.height }}" data-title="{{ name }}" data-now="{% if now_v is not none %}{{ h.legend_now }}: {{ qty(now_v)|trim }}{% endif %}" data-before="{% if before_v is not none %}{{ h.legend_before }}: {{ qty(before_v)|trim }}{% endif %}"/>{% endfor %}
     </svg>
+    <div class="hour-guide" hidden></div>
+    <div class="hour-tip" role="status" hidden></div>
+    </div>
   </div>
 </section>
 
@@ -171,7 +178,7 @@
     <div class="goal-head">
       <h2 class="card-title">Meta do mês: {{ goal.goal|brl }}</h2>
     </div>
-    <div class="goal-row">{% set R = goal_ring %}<svg class="goal-ring" viewBox="0 0 120 120" aria-hidden="true"><circle class="ring-bg" cx="60" cy="60" r="{{ R.radius }}"/><circle class="ring-fg" cx="60" cy="60" r="{{ R.radius }}" stroke-dasharray="{{ R.dash }} {{ R.circumference }}"/><text class="ring-pct" x="60" y="67">{{ '%.0f'|format(R.pct) }}%</text></svg><div class="goal-text">
+    <div class="goal-row">{% set R = goal_ring %}<svg class="goal-ring" viewBox="0 0 120 120" aria-hidden="true"><circle class="ring-bg" cx="60" cy="60" r="{{ R.radius }}"/><circle class="ring-fg {{ 'ring-ok' if goal.on_track or goal.done else 'ring-warn' }}" cx="60" cy="60" r="{{ R.radius }}" stroke-dasharray="{{ R.dash }} {{ R.circumference }}"/><text class="ring-pct" x="60" y="67">{{ '%.0f'|format(R.pct) }}%</text></svg><div class="goal-text">
     {% if goal.done %}
     <p class="goal-line"><span class="pill pill-ok">Meta batida!</span> {{ goal.achieved|brl }} vendidos até agora.</p>
     {% else %}
@@ -204,16 +211,16 @@
   </div>
   {% endif %}
   {% if be %}
-  <div class="card goal-pane {{ 'goal-ok' if be.done else 'goal-warn' }}" id="equilibrio">
+  <div class="card goal-pane {{ 'goal-ok' if be.on_track else 'goal-warn' }}" id="equilibrio">
     <div class="goal-head">
       <h2 class="card-title">Ponto de equilíbrio{% if be.target %}: {{ be.target|brl }}{% endif %}</h2>
     </div>
     {% if be.target %}
-    <div class="goal-row">{% set R = be_ring %}<svg class="goal-ring" viewBox="0 0 120 120" aria-hidden="true"><circle class="ring-bg" cx="60" cy="60" r="{{ R.radius }}"/><circle class="ring-fg" cx="60" cy="60" r="{{ R.radius }}" stroke-dasharray="{{ R.dash }} {{ R.circumference }}"/><text class="ring-pct" x="60" y="67">{{ '%.0f'|format(R.pct) }}%</text></svg><div class="goal-text">
+    <div class="goal-row">{% set R = be_ring %}<svg class="goal-ring" viewBox="0 0 120 120" aria-hidden="true"><circle class="ring-bg" cx="60" cy="60" r="{{ R.radius }}"/><circle class="ring-fg {{ 'ring-ok' if be.on_track else 'ring-warn' }}" cx="60" cy="60" r="{{ R.radius }}" stroke-dasharray="{{ R.dash }} {{ R.circumference }}"/><text class="ring-pct" x="60" y="67">{{ '%.0f'|format(R.pct) }}%</text></svg><div class="goal-text">
     {% if be.done %}
     <p class="goal-line"><span class="pill pill-ok">Despesas do mês pagas!</span> O que sobrar daqui em diante é lucro.</p>
     {% else %}
-    <p class="goal-line">Faltam <strong>{{ be.missing|brl }}</strong> para pagar as despesas · <span class="pill pill-warn">ainda não pagou</span></p>
+    <p class="goal-line">Faltam <strong>{{ be.missing|brl }}</strong> para pagar as despesas · {% if be.on_track %}<span class="pill pill-ok">no ritmo de pagar</span>{% else %}<span class="pill pill-warn">atrás do ritmo</span>{% endif %}</p>
     <p class="goal-more">Precisa de <strong>{{ be.per_day|brl }} por dia</strong> {{ 'no' if be.days_left == 1 else 'nos' }} {{ be.days_left|plural('dia') }} que {{ be.days_left|plural_words('falta', 'faltam') }} · cada venda deixa {{ be.contribution_pct|pct }} depois dos custos</p>
     {% endif %}
     </div></div>
@@ -260,11 +267,18 @@
     </div>
     {% with c = revenue_chart, aria = "Faturamento por dia nos últimos 30 dias" %}{% include "partials/bar_chart.html" %}{% endwith %}
   </section>
-  <section class="card mk-card" aria-labelledby="mk-title">
-    <div class="card-head"><h2 id="mk-title" class="card-title">Por marketplace</h2><span class="muted small">este mês</span></div>
-    {% if month.channels %}
+  {# Filtro Dia / Semana / Mês (sugestão 5, 04/12/2026); abre no mês, como antes. #}
+  <section class="card mk-card" id="marketplaces" aria-labelledby="mk-title">
+    <div class="card-head mk-head"><h2 id="mk-title" class="card-title">Por marketplace <span class="muted small">{{ mk_periods[mk_period][0] }}</span></h2>
+      <div class="segmented segmented-mini" role="group" aria-label="Período">
+        {% for value, label in compare_modes %}
+        <button type="button" class="seg{% if mk_period == value %} is-active{% endif %}" aria-pressed="{{ 'true' if mk_period == value else 'false' }}"
+                hx-get="{{ overview_url(canais=value) }}" hx-select="#marketplaces" hx-target="#marketplaces" hx-swap="outerHTML" hx-push-url="true">{{ label }}</button>
+        {% endfor %}
+      </div></div>
+    {% if mk_channels %}
     <ul class="mk-list">
-      {% for c in month.channels %}
+      {% for c in mk_channels %}
       <li class="mk-row">
         <span class="mk-name"><span class="chip chip-{{ c.channel }}">{{ c.label }}</span></span>
         <span class="mk-value">{{ c.totals.revenue|brl }}</span>
@@ -273,8 +287,8 @@
       </li>
       {% endfor %}
     </ul>
-    <p class="mk-total"><span class="muted">Total do mês</span><strong>{{ month.channels|sum(attribute='totals.revenue')|brl }}</strong></p>
-    {% else %}<p class="muted">Nenhuma venda neste mês ainda.</p>{% endif %}
+    <p class="mk-total"><span class="muted">{{ mk_periods[mk_period][1] }}</span><strong>{{ mk_channels|sum(attribute='totals.revenue')|brl }}</strong></p>
+    {% else %}<p class="empty-friendly">Nenhuma venda {{ mk_periods[mk_period][0] }}.</p>{% endif %}
   </section>
 </div>
 
@@ -299,9 +313,15 @@
     <ol class="top-list">
       {% for t in top_products %}
       <li class="top-row"><span class="top-pos">{{ loop.index }}</span>
-        <div class="top-main"><p class="top-name">{{ t.title }} <span class="top-share">{{ t.pct|pct(0) }} {{ 'do faturamento' if top_metric == 'valor' else 'das unidades' }}</span></p>
+        {# Nome abre a página do produto; ao lado, quantas posições subiu ou caiu (sugestões 3 e 4). #}
+        <div class="top-main"><p class="top-name">{% if t.product_id %}<a class="top-link" href="/produtos/{{ t.product_id }}">{{ t.title }}</a>{% else %}{{ t.title }}{% endif %}
+          {% if t.moved is none %}<span class="rank-move rank-new" data-tip="Não vendeu {{ top_before[top_period] }}">novo</span>
+          {% elif t.moved > 0 %}<span class="rank-move rank-up" data-tip="Em relação a {{ top_before[top_period] }}">▲ subiu {{ t.moved }}</span>
+          {% elif t.moved < 0 %}<span class="rank-move rank-down" data-tip="Em relação a {{ top_before[top_period] }}">▼ caiu {{ -t.moved }}</span>
+          {% else %}<span class="rank-move rank-same" data-tip="Mesma posição que {{ top_before[top_period] }}">= mesma posição</span>{% endif %}
+          <span class="top-share">{{ t.pct|pct(0) }} {{ 'do faturamento' if top_metric == 'valor' else 'das unidades' }}</span></p>
           <progress class="top-bar" max="100" value="{{ t.pct }}">{{ t.pct }}%</progress></div>
-        <span class="top-units">{% if top_metric == 'valor' %}{{ t.revenue|brl }}<span class="muted small">{{ t.units }} unidade{{ "s" if t.units != 1 }}</span>{% else %}{{ t.units }} unidade{{ "s" if t.units != 1 }}<span class="muted small">{{ t.revenue|brl }}</span>{% endif %}</span></li>
+        <span class="top-units">{% if top_metric == 'valor' %}{{ t.revenue|brl }}<span class="muted small">{{ t.units|plural('unidade') }}</span>{% else %}{{ t.units|plural('unidade') }}<span class="muted small">{{ t.revenue|brl }}</span>{% endif %}</span></li>
       {% endfor %}
     </ol>
     {% else %}<p class="empty-friendly">Nenhuma venda {{ top_periods[top_period] }}.</p>{% endif %}

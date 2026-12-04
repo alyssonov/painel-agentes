@@ -392,3 +392,60 @@ document.querySelectorAll("[data-file-form]").forEach(function (form) {
     requestAnimationFrame(step);
   });
 })();
+
+// Dica do gráfico de comparação da Visão geral: ao passar o mouse numa hora/dia, mostra uma linha
+// guia e uma caixinha com o acumulado do período atual e do anterior. Delegado no documento porque
+// o gráfico é trocado pelo HTMX (filtros e atualização automática).
+(function () {
+  function hide(plot) {
+    plot.querySelector(".hour-tip").hidden = true;
+    plot.querySelector(".hour-guide").hidden = true;
+  }
+  document.addEventListener("mouseover", function (ev) {
+    var hit = ev.target.closest && ev.target.closest(".hour-hit");
+    if (!hit) return;
+    var plot = hit.closest("[data-hour-plot]");
+    var tip = plot.querySelector(".hour-tip"), guide = plot.querySelector(".hour-guide");
+    var box = plot.getBoundingClientRect(), r = hit.getBoundingClientRect();
+    tip.textContent = "";
+    var title = document.createElement("strong");
+    title.textContent = hit.getAttribute("data-title");
+    tip.appendChild(title);
+    ["data-now", "data-before"].forEach(function (name, i) {
+      var text = hit.getAttribute(name);
+      if (!text) return;
+      var line = document.createElement("span");
+      line.className = i === 0 ? "tip-now" : "tip-before";
+      line.textContent = text;
+      tip.appendChild(line);
+    });
+    var x = r.right - box.left;
+    guide.style.left = x + "px";
+    guide.hidden = false;
+    tip.hidden = false;
+    // A caixinha fica à direita da linha; perto da borda, passa para a esquerda.
+    var left = x + 12;
+    if (left + tip.offsetWidth > box.width) left = x - 12 - tip.offsetWidth;
+    tip.style.left = Math.max(0, left) + "px";
+  });
+  document.addEventListener("mouseout", function (ev) {
+    var plot = ev.target.closest && ev.target.closest("[data-hour-plot]");
+    if (plot && !(ev.relatedTarget && plot.contains(ev.relatedTarget) && ev.relatedTarget.closest(".hour-hit"))) hide(plot);
+  });
+})();
+
+// Carregando: enquanto um filtro busca a parte nova da página (HTMX), a parte que vai ser trocada
+// mostra formas cinzas no lugar dos números (sugestão 12, 04/12/2026). A atualização automática
+// de fundo ([data-auto]) não usa isto, para a tela não "piscar" a cada minuto.
+(function () {
+  document.addEventListener("htmx:beforeRequest", function (ev) {
+    var target = ev.detail && ev.detail.target;
+    if (target && target.classList) target.classList.add("is-loading");
+  });
+  ["htmx:afterRequest", "htmx:responseError", "htmx:sendError"].forEach(function (name) {
+    document.addEventListener(name, function (ev) {
+      var target = ev.detail && ev.detail.target;
+      if (target && target.classList) target.classList.remove("is-loading");
+    });
+  });
+})();
