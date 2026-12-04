@@ -121,6 +121,10 @@ Situações: 🔴 bloqueia algo · 🟡 em andamento · ⚪ ainda não necessár
   estão fechados desde nov/2024; só a **loja** pode pedir, pelo **gerente de contas
   (RM)** da Shopee (grupo de permissões `v2.sellerchat`, app "Atacadao"). Sem RM,
   o chat continua no app/Seller Centre da Shopee.
+- 🟡 **Estoque no Full da Shopee (04/12):** pedido do dono. Falta colar aqui o trecho
+  `stock_info_v2` (campos `summary_info`, `seller_stock`, `shopee_stock`) da página
+  v2.product.get_item_base_info do open.shopee.com — o site estava fora do ar em 04/12.
+  Com o texto, vira a aba "Estoque no Full (Shopee)" no Estoque.
 - ⏰ **A Live API Partner Key vence em 27/05/2027** — renovar no Console da
   Shopee antes disso e trocar no `.env`, senão a Shopee desconecta.
 
