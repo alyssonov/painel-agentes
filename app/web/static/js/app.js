@@ -288,32 +288,6 @@ document.querySelectorAll("form.hist-filters[method=get]").forEach(function (for
   }, 60000);
 })();
 
-// Menu lateral: grupos que abrem e fecham. A escolha fica guardada neste navegador;
-// o grupo da página aberta nunca fica fechado.
-(function () {
-  var KEY = "menu-grupos";
-  var saved = {};
-  try { saved = JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch (e) { saved = {}; }
-  function set(group, open) {
-    group.classList.toggle("is-closed", !open);
-    var b = group.querySelector(".nav-group-title");
-    if (b) b.setAttribute("aria-expanded", open ? "true" : "false");
-  }
-  document.querySelectorAll("[data-nav-group]").forEach(function (group) {
-    var name = group.dataset.navGroup;
-    if (name in saved && !group.hasAttribute("data-has-active")) set(group, saved[name]);
-  });
-  document.addEventListener("click", function (event) {
-    var button = event.target.closest(".nav-group-title");
-    if (!button) return;
-    var group = button.closest("[data-nav-group]");
-    var open = group.classList.contains("is-closed");
-    set(group, open);
-    saved[group.dataset.navGroup] = open;
-    try { localStorage.setItem(KEY, JSON.stringify(saved)); } catch (e) {}
-  });
-})();
-
 // Linhas agrupadas de tabela (ex.: Caixa previsto): clique abre e fecha os dias do grupo.
 document.addEventListener("click", function (event) {
   var button = event.target.closest("[data-toggle-rows]");

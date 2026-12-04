@@ -111,13 +111,7 @@ details > summary { cursor: pointer; }
 .nav { display: flex; flex-direction: column; gap: 14px; }
 .nav-group { display: flex; flex-direction: column; gap: 2px; }
 .nav-group-title { font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .08em;
-  color: var(--nav-group); padding: 2px 12px 4px; display: flex; justify-content: space-between; align-items: center;
-  width: 100%; background: none; border: 0; font-family: inherit; cursor: pointer; text-align: left; border-radius: 6px; }
-.nav-group-title::after { content: "▾"; font-size: 11px; }
-.nav-group-title:hover { color: var(--ink-2); }
-.nav-group-title:focus-visible { outline: none; box-shadow: var(--focus); }
-.nav-group.is-closed .nav-group-title::after { content: "▸"; }
-.nav-group.is-closed .nav-item { display: none; }
+  color: var(--nav-group); padding: 0 12px 4px; }
 .nav-item { position: relative; display: flex; align-items: center; gap: 11px; padding: 8px 12px;
   border-radius: var(--radius-sm); text-decoration: none; color: var(--ink-2); font-weight: 500; font-size: 14px; }
 .nav-item .icon { color: var(--muted); }
@@ -552,7 +546,6 @@ form > .card { margin-bottom: 16px; }
   .nav { flex-direction: row; overflow-x: auto; padding-bottom: 8px; gap: 2px; }
   .nav-group { flex-direction: row; gap: 2px; }
   .nav-group-title { display: none; }
-  .nav-group.is-closed .nav-item { display: flex; }
   .nav-item { white-space: nowrap; }
   .nav-item.is-active::before { display: none; }
   .conn-grid { grid-template-columns: minmax(0, 1fr); }

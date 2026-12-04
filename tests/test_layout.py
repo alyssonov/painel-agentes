@@ -56,14 +56,10 @@ def test_titulos_iguais_ao_menu(logged_client):
 
 # --- Melhorias de 03/12/2026 (itens 2 a 8 e 10) ---
 
-def test_menu_com_grupos_recolhiveis(logged_client):
+def test_menu_sem_grupos_recolhiveis(logged_client):
+    # Grupos recolhíveis foram desfeitos a pedido do dono (04/12/2026): o menu mostra tudo.
     html = logged_client.get("/pedidos").text
-    assert 'class="nav-group-title"' in html and "aria-expanded" in html
-    # Grupos longos começam fechados; o grupo da página aberta fica aberto.
-    assert 'data-nav-group="Financeiro"' in html and "is-closed" in html
-    margin = logged_client.get("/margem").text
-    assert 'class="nav-group" data-nav-group="Financeiro"' in margin or \
-        'class="nav-group" data-nav-group="Financeiro" data-has-active' in margin
+    assert '<p class="nav-group-title">Financeiro</p>' in html and "is-closed" not in html
 
 
 def test_aviso_amigavel_e_passos_em_contas_conectadas(logged_client, monkeypatch):

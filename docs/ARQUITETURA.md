@@ -1030,9 +1030,7 @@ Decisão do dono: aplicar os pacotes de layout de leitura e dinâmico.
 - **Barras de rolagem:** finas (8px), cor `--line`, azul ao passar o mouse (opção A do dono), no topo do `app.css`.
 - **Celular:** adiado a pedido do dono (03/12/2026) — não é prioridade agora.
 - **Segunda rodada (03/12/2026, itens aprovados pelo dono; ficaram de fora o número de pendências no menu e a troca do botão do robô):**
-  - **Menu recolhível:** cada grupo tem título-botão (▾/▸). Financeiro, Inteligência e
-    Administração começam fechados, exceto o grupo da página aberta; a escolha fica no
-    navegador (`localStorage` "menu-grupos").
+  - **Menu recolhível:** feito e desfeito a pedido do dono (04/12/2026) — os grupos ficam sempre abertos.
   - **Avisos de configuração amigáveis** (`partials/setup_notice.html`): Agentes,
     Relatórios e Automações dizem só o que falta ("A IA ainda não está ligada…"); os
     passos técnicos ficam em Contas conectadas (`#ligar-ia`, `#ligar-email`).

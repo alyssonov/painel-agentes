@@ -8,14 +8,9 @@
       <span class="brand-name">Gerente <span class="brand-sub">do ano</span></span>
     </div>
     <nav class="nav" aria-label="Menu principal">
-      {# Grupos abrem e fecham com um clique (decisão de 03/12/2026). Fechados por padrão:
-         Financeiro, Inteligência e Administração; o grupo da página aberta fica sempre aberto.
-         A escolha de cada pessoa fica guardada no navegador (app.js). #}
       {% for title, items in nav_groups %}
-      {% set has_active = items|selectattr(0, 'equalto', active_nav)|list %}
-      {% set closed = title in ('Financeiro', 'Inteligência', 'Administração') and not has_active %}
-      <div class="nav-group{% if closed %} is-closed{% endif %}"{% if title %} data-nav-group="{{ title }}"{% if has_active %} data-has-active{% endif %}{% endif %}>
-        {% if title %}<button type="button" class="nav-group-title" aria-expanded="{{ 'false' if closed else 'true' }}">{{ title }}</button>{% endif %}
+      <div class="nav-group">
+        {% if title %}<p class="nav-group-title">{{ title }}</p>{% endif %}
         {% for href, label, icon in items %}
         <a href="{{ href }}" class="nav-item{% if active_nav == href %} is-active{% endif %}"
            {% if active_nav == href %}aria-current="page"{% endif %}>

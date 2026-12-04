@@ -32,7 +32,7 @@ Situações: 🔴 bloqueia algo · 🟡 em andamento · ⚪ ainda não necessár
 | T15 | **Imposto por estado**: preencher Lucro Real, GO, marcar "benefício/carga efetiva", carga **7,24%** fora e dentro do estado (3º tri do demonstrativo do contador) e PIS/Cofins **0%** (saldo credor de R$ 780 mil); depois "Usar X% na precificação". Perguntar ao contador: (1) o DIFAL das vendas para consumidor de outro estado está nos 7,24% ou é pago à parte por guia? (2) o saldo credor de PIS/Cofins pode pagar outros impostos (se sim, usar ~5,8%)? (3) a filial 0002 vende nos marketplaces? | Precificação → Impostos e custos (bloco "Imposto por estado") | 🟡 |
 | T16 | **Impulsionador da Shopee**: em Agentes, ligar o "Impulsionador da Shopee" (começa no manual) e aprovar as propostas em Anúncios → Impulsionar na Shopee; se quiser, passar para o automático | Inteligência → Agentes | ⚪ quando quiser |
 | T17 | Conferir as telas novas depois da próxima leitura do ML: **Catálogo do ML** (preço para ganhar), **Estoque no Full** e **Tendências** | Precificação → Catálogo do ML · Estoque → Estoque no Full · Anúncios → Tendências | ⚪ quando quiser |
-| T18 | Conferir o layout novo (Precificação em grupos, Sugestões de preço em Precificação, aprovar sem recarregar, Pedidos com botões rápidos, menu recolhível, abas de Anúncios e Pós-venda, gráfico do Caixa previsto) e me dizer o que ajustar | Todo o painel | ⚪ quando quiser |
+| T18 | Conferir o layout novo (Precificação em grupos, Sugestões de preço em Precificação, aprovar sem recarregar, Pedidos com botões rápidos, abas de Anúncios e Pós-venda, gráfico do Caixa previsto) e me dizer o que ajustar | Todo o painel | ⚪ quando quiser |
 
 ## A. Decisões (preciso da sua resposta antes de mexer)
 
