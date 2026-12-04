@@ -17,7 +17,7 @@ from app.services.store_settings import get_setting, set_setting
 # Tipo → (nome no painel, origens que entram nele). A ordem é a dos botões.
 CATEGORIES: dict[str, tuple[str, tuple[str, ...]]] = {
     "envios": ("Envios", ("despacho",)),
-    "estoque": ("Estoque", ("estoque",)),
+    "estoque": ("Estoque", ("estoque", "full", "full_shopee")),
     "datas": ("Datas fortes de venda", ("calendario",)),
     "lucro": ("Lucro, preços e custos", ("margem", "precos", "onix")),
     "atendimento": ("Perguntas e pós-venda", ("perguntas", "perguntas_espera", "posvenda", "avaliacoes")),

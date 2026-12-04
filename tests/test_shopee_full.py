@@ -49,3 +49,41 @@ def test_aba_no_estoque(logged_client, db):
     html = logged_client.get("/estoque-precos/full-shopee").text
     assert "Estoque no Full (Shopee)" in html and "Anúncios no Full da Shopee" in html
     assert "Estoque no Full (Shopee)" in logged_client.get("/estoque-precos").text
+
+
+def test_avisos_do_full_da_shopee(db):
+    from app.services.shopee_full import shopee_full_alerts
+
+    _listing(db, "1", full=0, sku="LUVA")
+    _listing(db, "2", full=5, sku="CAPA")
+    _listing(db, "3", full=100, sku="CAPA2")
+    _sale(db, "LUVA", 6)
+    _sale(db, "CAPA", 30)   # 1 por dia → 5 dias
+    _sale(db, "CAPA2", 30)  # 1 por dia → 100 dias
+    db.commit()
+    specs = {s.key: s for s in shopee_full_alerts(db)}
+    assert set(specs) == {"acabou:1", "acabando:2"}
+    assert specs["acabou:1"].title == "Acabou no Full da Shopee: Anúncio 1"
+    assert "5 dias" in specs["acabando:2"].detail
+
+
+def test_dias_do_mandar_mais_configuraveis(logged_client, db):
+    from tests.conftest import csrf_from
+    from app.services.full_stock import send_days
+
+    _listing(db, "2", full=25, sku="CAPA")
+    _sale(db, "CAPA", 30)   # 1 por dia → 25 dias: "Em dia" com 20, "Mandar mais" com 30
+    db.commit()
+    assert shopee_full_view(db).rows[0].situation[0] == "Em dia"
+    html = logged_client.get("/estoque-precos/full-shopee").text
+    assert 'action="/estoque-precos/full-shopee/dias"' in html
+    r = logged_client.post("/estoque-precos/full-shopee/dias", data={"csrf_token": csrf_from(html), "days": "30"}, follow_redirects=False)
+    assert r.status_code == 303
+    db.expire_all()
+    assert send_days(db, "shopee") == 30 and send_days(db, "ml") == 20
+    assert shopee_full_view(db).rows[0].situation[0] == "Mandar mais"
+    bad = logged_client.post("/estoque-precos/full/dias", data={"csrf_token": csrf_from(html), "days": "500"}, follow_redirects=False)
+    assert bad.status_code == 303
+    db.expire_all()
+    assert send_days(db, "ml") == 20
+    assert logged_client.post("/estoque-precos/xyz/dias", data={"csrf_token": csrf_from(html), "days": "5"}, follow_redirects=False).status_code in (403, 404)

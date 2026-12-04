@@ -5,7 +5,7 @@ from datetime import timedelta
 import csv
 import io
 
-from fastapi import APIRouter, Depends, Form, Request
+from fastapi import APIRouter, Depends, Form, HTTPException, Request
 from fastapi.responses import RedirectResponse, Response
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
@@ -14,7 +14,8 @@ from app.agents.config import agent_rules, has_real_data
 from app.core.db import get_db, utcnow
 from app.core.timeutil import local_day_bounds_utc, local_today, to_local
 from app.agents.prices import VERDICT_LABELS
-from app.core import actions
+from app.core import actions, audit
+from app.core.text import plural
 from app.models import Action, Agent, Order, Payment, PriceReference
 from app.models.enums import CHANNEL_LABELS, ActionStatus, ActionType, Channel, KanbanStatus
 from app.services.dashboard import money_confirmed, order_margin
@@ -436,18 +437,46 @@ def reject_price(request: Request, action_id: int, db: Session = Depends(get_db)
 def shopee_full_page(request: Request, db: Session = Depends(get_db), user: User = Depends(current_user)):
     """Estoque no Full da Shopee: no armazém da Shopee, com a loja e quando acaba. Só leitura."""
     from app.agents.config import has_real_data
-    from app.services.full_stock import SALES_DAYS, SEND_MORE_DAYS
+    from app.services.full_stock import SALES_DAYS, send_days
     from app.services.shopee_full import shopee_full_view
 
     return render(request, "shopee_full.html", {"v": shopee_full_view(db, demo=not has_real_data(db)),
-                                                "sales_days": SALES_DAYS, "send_days": SEND_MORE_DAYS}, db=db)
+                                                "sales_days": SALES_DAYS, "send_days": send_days(db, "shopee"),
+                                                "days_url": "/estoque-precos/full-shopee/dias"}, db=db)
 
 
 @router.get("/estoque-precos/full")
 def full_page(request: Request, db: Session = Depends(get_db), user: User = Depends(current_user)):
     """Estoque no Full do Mercado Livre: disponível, preso (com motivo) e quando acaba. Só leitura."""
     from app.agents.config import has_real_data
-    from app.services.full_stock import SALES_DAYS, SEND_MORE_DAYS, full_view
+    from app.services.full_stock import SALES_DAYS, full_view, send_days
 
     return render(request, "full_stock.html", {"v": full_view(db, demo=not has_real_data(db)),
-                                               "sales_days": SALES_DAYS, "send_days": SEND_MORE_DAYS}, db=db)
+                                               "sales_days": SALES_DAYS, "send_days": send_days(db, "ml"),
+                                               "days_url": "/estoque-precos/full/dias"}, db=db)
+
+
+@router.post("/estoque-precos/{tab}/dias", dependencies=[Depends(verify_csrf)])
+def full_send_days_save(tab: str, request: Request, days: str = Form(""), db: Session = Depends(get_db),
+                        user: User = Depends(current_user)):
+    """Guarda abaixo de quantos dias de estoque no Full o painel avisa "Mandar mais" (por marketplace)."""
+    from app.services.full_stock import SEND_DAYS_KEYS, send_days
+    from app.services.store_settings import set_setting
+
+    channel = {"full": "ml", "full-shopee": "shopee"}.get(tab)
+    if channel is None:
+        raise HTTPException(404)
+    try:
+        value = int(days.strip())
+    except ValueError:
+        value = 0
+    if not 1 <= value <= 90:
+        flash(request, "Informe um número de dias entre 1 e 90.", "erro")
+        return RedirectResponse(f"/estoque-precos/{tab}", status_code=303)
+    before = send_days(db, channel)
+    set_setting(db, SEND_DAYS_KEYS[channel], value)
+    audit.record(db, actor=f"user:{user.id}", event="loja.full_dias", target_type="regra",
+                 target_id=SEND_DAYS_KEYS[channel], details={"antes": before, "depois": value})
+    db.commit()
+    flash(request, f"Pronto: avisa para mandar mais quando o estoque no Full durar menos de {plural(value, 'dia')}.")
+    return RedirectResponse(f"/estoque-precos/{tab}", status_code=303)

@@ -1,0 +1,8 @@
+{% if can("configurar_loja") %}
+<form method="post" action="{{ days_url }}" class="inline-form full-days">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  <label class="field field-inline"><span>Avisar "Mandar mais" quando o estoque no Full durar menos de</span>
+    <span class="input-group"><input type="number" name="days" min="1" max="90" step="1" value="{{ send_days }}" class="input-days" aria-label="Dias"><span class="addon">dias</span></span></label>
+  <button class="btn" type="submit">Salvar</button>
+</form>
+{% endif %}

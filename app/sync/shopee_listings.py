@@ -16,6 +16,7 @@ from datetime import timedelta
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.core.alerts import sync_alerts
 from app.core.images import safe_image_url
 from app.integrations.errors import AuthExpired, IntegrationError, TemporaryError
 from app.integrations.olist.dates import to_cents
@@ -105,6 +106,10 @@ def sync_shopee_listings(db: Session, client: ShopeeClient, account, started) ->
     for row in db.scalars(select(Listing).where(Listing.channel == Channel.SHOPEE, Listing.status != "closed")):
         if "-" not in row.external_id and row.external_id in closed_parents:
             row.status = "closed"
+    db.flush()
+    from app.services.shopee_full import shopee_full_alerts
+
+    sync_alerts(db, "full_shopee", shopee_full_alerts(db))
     set_cursor(account, "cursor_anuncios", started)
     db.commit()
     return len(items)

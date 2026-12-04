@@ -19,6 +19,19 @@ from app.core.text import plural
 SALES_DAYS = 30
 SEND_MORE_DAYS = 20  # menos que isso de estoque no Full = hora de mandar mais (o envio leva dias)
 MAX_ALERTS = 6
+# Dias configuráveis em cada aba do Full (store_settings); sem configuração, SEND_MORE_DAYS.
+SEND_DAYS_KEYS = {"ml": "full_send_days_ml", "shopee": "full_send_days_shopee"}
+
+
+def send_days(db: Session, channel: str) -> int:
+    """Abaixo de quantos dias de estoque no Full o painel pede para mandar mais (1 a 90)."""
+    from app.services.store_settings import get_setting
+
+    try:
+        value = int(get_setting(db, SEND_DAYS_KEYS[channel]) or SEND_MORE_DAYS)
+    except (TypeError, ValueError):
+        return SEND_MORE_DAYS
+    return min(max(value, 1), 90)
 # Motivos do estoque não disponível (doc. "Envios Fulfillment").
 NOT_AVAILABLE = {
     "damaged": "danificado", "damage": "danificado", "lost": "perdido", "withdrawal": "reservado para retirada",
@@ -40,6 +53,7 @@ class FullRow:
     s: FullStock
     avg_daily: float
     blocked: list[str] = field(default_factory=list)  # "3 danificado (2 chegou danificado)"
+    send_days: int = SEND_MORE_DAYS
 
     @property
     def days_left(self) -> float | None:
@@ -53,7 +67,7 @@ class FullRow:
             return ("Acabou no Full", "erro") if self.avg_daily > 0 else ("Sem estoque no Full", "pausado")
         if self.avg_daily <= 0:
             return "Sem venda em 30 dias", "info"
-        if self.days_left is not None and self.days_left < SEND_MORE_DAYS:
+        if self.days_left is not None and self.days_left < self.send_days:
             return "Mandar mais", "atencao"
         return "Em dia", "ok"
 
@@ -104,10 +118,10 @@ def full_view(db: Session, *, demo: bool = False) -> FullView:
                 Order.channel == Channel.ML, Order.is_demo.is_(True), Order.ordered_at >= since)
                 .group_by(OrderItem.title)).all():
             sales.setdefault(f"title:{title}", float(units or 0) / SALES_DAYS)
-    rows = []
+    rows, days = [], send_days(db, "ml")
     for s in db.scalars(select(FullStock).where(FullStock.is_demo.is_(demo))):
         avg = sales.get(s.inventory_id) or sales.get(s.item_id or "") or sales.get(f"title:{s.title}", 0.0)
-        rows.append(FullRow(s, avg, _blocked(s.detail)))
+        rows.append(FullRow(s, avg, _blocked(s.detail), days))
     rank = {"erro": 0, "atencao": 1, "info": 2, "ok": 3, "pausado": 4}
     rows.sort(key=lambda r: (rank.get(r.situation[1], 5), r.days_left if r.days_left is not None else 1e9))
     checked = max((r.s.checked_at for r in rows if r.s.checked_at), default=None)

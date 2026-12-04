@@ -1371,3 +1371,5 @@ select.is-open { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent
 .pick-month.is-off { color: var(--chart-base); cursor: default; }
 .pick-extra { margin-top: 6px; border-top: 1px solid var(--line); border-radius: 0 0 var(--radius-sm) var(--radius-sm); }
 @media print { .pick-pop { display: none; } }
+.full-days { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line); }
+.full-days .input-days { width: 80px; }

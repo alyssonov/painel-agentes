@@ -11,16 +11,19 @@ from datetime import datetime, timedelta
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
+from app.core.alerts import AlertSpec
 from app.core.db import utcnow
+from app.core.text import plural
 from app.models import Listing, Order, OrderItem
-from app.models.enums import Channel, KanbanStatus
-from app.services.full_stock import SALES_DAYS, SEND_MORE_DAYS
+from app.models.enums import AlertSeverity, Channel, KanbanStatus
+from app.services.full_stock import MAX_ALERTS, SALES_DAYS, SEND_MORE_DAYS, send_days
 
 
 @dataclass
 class ShopeeFullRow:
     listing: Listing
     avg_daily: float
+    send_days: int = SEND_MORE_DAYS
 
     @property
     def full(self) -> int:
@@ -37,7 +40,7 @@ class ShopeeFullRow:
             return ("Acabou no Full", "erro") if self.avg_daily > 0 else ("Sem estoque no Full", "pausado")
         if self.avg_daily <= 0:
             return "Sem venda em 30 dias", "info"
-        if self.days_left is not None and self.days_left < SEND_MORE_DAYS:
+        if self.days_left is not None and self.days_left < self.send_days:
             return "Mandar mais", "atencao"
         return "Em dia", "ok"
 
@@ -70,15 +73,38 @@ def shopee_full_view(db: Session, *, demo: bool = False) -> ShopeeFullView:
     listings = db.scalars(select(Listing).where(
         Listing.channel == Channel.SHOPEE, Listing.status != "closed",
         or_(Listing.fulfillment.is_(True), Listing.full_quantity > 0)))
-    rows = []
+    rows, days = [], send_days(db, "shopee")
     for li in listings:
         avg = by_product.get(li.product_id) if li.product_id else None
         if avg is None:
             avg = by_sku.get((li.sku or "").lower(), 0.0)
-        rows.append(ShopeeFullRow(li, avg))
+        rows.append(ShopeeFullRow(li, avg, days))
     rank = {"erro": 0, "atencao": 1, "info": 2, "ok": 3, "pausado": 4}
     rows.sort(key=lambda r: (rank.get(r.situation[1], 5), r.days_left if r.days_left is not None else 1e9))
     checked = max((r.listing.synced_at for r in rows if r.listing.synced_at), default=None)
     return ShopeeFullView(rows, checked, sum(r.full for r in rows),
                           sum(r.listing.seller_quantity or 0 for r in rows),
                           sum(r.listing.reserved_quantity or 0 for r in rows))
+
+
+def shopee_full_alerts(db: Session) -> list[AlertSpec]:
+    """Acabou no Full da Shopee (urgente) e acabando (mandar mais), os primeiros MAX_ALERTS + resumo."""
+    specs = []
+    for row in shopee_full_view(db).rows:
+        label, tone = row.situation
+        name = row.listing.title + (f" ({row.listing.variation_label})" if row.listing.variation_label else "")
+        if tone == "erro":
+            specs.append(AlertSpec(f"acabou:{row.listing.external_id}", AlertSeverity.CRITICAL,
+                                   f"Acabou no Full da Shopee: {name}",
+                                   f"Vendia cerca de {row.avg_daily:.1f} por dia. Mande mais unidades ao armazém da Shopee.".replace(".", ",", 1),
+                                   "pagina"))
+        elif tone == "atencao":
+            specs.append(AlertSpec(f"acabando:{row.listing.external_id}", AlertSeverity.WARNING,
+                                   f"Mandar mais para o Full da Shopee: {name}",
+                                   f"Restam {row.full} no Full da Shopee, para cerca de {plural(round(row.days_left), 'dia')}.",
+                                   "pagina"))
+    if len(specs) > MAX_ALERTS:
+        rest = len(specs) - MAX_ALERTS
+        specs = specs[:MAX_ALERTS] + [AlertSpec("resumo", AlertSeverity.INFO, f"Mais {plural(rest, 'aviso')} do Full da Shopee",
+                                                "Veja em Estoque → No Full (Shopee).", "pagina")]
+    return specs
