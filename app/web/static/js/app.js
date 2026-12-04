@@ -305,3 +305,37 @@ document.addEventListener("click", function (event) {
   button.parentElement.querySelectorAll("[data-more]").forEach(function (item) { item.hidden = false; });
   button.remove();
 });
+
+// Escolha de colunas de uma tabela ([data-col-picker] + [data-col-table] com o mesmo nome).
+// A escolha fica guardada neste navegador; sem localStorage, todas as colunas aparecem.
+(function () {
+  document.querySelectorAll("[data-col-picker]").forEach(function (picker) {
+    var name = picker.dataset.colPicker;
+    var table = document.querySelector('[data-col-table="' + name + '"]');
+    var key = "colunas-" + name;
+    var hidden = [];
+    try { hidden = JSON.parse(localStorage.getItem(key) || "[]") || []; } catch (e) { hidden = []; }
+    function apply() {
+      if (!table) return;
+      table.querySelectorAll("[data-col]").forEach(function (cell) {
+        cell.hidden = hidden.indexOf(cell.dataset.col) !== -1;
+      });
+    }
+    picker.querySelectorAll("input[type=checkbox]").forEach(function (box) {
+      box.checked = hidden.indexOf(box.value) === -1;
+      box.addEventListener("change", function () {
+        hidden = hidden.filter(function (c) { return c !== box.value; });
+        if (!box.checked) hidden.push(box.value);
+        try { localStorage.setItem(key, JSON.stringify(hidden)); } catch (e) {}
+        apply();
+      });
+    });
+    apply();
+  });
+  // Fecha o menu de colunas ao clicar fora.
+  document.addEventListener("click", function (event) {
+    document.querySelectorAll("details.col-picker[open]").forEach(function (d) {
+      if (!d.contains(event.target)) d.open = false;
+    });
+  });
+})();

@@ -132,3 +132,30 @@ def test_respondidas_hoje_mostra_5(logged_client, db):
     db.commit()
     html = logged_client.get("/perguntas").text
     assert "data-show-more" in html and "Ver todas as" in html and html.count("data-more hidden") >= 2
+
+
+# --- Rodada de 04/12/2026 ---
+
+def test_subtitulos_curtos_com_como_funciona(logged_client):
+    for path in ("/produtos", "/compras", "/financeiro/dre", "/publicidade", "/reputacao", "/devolucoes"):
+        assert 'class="howto"' in logged_client.get(path).text, path
+
+
+def test_produtos_escolha_de_colunas(logged_client):
+    html = logged_client.get("/produtos").text
+    assert 'data-col-picker="produtos"' in html and 'data-col-table="produtos"' in html
+    for col in ("codigo", "estoque", "marca", "custo"):
+        assert f'value="{col}"' in html and f'data-col="{col}"' in html
+
+
+def test_tarefas_e_equipe_recolhiveis(logged_client):
+    tasks = logged_client.get("/tarefas").text
+    assert "+ Nova tarefa" in tasks and "fold-card" in tasks
+    team = logged_client.get("/equipe").text
+    assert team.index("Pessoas (") < team.index("Adicionar pessoa") < team.index("O que cada papel pode fazer")
+    assert "fold-card" in team
+
+
+def test_compras_vazia_com_sugestao(logged_client):
+    html = logged_client.get("/compras?situacao=aberto").text
+    assert "Novo pedido com a sugestão" in html

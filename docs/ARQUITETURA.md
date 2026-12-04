@@ -1043,3 +1043,13 @@ Decisão do dono: aplicar os pacotes de layout de leitura e dinâmico.
     tranquilos agrupados (`table_rows`; dia com despesa ou saldo negativo aparece sempre).
   - **Perguntas e Pós-venda:** tempo relativo ("há 3 h", filtro `ago` /
     `timeutil.time_ago`) e "Respondidas hoje" mostra 5 + "Ver todas as N".
+- **Terceira rodada (04/12/2026):**
+  - Subtítulos de 1 linha + "Como funciona?" também em Produtos, Compras, DRE do mês,
+    Publicidade, Reputação e Devoluções.
+  - **Produtos:** botão "Colunas" (`details.col-picker` + `[data-col-table]`/`[data-col]`)
+    escolhe quais colunas aparecem; a escolha fica no navegador (`colunas-produtos`).
+    O custo só diz a origem quando não é do Olist (Onix/digitado).
+  - **Publicidade** sem conta conectada e **Compras** sem pedido a caminho: estado vazio
+    com uma frase e o próximo passo.
+  - **Tarefas e Equipe:** blocos secundários em `details.fold-card` (abrem com um clique);
+    Equipe mostra as pessoas primeiro.

@@ -1148,3 +1148,12 @@ form > .card { margin-bottom: 16px; }
 .fold-card[open] > .fold-summary { margin-bottom: 14px; }
 .fold-part + .fold-part { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--line); }
 .fold-part > .card-title { font-size: 14px; margin-bottom: 8px; }
+/* Escolha de colunas (Produtos). */
+.col-picker { position: relative; display: inline-block; }
+.col-picker > summary { list-style: none; }
+.col-picker > summary::-webkit-details-marker { display: none; }
+.col-picker > summary::after { content: " ▾"; font-size: 11px; }
+.col-picker-menu { position: absolute; right: 0; top: calc(100% + 6px); z-index: 20; min-width: 170px;
+  background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px;
+  display: flex; flex-direction: column; gap: 8px; box-shadow: var(--shadow); }
+.table [data-col][hidden] { display: none; }
