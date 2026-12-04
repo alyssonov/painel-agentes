@@ -17,7 +17,7 @@ def test_visao_geral_mostra_simulacao(logged_client):
                   "Mais vendidos",
                   "Em aberto", "Embalado", "Enviado", "Com problema"):
         assert texto in html
-    assert "Agentes agora" not in html and "Faturamento do mês" not in html  # prévia de 04/12/2026
+    assert "Agentes agora" not in html  # prévia de 04/12/2026 ("Faturamento do mês" voltou a pedido do dono)
 
 
 def test_filtro_por_marketplace(logged_client):

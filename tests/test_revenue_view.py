@@ -56,3 +56,8 @@ def test_visao_geral_com_filtros(logged_client):
     box = html.split('id="faturamento"')[1].split("</section>")[0]
     assert "Comparar com" in box and 'name="fat_mes"' in box
     assert "últimos 90 dias" in logged_client.get("/?fat=90").text
+
+
+def test_faturamento_do_mes_nos_cards(logged_client):
+    box = logged_client.get("/").text.split('id="mes"')[1].split("</section>")[0]
+    assert "Faturamento do mês" in box and "Lucro real do mês" in box

@@ -236,7 +236,14 @@
   {% endif %}
 </section>
 {% endif %}
-<section class="stats stats-3" id="mes" data-auto aria-label="Resumo do mês">
+<section class="stats{{ '' if can('ver_financeiro') else ' stats-3' }}" id="mes" data-auto aria-label="Resumo do mês">
+  {# Faturamento do mês (pedido do dono, 04/12/2026), comparado com o mesmo período do mês passado. #}
+  <article class="card stat">
+    <div class="stat-top"><span class="stat-icon" aria-hidden="true"><svg class="icon"><use href="#i-cart"/></svg></span>{{ delta_pill(month.delta(m.revenue, p.revenue)) }}</div>
+    <p class="stat-label">Faturamento do mês</p>
+    <p class="stat-value">{{ m.revenue|brl }}</p>
+    <p class="stat-foot">{% if p.revenue %}mês passado: {{ p.revenue|brl }}{% else %}sem vendas no mês passado até hoje{% endif %}</p>
+  </article>
   {% if can('ver_financeiro') %}
   <article class="card stat {{ 'tone-bad' if m.profit < 0 }}">
     <div class="stat-top"><span class="stat-icon" aria-hidden="true"><svg class="icon"><use href="#i-trend"/></svg></span>{{ delta_pill(month.delta(m.profit, p.profit)) }}</div>
