@@ -1,7 +1,7 @@
 {% extends "app_layout.html" %}
 {% block title %}Visão geral{% endblock %}
 {% block page_title %}{% if user %}Olá, {{ user.name.split(' ')[0] }}{% else %}Visão geral{% endif %}{% endblock %}
-{% block page_subtitle %}<p class="muted">Seu gerente está cuidando de tudo.</p>{% endblock %}
+{% block page_subtitle %}<p class="muted hello-line"><span class="live-dot" aria-hidden="true"></span>{{ today_label }}{% if strong_date %} · <a class="link" href="/calendario">{% if strong_date.days_until == 0 %}hoje é {{ strong_date.name }}{% else %}faltam {{ strong_date.days_until }} dia{{ "s" if strong_date.days_until > 1 }} para {{ strong_date.name }}{% endif %}</a>{% endif %}</p>{% endblock %}
 {% block content %}
 
 {% macro delta_pill(value) %}
@@ -9,12 +9,23 @@
   {% else %}<span class="delta {{ 'up' if value >= 0 else 'down' }}">{{ '↗' if value >= 0 else '↘' }} {{ value|abs|pct(0) }}</span>{% endif %}
 {% endmacro %}
 
+{# Atalhos com números: o que precisa de alguém agora (prévia de 04/12/2026). #}
+<nav class="quick-actions" id="atalhos" data-auto aria-label="Atalhos">
+  {% for q in quick %}
+  <a class="quick{% if q.urgent %} is-urgent{% endif %}{% if q.count is none %} is-plain{% endif %}" href="{{ q.href }}">
+    <svg class="icon" aria-hidden="true"><use href="#{{ q.icon }}"/></svg>
+    {% if q.count is not none %}<span class="quick-num">{{ q.count }}</span>{% endif %}
+    <span class="quick-label">{{ q.label }}</span>
+  </a>
+  {% endfor %}
+</nav>
+
 <section class="stats" id="hoje" data-auto aria-label="Resumo de hoje">
   {% set rev_diff = ((ov.revenue_today_cents - ov.revenue_yesterday_cents) / ov.revenue_yesterday_cents * 100) if ov.revenue_yesterday_cents else none %}
   <article class="card stat {{ 'tone-info' if rev_diff is none else ('tone-ok' if rev_diff >= 0 else 'tone-warn') }}">
     <div class="stat-top"><span class="stat-icon" aria-hidden="true"><svg class="icon"><use href="#i-cart"/></svg></span>{{ delta_pill(rev_diff) }}</div>
     <p class="stat-label">Faturamento hoje</p>
-    <p class="stat-value">{{ ov.revenue_today_cents|brl }}</p>
+    <p class="stat-value" data-countup>{{ ov.revenue_today_cents|brl }}</p>
     <p class="stat-foot">{% if ov.revenue_yesterday_cents %}em relação a ontem neste horário{% else %}sem vendas ontem até este horário{% endif %}</p>
   </article>
 
@@ -22,7 +33,7 @@
   <article class="card stat {{ 'tone-bad' if ov.loss_orders else ('tone-warn' if not ov.tax_configured or ov.avg_margin_pct is none else 'tone-ok') }}">
     <div class="stat-top"><span class="stat-icon" aria-hidden="true"><svg class="icon"><use href="#i-trend"/></svg></span></div>
     <p class="stat-label">Margem média real (hoje)</p>
-    <p class="stat-value">{{ ov.avg_margin_pct|pct }}</p>
+    <p class="stat-value" data-countup>{{ ov.avg_margin_pct|pct }}</p>
     {% if ov.loss_orders %}<p class="stat-foot down">{{ ov.loss_orders }} venda{{ 's' if ov.loss_orders > 1 }} com prejuízo</p>
     {% elif ov.avg_margin_pct is not none %}<p class="stat-foot up">Nenhuma venda com prejuízo</p>{% endif %}
     {% if ov.fees_missing %}<p class="stat-foot">Algumas vendas com taxa ainda não conferida</p>{% endif %}
@@ -57,6 +68,29 @@
   <span class="link small">Abrir →</span>
 </a>
 {% endif %}
+{% set h = hours %}
+<section class="card hour-card" id="horas" data-auto aria-labelledby="hours-title">
+  <div class="card-head">
+    <h2 id="hours-title" class="card-title">Vendas de hoje × ontem</h2>
+    <span class="hour-legend"><span><span class="lg-today"></span>hoje</span><span><span class="lg-yday"></span>ontem</span></span>
+  </div>
+  <div class="hour-body">
+    <div class="hour-nums">
+      <p class="hour-big" data-countup>{{ h.today_total|brl }}</p>
+      <p class="muted small">vendido hoje até agora</p>
+      {% if h.delta_pct is not none %}<p class="hour-delta {{ 'up' if h.delta_pct >= 0 else 'down' }}">{{ '▲' if h.delta_pct >= 0 else '▼' }} {{ h.delta_pct|abs|pct(0) }} <span class="muted">em relação a ontem neste horário ({{ h.yesterday_same_time|brl }})</span></p>{% endif %}
+      <p class="muted small">Ontem no dia todo: {{ h.yesterday_total|brl }}</p>
+    </div>
+    <svg class="hour-chart" viewBox="0 0 {{ h.width }} {{ h.height }}" preserveAspectRatio="none" role="img" aria-label="Faturamento acumulado hora a hora, hoje e ontem">
+      <path class="hour-yday" d="{{ h.yesterday_path }}"/>
+      <path class="hour-area" d="{{ h.today_area }}"/>
+      <path class="hour-today" d="{{ h.today_path }}"/>
+      <circle class="hour-now" cx="{{ h.now_x }}" cy="{{ h.now_y }}" r="6"/>
+      {% for x, label in h.labels %}<text class="hour-label" x="{{ x }}" y="{{ h.height - 6 }}">{{ label }}</text>{% endfor %}
+    </svg>
+  </div>
+</section>
+
 <section class="attention" id="atencao" data-auto aria-labelledby="attention-title">
   <div class="attention-head">
     <h2 id="attention-title" class="attention-title"><svg class="icon"><use href="#i-alert"/></svg> O que pede atenção hoje</h2>
@@ -81,7 +115,7 @@
   {% if attention.alerts %}
   <ul class="attention-list">
     {% for alert in attention.alerts %}
-    <li class="attention-item sev-{{ alert.severity }}">
+    <li class="attention-item sev-{{ alert.severity }}"{% if loop.index > 3 %} data-more hidden{% endif %}>
       <span class="sev-pill">{{ {'critico': 'Urgente', 'atencao': 'Atenção', 'info': 'Aviso'}[alert.severity] }}</span>
       <div>
         <p class="attention-text">{{ alert.title }}</p>
@@ -90,6 +124,7 @@
     </li>
     {% endfor %}
   </ul>
+  {% if attention.alerts|length > 3 %}<button type="button" class="link-button attention-more" data-show-more>Ver mais {{ attention.alerts|length - 3 }} aviso{{ 's' if attention.alerts|length - 3 > 1 }}</button>{% endif %}
   {% elif attention.hidden_count %}
   <p class="attention-empty">Nada nos tipos que você escolheu.</p>
   {% else %}
@@ -114,9 +149,8 @@
   <div class="card goal-pane {{ 'goal-ok' if goal.on_track or goal.done else 'goal-warn' }}" id="meta">
     <div class="goal-head">
       <h2 class="card-title">Meta do mês: {{ goal.goal|brl }}</h2>
-      <span class="goal-pct">{{ '%.0f'|format(goal.pct) }}%</span>
     </div>
-    <progress class="goal-bar" max="100" value="{{ '%.1f'|format(goal.pct) }}">{{ '%.0f'|format(goal.pct) }}%</progress>
+    <div class="goal-row">{% set R = goal_ring %}<svg class="goal-ring" viewBox="0 0 120 120" aria-hidden="true"><circle class="ring-bg" cx="60" cy="60" r="{{ R.radius }}"/><circle class="ring-fg" cx="60" cy="60" r="{{ R.radius }}" stroke-dasharray="{{ R.dash }} {{ R.circumference }}"/><text class="ring-pct" x="60" y="67">{{ '%.0f'|format(R.pct) }}%</text></svg><div class="goal-text">
     {% if goal.done %}
     <p class="goal-line"><span class="pill pill-ok">Meta batida!</span> {{ goal.achieved|brl }} vendidos até agora.</p>
     {% else %}
@@ -124,6 +158,7 @@
       {% if goal.on_track %}<span class="pill pill-ok">dá para bater</span>{% else %}<span class="pill pill-warn">abaixo da meta</span>{% endif %}</p>
     <p class="goal-more">Para bater: <strong>{{ goal.per_day_needed|brl }} por dia</strong> nos {{ goal.days_left }} dia(s) que faltam · No ritmo atual, o mês fecha em {{ goal.projection|brl }}{% if goal.early %} (fica mais certo depois dos primeiros dias){% endif %}</p>
     {% endif %}
+    </div></div>
     {% if can('configurar_loja') %}
     <details class="goal-edit"><summary class="link small">Mudar a meta</summary>
       <form method="post" action="/meta" class="inline-form">
@@ -151,16 +186,16 @@
   <div class="card goal-pane {{ 'goal-ok' if be.done else 'goal-warn' }}" id="equilibrio">
     <div class="goal-head">
       <h2 class="card-title">Ponto de equilíbrio{% if be.target %}: {{ be.target|brl }}{% endif %}</h2>
-      {% if be.target %}<span class="goal-pct">{{ '%.0f'|format(be.pct) }}%</span>{% endif %}
     </div>
     {% if be.target %}
-    <progress class="goal-bar" max="100" value="{{ '%.1f'|format(be.pct) }}">{{ '%.0f'|format(be.pct) }}%</progress>
+    <div class="goal-row">{% set R = be_ring %}<svg class="goal-ring" viewBox="0 0 120 120" aria-hidden="true"><circle class="ring-bg" cx="60" cy="60" r="{{ R.radius }}"/><circle class="ring-fg" cx="60" cy="60" r="{{ R.radius }}" stroke-dasharray="{{ R.dash }} {{ R.circumference }}"/><text class="ring-pct" x="60" y="67">{{ '%.0f'|format(R.pct) }}%</text></svg><div class="goal-text">
     {% if be.done %}
     <p class="goal-line"><span class="pill pill-ok">Despesas do mês pagas!</span> O que sobrar daqui em diante é lucro.</p>
     {% else %}
     <p class="goal-line">Faltam <strong>{{ be.missing|brl }}</strong> para pagar as despesas · <span class="pill pill-warn">ainda não pagou</span></p>
     <p class="goal-more">Precisa de <strong>{{ be.per_day|brl }} por dia</strong> nos {{ be.days_left }} dia(s) que faltam · cada venda deixa {{ be.contribution_pct|pct }} depois dos custos</p>
     {% endif %}
+    </div></div>
     {% else %}
     <p class="goal-line"><strong class="text-danger">As vendas do mês ainda não pagam as despesas</strong> ({{ be.expenses|brl }}).</p>
     <p class="goal-more">Depois de custo, taxas, frete, imposto e publicidade, não sobra nada de cada venda ({{ be.contribution_pct|pct if be.contribution_pct is not none else 'sem vendas ainda' }}).</p>
@@ -173,13 +208,7 @@
   {% endif %}
 </section>
 {% endif %}
-<section class="stats" id="mes" data-auto aria-label="Resumo do mês">
-  <article class="card stat">
-    <div class="stat-top"><span class="stat-icon" aria-hidden="true"><svg class="icon"><use href="#i-coins"/></svg></span>{{ delta_pill(month.delta(m.revenue, p.revenue)) }}</div>
-    <p class="stat-label">Faturamento do mês</p>
-    <p class="stat-value">{{ m.revenue|brl }}</p>
-    <p class="stat-foot">{% if p.revenue %}mês passado até hoje: {{ p.revenue|brl }}{% else %}sem vendas no mês passado para comparar{% endif %}</p>
-  </article>
+<section class="stats stats-3" id="mes" data-auto aria-label="Resumo do mês">
   {% if can('ver_financeiro') %}
   <article class="card stat {{ 'tone-bad' if m.profit < 0 }}">
     <div class="stat-top"><span class="stat-icon" aria-hidden="true"><svg class="icon"><use href="#i-trend"/></svg></span>{{ delta_pill(month.delta(m.profit, p.profit)) }}</div>
@@ -228,6 +257,33 @@
   </section>
 </div>
 
+<div class="overview-pair" id="vendas" data-auto>
+  <section class="card" aria-labelledby="top-title">
+    <div class="card-head"><h2 id="top-title" class="card-title">Mais vendidos da semana</h2><span class="muted small">últimos 7 dias</span></div>
+    {% if top_products %}
+    <ol class="top-list">
+      {% for t in top_products %}
+      <li class="top-row"><span class="top-pos">{{ loop.index }}</span>
+        <div class="top-main"><p class="top-name">{{ t.title }}</p>
+          <progress class="top-bar" max="100" value="{{ t.pct }}">{{ t.pct }}%</progress></div>
+        <span class="top-units">{{ t.units }} un.</span></li>
+      {% endfor %}
+    </ol>
+    {% else %}<p class="empty-friendly">Nenhuma venda nos últimos 7 dias.</p>{% endif %}
+  </section>
+  <section class="card" aria-labelledby="live-title">
+    <div class="card-head"><h2 id="live-title" class="card-title"><span class="live-dot" aria-hidden="true"></span>Últimas vendas</h2><span class="muted small">atualiza sozinho</span></div>
+    {% if latest %}
+    <ul class="live-list">
+      {% for v in latest %}
+      <li class="live-row"><span class="live-time">{{ v.time_label }}</span><span class="chip chip-{{ v.channel }}">{{ v.channel_label }}</span>
+        <span class="live-name">{{ v.summary }}</span><strong class="live-total">{{ v.total_cents|brl }}</strong></li>
+      {% endfor %}
+    </ul>
+    {% else %}<p class="empty-friendly">Nenhuma venda ainda.</p>{% endif %}
+  </section>
+</div>
+
 <section class="card" aria-labelledby="orders-title">
   <div class="card-head">
     <h2 id="orders-title" class="card-title">{{ 'Envios de hoje' if ov.dispatch else 'Pedidos de hoje' }}</h2>
@@ -237,11 +293,4 @@
   {% include "partials/kanban.html" %}
 </section>
 
-<section class="card agents-wide" aria-labelledby="agents-title">
-  <div class="card-head">
-    <h2 id="agents-title" class="card-title">Agentes agora</h2>
-    <a class="link" href="/agentes">Ver todos os agentes</a>
-  </div>
-  {% include "partials/agents.html" %}
-</section>
 {% endblock %}
