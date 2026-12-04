@@ -58,7 +58,7 @@
 </a>
 {% endif %}
 {% set h = hours %}
-{% macro qty(v) %}{% if h.metric == 'unidades' %}{{ v }} un.{% else %}{{ v|brl }}{% endif %}{% endmacro %}
+{% macro qty(v) %}{% if h.metric == 'unidades' %}{{ v }} unidade{{ "s" if v != 1 }}{% else %}{{ v|brl }}{% endif %}{% endmacro %}
 <section class="card hour-card" id="horas" data-auto aria-labelledby="hours-title">
   <div class="card-head">
     <h2 id="hours-title" class="card-title">{{ h.title }}</h2>
@@ -90,7 +90,7 @@
       </div>
       {% endif %}
       <div class="hour-foot small muted">
-        {% if h.forecast is not none %}<p>Previsão: <strong>~{% if h.metric == 'unidades' %}{{ h.forecast }} un.{% else %}{{ (h.forecast // 100 * 100)|brl|replace(',00', '') }}{% endif %}</strong></p>{% endif %}
+        {% if h.forecast is not none %}<p>Previsão: <strong>~{% if h.metric == 'unidades' %}{{ h.forecast }} unidade{{ "s" if h.forecast != 1 }}{% else %}{{ (h.forecast // 100 * 100)|brl|replace(',00', '') }}{% endif %}</strong></p>{% endif %}
         <p>{{ h.before_total_label }} {{ qty(h.yesterday_total) }}</p>
       </div>
     </div>
@@ -293,7 +293,7 @@
       <li class="top-row"><span class="top-pos">{{ loop.index }}</span>
         <div class="top-main"><p class="top-name">{{ t.title }} <span class="top-share">{{ t.pct|pct(0) }} {{ 'do faturamento' if top_metric == 'valor' else 'das unidades' }}</span></p>
           <progress class="top-bar" max="100" value="{{ t.pct }}">{{ t.pct }}%</progress></div>
-        <span class="top-units">{% if top_metric == 'valor' %}{{ t.revenue|brl }}<span class="muted small">{{ t.units }} un.</span>{% else %}{{ t.units }} un.<span class="muted small">{{ t.revenue|brl }}</span>{% endif %}</span></li>
+        <span class="top-units">{% if top_metric == 'valor' %}{{ t.revenue|brl }}<span class="muted small">{{ t.units }} unidade{{ "s" if t.units != 1 }}</span>{% else %}{{ t.units }} unidade{{ "s" if t.units != 1 }}<span class="muted small">{{ t.revenue|brl }}</span>{% endif %}</span></li>
       {% endfor %}
     </ol>
     {% else %}<p class="empty-friendly">Nenhuma venda {{ top_periods[top_period] }}.</p>{% endif %}
