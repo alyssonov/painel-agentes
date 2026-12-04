@@ -64,12 +64,11 @@
 <section class="attention" id="atencao" data-auto aria-labelledby="attention-title">
   <div class="attention-head">
     <h2 id="attention-title" class="attention-title"><svg class="icon"><use href="#i-alert"/></svg> O que pede atenção hoje</h2>
-    {# Filtro (decisão do dono em 04/12/2026): funil com o número de avisos escondidos; dentro,
+    {# Filtro (decisão do dono em 04/12/2026): botão com ícone (sem número); dentro,
        uma caixinha por tipo + Aplicar (app.js, data-alert-filter, sem recarregar), Mostrar tudo e Ocultar tudo. #}
     <details class="attention-filter"{% if attention.active %} data-active{% endif %}>
       <summary class="filter-funnel" aria-label="Escolher os tipos de aviso{% if attention.hidden_count %} ({{ attention.hidden_count|plural('aviso escondido', 'avisos escondidos') }}){% endif %}" title="{{ attention.hidden_count|plural('aviso escondido', 'avisos escondidos') if attention.hidden_count else 'Escolher os tipos de aviso' }}">
         <svg class="icon" aria-hidden="true"><use href="#i-filter"/></svg>
-        {% if attention.hidden_count %}<span class="filter-badge">{{ attention.hidden_count }}</span>{% endif %}
       </summary>
       <form method="post" action="/avisos/filtro" class="attention-filter-box" data-alert-filter>
         <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
@@ -103,7 +102,7 @@
   </ul>
   {% if attention.alerts|length > 3 %}<button type="button" class="link-button attention-more" data-show-more data-less="Mostrar menos" aria-expanded="false">Ver mais {{ (attention.alerts|length - 3)|plural('aviso') }}</button>{% endif %}
   {% elif attention.hidden_count and not attention.choices|selectattr('shown')|list %}
-  <p class="attention-empty attention-off">Todos os avisos estão ocultos. Use o filtro para mostrar de novo.</p>
+  <p class="attention-empty attention-off">Todos os avisos estão ocultos. Use o filtro para mostrar</p>
   {% elif attention.hidden_count %}
   <p class="attention-empty">Nada nos tipos que você escolheu.</p>
   {% else %}

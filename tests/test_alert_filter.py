@@ -35,7 +35,7 @@ def test_escolha_fica_salva_por_pessoa(logged_client, db, user):
     assert r.status_code == 303
     page = logged_client.get("/")
     assert "Pastilha esgotando" not in page.text and "Venda no prejuízo" in page.text
-    assert 'class="filter-badge">' in page.text and "escondido" in page.text and "(s)" not in page.text
+    assert "filter-badge" not in page.text and "(s)" not in page.text
     assert alert_filter.hidden_for(db, user.id) >= {"estoque"}
     logged_client.post("/avisos/filtro", data={"csrf_token": csrf_from(page.text), "todos": "1"})
     assert "Pastilha esgotando" in logged_client.get("/").text
@@ -49,6 +49,6 @@ def test_ocultar_tudo(logged_client, db, user):
     logged_client.post("/avisos/filtro", data={"csrf_token": csrf_from(page.text), "todos": "0"})
     html = logged_client.get("/").text
     assert "Pastilha esgotando" not in html and "Venda no prejuízo" not in html
-    assert "Todos os avisos estão ocultos" in html and 'class="filter-badge">' in html
+    assert "Todos os avisos estão ocultos. Use o filtro para mostrar<" in html
     logged_client.post("/avisos/filtro", data={"csrf_token": csrf_from(html), "todos": "1"})
     assert "Pastilha esgotando" in logged_client.get("/").text

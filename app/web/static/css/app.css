@@ -305,14 +305,12 @@ input[type=checkbox], input[type=radio] { accent-color: var(--accent); width: 16
 .attention-filter { position: relative; }
 .attention-filter > summary { list-style: none; cursor: pointer; }
 .attention-filter > summary::-webkit-details-marker { display: none; }
-/* Funil com o número de avisos escondidos (azul quando há filtro ou está aberto) */
+/* Botão do filtro (azul quando há filtro ou está aberto) */
 .filter-funnel { position: relative; display: grid; place-items: center; width: 36px; height: 36px; border-radius: var(--radius-sm);
   border: 1px solid var(--line); color: var(--muted); }
 .filter-funnel:hover { color: var(--ink); border-color: var(--muted); }
-.filter-funnel .icon { width: 17px; height: 17px; }
+.filter-funnel .icon { width: 18px; height: 18px; stroke-width: 2; }
 .attention-filter[data-active] > .filter-funnel, .attention-filter[open] > .filter-funnel { color: var(--accent); border-color: var(--accent); }
-.filter-badge { position: absolute; top: -8px; right: -10px; min-width: 20px; padding: 1px 6px; border-radius: 999px; background: var(--accent);
-  color: var(--on-accent); font-size: 11px; font-weight: 700; line-height: 16px; text-align: center; border: 2px solid var(--card); }
 .attention-filter-box { position: absolute; right: 0; top: calc(100% + 8px); z-index: 20; width: 300px; max-width: calc(100vw - 32px);
   background: var(--card-2); border: 1px solid var(--line); border-radius: var(--radius-lg); padding: 14px; box-shadow: var(--shadow); }
 .attention-filter-title { font-weight: 600; margin-bottom: 2px; }
@@ -320,7 +318,7 @@ input[type=checkbox], input[type=radio] { accent-color: var(--accent); width: 16
 .attention-filter-list label { display: flex; align-items: center; gap: 8px; cursor: pointer; }
 .attention-filter-actions { display: flex; gap: 16px; align-items: center; }
 .attention-filter-actions .btn { margin-left: auto; }
-.attention-off::before { content: "• "; color: var(--muted); }
+.attention-off::before { content: none; }
 .sev-pill { flex: none; font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .03em; padding: 3px 8px;
   border-radius: 999px; background: var(--info-soft); color: var(--info); }
 .sev-critico .sev-pill { background: var(--danger-soft); color: var(--danger); }

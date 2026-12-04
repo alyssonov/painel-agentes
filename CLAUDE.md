@@ -220,7 +220,7 @@ automáticas, nada manual).
   com filtro **Dia / Semana / Mês** (abre em **Semana**; valor no lugar do título + 4 quadradinhos;
   atual × anterior até o mesmo ponto, dica ao passar o mouse em cada hora/dia,
   `app/services/overview_extras.py`, `?comparar=`); "O que pede atenção hoje" em
-  **1 linha** (3 avisos + "Ver mais"; filtro por pessoa num funil com o número de escondidos, caixinhas (lista simples, sem chaves estilo celular) com botão Aplicar,
+  **1 linha** (3 avisos + "Ver mais"; filtro por pessoa num botão com ícone (sem número de escondidos), caixinhas (lista simples, sem chaves estilo celular) com botão Aplicar,
   "Mostrar tudo" e "Ocultar tudo" — 04/12/2026); 4 cards (com a mesma faixa colorida dos cards de hoje)
   "Este mês" (faturamento, lucro real, pedidos, ticket médio, comparados com o mesmo período do
   mês passado — `app/services/month.py`) e, logo abaixo (ordem do dono, 04/12/2026), meta e ponto
