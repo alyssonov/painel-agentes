@@ -21,6 +21,7 @@ x-app: &app
     SESSION_COOKIE_SECURE: "true"
   volumes:
     - ./data:/app/data
+    - ./backups:/app/backups:ro  # só para mostrar a situação das cópias em Contas conectadas
   restart: unless-stopped
 
 services:

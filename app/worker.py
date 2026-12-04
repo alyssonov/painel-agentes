@@ -14,7 +14,7 @@ Tarefas agendadas:
 """
 
 import logging
-from datetime import datetime
+from datetime import datetime, timedelta
 
 from apscheduler.schedulers.blocking import BlockingScheduler
 
@@ -160,6 +160,17 @@ def job_weekly_report() -> None:
         logger.exception("Erro no resumo semanal")
 
 
+def job_daily_backup() -> None:
+    """Cópia de segurança diária do banco local (SQLite). No servidor, quem copia é o serviço backup."""
+    try:
+        from app.core.backup import daily_backup
+        path = daily_backup()
+        if path is not None:
+            logger.info("Cópia de segurança diária salva: %s", path.name)
+    except Exception:  # noqa: BLE001 - o agendador não pode parar
+        logger.exception("Erro na cópia de segurança diária")
+
+
 def main() -> None:
     settings = get_settings()
     settings.check_ready()
@@ -187,6 +198,8 @@ def main() -> None:
     scheduler.add_job(job_daily_report, "interval", minutes=10, id="daily_report", max_instances=1, coalesce=True)
     scheduler.add_job(job_automations, "interval", minutes=1, id="automations", max_instances=1, coalesce=True)
     scheduler.add_job(job_weekly_report, "interval", minutes=30, id="weekly_report", max_instances=1, coalesce=True)
+    scheduler.add_job(job_daily_backup, "interval", minutes=60, id="daily_backup", max_instances=1, coalesce=True,
+                      next_run_time=datetime.now(settings.tz) + timedelta(minutes=2))
     logger.info("Worker iniciado (DRY_RUN=%s). Ctrl+C para parar.", settings.dry_run)
     try:
         job_sync_olist()

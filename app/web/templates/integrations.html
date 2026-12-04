@@ -43,6 +43,17 @@
     <p class="conn-banner-text">Olist, Mercado Livre, Shopee e Onix estão atualizando normalmente.</p></div>
 </div>
 {% endif %}
+{% set b = backup.s %}
+{% set b_badge = {'em_dia': ('Em dia', 'ok'), 'atrasada': ('Atrasada', 'atencao'), 'falhou': ('Falhou', 'erro'),
+                  'sem_copia': ('Nenhuma cópia ainda', 'atencao'), 'indisponivel': ('Feita pelo servidor', 'info')}[b.state] %}
+<section class="card backup-strip" aria-label="Cópia de segurança">
+  <svg class="icon" aria-hidden="true"><use href="#i-file"/></svg>
+  <div class="backup-text">
+    <p class="t-strong">Cópia de segurança do banco <span class="badge badge-{{ b_badge[1] }}">{{ b_badge[0] }}</span></p>
+    <p class="muted small">{% if b.last_at %}Última em {{ backup.last }} · {{ b.copies|plural('cópia guardada', 'cópias guardadas') }} ({{ b.size_label }}) · guarda {{ 'os últimos ' ~ backup.keep ~ ' dias' if b.server else 'as últimas ' ~ backup.keep }}{% elif b.state == 'indisponivel' %}O servidor copia o banco todo dia às 00:30 (pasta backups).{% else %}A primeira cópia é feita sozinha em alguns minutos, com o painel ligado.{% endif %}
+    {% if b.state == 'falhou' %}<br><span class="text-danger">A última tentativa de cópia falhou. Confira se há espaço no disco; o painel tenta de novo a cada hora.</span>{% elif b.state == 'atrasada' %}<br>Mais de um dia e meio sem cópia nova: confira se o painel está ligado.{% endif %}</p>
+  </div>
+</section>
 <div class="conn-grid">
 
 <section class="card conn" aria-labelledby="olist-title">

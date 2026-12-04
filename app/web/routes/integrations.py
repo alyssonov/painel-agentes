@@ -85,7 +85,21 @@ def integrations_page(request: Request, db: Session = Depends(get_db), user: Use
         # IA e e-mail: o passo a passo técnico fica só aqui (as outras telas mostram um aviso simples).
         "ai_configured": bool(settings.anthropic_api_key),
         "email_configured": settings.email_configured,
+        "backup": _backup_context(),
     }, db=db)
+
+
+def _backup_context() -> dict:
+    """Cópia de segurança do banco: situação para o quadro do topo de Contas conectadas."""
+    from datetime import timezone
+
+    from app.core.backup import KEEP, backup_status
+
+    status = backup_status()
+    last = None
+    if status.last_at:  # hora do computador/servidor → fuso da loja
+        last = to_local(status.last_at.astimezone(timezone.utc).replace(tzinfo=None))
+    return {"s": status, "last": last.strftime("%d/%m às %H:%M") if last else None, "keep": 14 if status.server else KEEP}
 
 
 @router.get("/olist/conectar")
