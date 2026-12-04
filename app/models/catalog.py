@@ -29,6 +29,8 @@ class Product(CompanyScoped, TimestampMixin, Base):
     # Foto do produto no Olist (primeira imagem de "anexos" do detalhe GET /produtos/{id}),
     # lida junto com a marca. Vazio = sem foto no Olist (o painel usa a do anúncio).
     image_url: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    # Todas as fotos do produto no Olist (campo "anexos", só as que passam em olist_image_url).
+    image_urls: Mapped[list[str] | None] = mapped_column(JSON, nullable=True)
     price_cents: Mapped[int] = mapped_column(BigInteger, default=0)
     is_active: Mapped[bool] = mapped_column(default=True)
     # tipoVariacao do Olist: N = normal, P = "pai" de variações (não é vendido nem existe no
@@ -47,3 +49,19 @@ class StockSnapshot(CompanyScoped, TimestampMixin, Base):
     quantity: Mapped[int] = mapped_column(Integer)
     reserved: Mapped[int] = mapped_column(Integer, default=0)
     captured_at: Mapped[datetime] = mapped_column(DateTime, index=True)
+
+
+class ProductCostChange(CompanyScoped, TimestampMixin, Base):
+    """Mudança do custo do produto no Olist (lida na sincronização; nunca escrevemos no Olist).
+
+    Serve para o lucro de meses passados usar o custo daquela época e para o aviso
+    "margem caiu" dizer quando o motivo foi o custo.
+    """
+
+    __tablename__ = "product_cost_changes"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    product_id: Mapped[int] = mapped_column(ForeignKey("products.id", ondelete="CASCADE"), index=True)
+    old_cost_cents: Mapped[int] = mapped_column(BigInteger)
+    new_cost_cents: Mapped[int] = mapped_column(BigInteger)
+    changed_at: Mapped[datetime] = mapped_column(DateTime, index=True)

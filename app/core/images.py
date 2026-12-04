@@ -18,13 +18,17 @@ CSP_IMAGE_SOURCES = "https://*.mlstatic.com https://*.susercontent.com https://*
 IMAGE_EXTENSIONS = (".jpg", ".jpeg", ".png", ".webp", ".gif")
 
 
-def olist_image_url(anexos) -> str | None:
-    """Primeira imagem dos anexos do produto no Olist (campo "anexos" do GET /produtos/{id}).
+MAX_OLIST_IMAGES = 12
+
+
+def olist_image_urls(anexos) -> list[str]:
+    """Todas as imagens dos anexos do produto no Olist (campo "anexos" do GET /produtos/{id}), na ordem.
 
     O servidor das imagens do Olist não é fixo (pode ser um endereço externo cadastrado pela loja),
     então aceita qualquer servidor público em https, desde que o arquivo seja imagem (pela extensão;
     PDF e outros anexos ficam de fora). Endereço de IP, "localhost" e afins são recusados.
     """
+    out: list[str] = []
     for anexo in anexos if isinstance(anexos, list) else []:
         url = anexo.get("url") if isinstance(anexo, dict) else None
         if not url or not isinstance(url, str):
@@ -37,9 +41,17 @@ def olist_image_url(anexos) -> str | None:
         if (parts.scheme != "https" or "." not in host or host.endswith(".local") or host == "localhost"
                 or host.replace(".", "").isdigit() or ":" in host or len(url) > 500):
             continue
-        if parts.path.lower().endswith(IMAGE_EXTENSIONS):
-            return url
-    return None
+        if parts.path.lower().endswith(IMAGE_EXTENSIONS) and url not in out:
+            out.append(url)
+            if len(out) >= MAX_OLIST_IMAGES:
+                break
+    return out
+
+
+def olist_image_url(anexos) -> str | None:
+    """Primeira imagem dos anexos do produto no Olist (a foto principal)."""
+    urls = olist_image_urls(anexos)
+    return urls[0] if urls else None
 
 
 def image_host(url: str | None) -> str | None:
@@ -81,8 +93,11 @@ def olist_image_hosts() -> tuple[str, ...]:
         from app.core.db import get_sessionmaker
         from app.models import Product
         with get_sessionmaker()() as db:
-            urls = db.scalars(select(Product.image_url).where(Product.image_url.is_not(None)).distinct()
-                              .execution_options(all_companies=True))
+            urls = set(db.scalars(select(Product.image_url).where(Product.image_url.is_not(None)).distinct()
+                                  .execution_options(all_companies=True)))
+            for gallery in db.scalars(select(Product.image_urls).where(Product.image_urls.is_not(None))
+                                      .execution_options(all_companies=True)):
+                urls.update(u for u in gallery or [] if isinstance(u, str))
             hosts = tuple(sorted({h for h in map(image_host, urls) if h}))[:MAX_EXTRA_HOSTS]
     except Exception:  # banco indisponível: segue com a lista anterior
         logger.warning("Não foi possível ler os servidores das fotos do Olist.")

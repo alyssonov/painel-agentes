@@ -16,7 +16,7 @@ from sqlalchemy.orm import Session, sessionmaker
 
 from app.config import get_settings
 from app.core.db import utcnow
-from app.core.images import olist_image_url
+from app.core.images import olist_image_urls
 from app.integrations.errors import IntegrationError, NotConnected
 from app.integrations.olist.auth import OlistTokenProvider, get_olist_account
 from app.integrations.olist.client import OlistClient
@@ -32,7 +32,7 @@ from app.integrations.olist.mapping import (
     state_of,
     to_int,
 )
-from app.models import Invoice, MarketplaceFee, Order, OrderItem, Product, StockSnapshot, SyncRun
+from app.models import Invoice, MarketplaceFee, Order, OrderItem, Product, ProductCostChange, StockSnapshot, SyncRun
 from app.models.enums import Provider, SyncStatus
 from app.sync.ml_payments import link_net_received
 from app.sync.olist_taxes import sync_company_fiscal, sync_invoice_taxes
@@ -157,7 +157,12 @@ def sync_products(db: Session, client: OlistClient, account, started: datetime) 
         product.price_cents = to_cents(precos.get("preco"))
         cost = product_cost(precos)
         if cost is not None:
-            product.cost_cents = to_cents(cost)
+            new_cost = to_cents(cost)
+            if product.id is not None and product.cost_cents and new_cost and new_cost != product.cost_cents:
+                # Guarda a mudança: o lucro de meses passados usa o custo da época.
+                db.add(ProductCostChange(product_id=product.id, old_cost_cents=product.cost_cents,
+                                         new_cost_cents=new_cost, changed_at=utcnow()))
+            product.cost_cents = new_cost
         product.is_active = item.get("situacao", "A") == "A"
         product.variation_kind = (item.get("tipoVariacao") or "N")[:1]
         product.is_demo = False
@@ -184,7 +189,9 @@ def sync_brands(db: Session, client: OlistClient, started: datetime, limit: int 
         marca = detail.get("marca") or {}
         name = str(marca.get("nome") or "").strip() if isinstance(marca, dict) else ""
         product.brand = name[:80] or None
-        product.image_url = olist_image_url(detail.get("anexos"))
+        photos = olist_image_urls(detail.get("anexos"))
+        product.image_url = photos[0] if photos else None
+        product.image_urls = photos or None
         product.brand_checked_at = started
     db.commit()
     return len(pending)

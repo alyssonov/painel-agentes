@@ -96,6 +96,19 @@ class MarginReport:
     channels: list[ChannelShare] = field(default_factory=list)
 
 
+def item_profit(item: OrderItem, m, items_total: int, tax_rate_pct: float,
+                unit_cost_cents: int | None = None) -> tuple[int, int, int, int]:
+    """(faturamento, taxas + frete, custo, lucro) de um item: os custos do pedido são divididos na
+    proporção do valor de cada item. `unit_cost_cents` troca o custo de hoje pelo da época da venda."""
+    item_rev = item.quantity * item.unit_price_cents
+    share = item_rev / (items_total or 1)
+    cost = item.quantity * (unit_cost(item.product) if unit_cost_cents is None else unit_cost_cents)
+    platform = round((m.fee_cents + m.shipping_cents) * share)
+    profit = round(item_rev - (m.fee_cents + m.shipping_cents + m.other_cents + m.ads_cents) * share
+                   - item_rev * tax_rate_pct / 100) - cost
+    return item_rev, platform, cost, profit
+
+
 def margin_report(db: Session, start: datetime, end: datetime, tax_rate_pct: float, *,
                   demo: bool = False) -> MarginReport:
     orders = db.scalars(
@@ -139,11 +152,7 @@ def margin_report(db: Session, start: datetime, end: datetime, tax_rate_pct: flo
 
         items_total = sum(i.quantity * i.unit_price_cents for i in order.items) or 1
         for item in order.items:
-            item_rev = item.quantity * item.unit_price_cents
-            share = item_rev / items_total
-            cost = item.quantity * unit_cost(item.product)
-            profit = round(item_rev - (m.fee_cents + m.shipping_cents + m.other_cents + m.ads_cents) * share
-                           - item_rev * tax_rate_pct / 100) - cost
+            item_rev, _platform, _cost, profit = item_profit(item, m, items_total, tax_rate_pct)
             key = str(item.product_id or item.sku)
             entry = products.get(key)
             if entry is None:

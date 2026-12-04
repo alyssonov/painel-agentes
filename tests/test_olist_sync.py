@@ -159,3 +159,22 @@ def test_historico_antigo_e_importado_aos_poucos(db, olist_env, monkeypatch):
     sync()
     get_settings.cache_clear()
     assert not [c for c in routes["pedidos"].calls[calls:] if "dataFinal" in c.request.url.params]
+
+
+def test_mudanca_de_custo_fica_guardada(db, olist_env):
+    """Custo mudou no Olist: o painel guarda a mudança (o lucro de meses passados usa o custo antigo)."""
+    import copy
+
+    from app.models import ProductCostChange
+
+    connect_account(db)
+    with respx.mock:
+        olist_fake.install(respx.mock)
+        sync()
+    changed = copy.deepcopy(olist_fake.PRODUCTS)
+    changed[0]["precos"]["precoCustoMedio"] = 30.0
+    with respx.mock:
+        olist_fake.install(respx.mock, products=changed)
+        sync()
+    rows = db.query(ProductCostChange).all()
+    assert [(r.old_cost_cents, r.new_cost_cents) for r in rows] == [(2150, 3000)]

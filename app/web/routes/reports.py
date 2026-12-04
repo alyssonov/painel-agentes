@@ -162,6 +162,21 @@ def margin_page(request: Request, periodo: str = "7", filtro: str = "", pct: str
     }, db=db)
 
 
+@router.get("/margem/marketplaces")
+def margin_channels_page(request: Request, ver: str = "todos", db: Session = Depends(get_db),
+                         user: User = Depends(current_user)):
+    """Mercado Livre × Shopee por produto (30 dias) e produtos com a margem em queda neste mês."""
+    from app.services.product_compare import COMPARE_DAYS, DROP_PP, channel_compare, margin_drops
+
+    demo = not has_real_data(db)
+    ver = ver if ver in ("todos", "dois", "um") else "todos"
+    rows = channel_compare(db, demo=demo)
+    shown = [r for r in rows if ver == "todos" or (ver == "dois") == r.both]
+    return render(request, "margin_channels.html", {
+        "rows": shown, "all_rows": rows, "ver": ver, "days": COMPARE_DAYS, "drops": margin_drops(db, demo=demo),
+        "drop_pp": DROP_PP}, db=db)
+
+
 @router.get("/margem/produtos.csv")
 def margin_products_csv(periodo: str = "7", filtro: str = "", pct: str | None = None,
                         db: Session = Depends(get_db), user: User = Depends(current_user)):

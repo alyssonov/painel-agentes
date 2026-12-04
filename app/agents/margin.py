@@ -59,6 +59,10 @@ def run_margin_agent(session_factory: sessionmaker[Session]):
             tax = float(get_setting(db, "tax_rate_pct") or 0)
             report = margin_report(db, now - timedelta(days=days), now, tax)
             sync_alerts(db, SLUG, build_alerts(report, rules["margem_minima_pct"], days))
+            # Margem que caiu (este mês × mês passado), com o motivo: custo, taxa ou preço.
+            from app.services.product_compare import margin_drop_alerts
+
+            sync_alerts(db, "margem_caiu", margin_drop_alerts(db))
             db.commit()
             losses = sum(1 for p in report.products if p.profit < 0 and not p.missing_cost)
             summary = f"Margem {days} dias: {format_pct(report.totals.margin_pct)}"

@@ -35,6 +35,8 @@ class User(TimestampMixin, Base):
     failed_logins: Mapped[int] = mapped_column(Integer, default=0)
     locked_until: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
     last_login_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    # Página que abre depois do login (ex.: "/pedidos"); None = Visão geral. Escolhida em Equipe.
+    home_path: Mapped[str | None] = mapped_column(String(80), nullable=True)
 
     @property
     def effective_permissions(self) -> frozenset[str]:

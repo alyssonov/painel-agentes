@@ -9,7 +9,7 @@ from app.models.assistant import AssistantConversation, AssistantMessage
 from app.models.alert import Alert
 from app.models.audit import AuditLog
 from app.models.automation import Automation, AutomationDelivery
-from app.models.catalog import Product, StockSnapshot
+from app.models.catalog import Product, ProductCostChange, StockSnapshot
 from app.models.company import Company
 from app.models.expense import Expense
 from app.models.fee import MarketplaceFee
@@ -82,6 +82,7 @@ __all__ = [
     "PurchaseOrderItem",
     "PriceFix",
     "Product",
+    "ProductCostChange",
     "ProductInsight",
     "ProductReview",
     "Question",

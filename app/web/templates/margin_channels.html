@@ -1,0 +1,45 @@
+{% extends "app_layout.html" %}
+{% block title %}Mercado Livre × Shopee{% endblock %}
+{% block page_title %}Lucro real{% endblock %}
+{% block page_subtitle %}<p class="muted">Onde cada produto dá mais lucro e quais perderam margem neste mês.</p><details class="howto"><summary>Como é calculado?</summary><div class="howto-body"><p>Mesma conta do Lucro real: o que sobra da venda depois de taxas, frete, custo, impostos, publicidade e outros custos, dividido entre os itens do pedido.</p><p>"Melhor lugar" é o marketplace com a maior margem nos últimos {{ days }} dias (diferença menor que 1 ponto = empate). "Margem caiu" compara este mês com o mês passado (pelo menos 3 unidades em cada) e mostra o motivo: custo do Olist, taxa do marketplace ou preço.</p></div></details>{% endblock %}
+{% block content %}
+<p><a href="/margem">← Voltar ao Lucro real</a></p>
+<section class="card">
+  <div class="card-head"><h2 class="card-title">Margem caiu neste mês</h2><span class="badge {{ 'badge-atencao' if drops else 'badge-ok' }}">{{ drops|length }}</span></div>
+  {% if drops %}
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th>Produto</th><th class="num">Mês passado</th><th class="num">Este mês</th><th class="num">Caiu</th><th>Por quê</th></tr></thead>
+    <tbody>{% for d in drops %}<tr>
+      <td>{% if d.stats.product_id %}<a class="t-strong" href="/produtos/{{ d.stats.product_id }}">{{ d.stats.name }}</a>{% else %}<span class="t-strong">{{ d.stats.name }}</span>{% endif %}<br><span class="muted small">{{ d.stats.sku }}</span></td>
+      <td class="num">{{ d.before.margin_pct|pct }}<br><span class="muted small">{{ d.before.units|plural('unidade') }}</span></td>
+      <td class="num">{{ d.now.margin_pct|pct }}<br><span class="muted small">{{ d.now.units|plural('unidade') }}</span></td>
+      <td class="num"><span class="badge badge-atencao">−{{ ('%.1f'|format(d.drop_pp))|replace('.', ',') }} pontos</span></td>
+      <td>{% set why = d.reasons|join('; ') %}{{ why[:1]|upper }}{{ why[1:] }}.</td>
+    </tr>{% endfor %}</tbody>
+  </table></div>
+  {% else %}
+  <p class="empty-friendly">Nenhum produto perdeu {{ ('%g'|format(drop_pp))|replace('.', ',') }} pontos de margem ou mais em relação ao mês passado.</p>
+  {% endif %}
+</section>
+<section class="card">
+  <div class="card-head"><h2 class="card-title">Mercado Livre × Shopee por produto</h2><span class="muted small">últimos {{ days }} dias</span></div>
+  <nav class="segmented segmented-light" aria-label="Filtro">
+    {% for value, label in [('todos', 'Todos'), ('dois', 'Vendem nos dois'), ('um', 'Só em um')] %}<a class="seg{% if ver == value %} is-active{% endif %}" href="?ver={{ value }}"{% if ver == value %} aria-current="page"{% endif %}>{{ label }}</a>{% endfor %}
+  </nav>
+  {% if rows %}
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th>Produto</th><th class="num">Vendas no ML</th><th class="num">Margem no ML</th><th class="num">Vendas na Shopee</th><th class="num">Margem na Shopee</th><th>Melhor lugar</th></tr></thead>
+    <tbody>{% for r in rows %}{% set b = r.best %}<tr>
+      <td>{% if r.stats.product_id %}<a class="t-strong" href="/produtos/{{ r.stats.product_id }}">{{ r.stats.name }}</a>{% else %}<span class="t-strong">{{ r.stats.name }}</span>{% endif %}<br><span class="muted small">{{ r.stats.sku }}</span></td>
+      <td class="num">{% if r.ml.units %}{{ r.ml.units|plural('unidade') }}<br><span class="muted small">{{ r.ml.revenue|brl }}</span>{% else %}—{% endif %}</td>
+      <td class="num">{{ r.ml.margin_pct|pct if r.ml.units else '—' }}</td>
+      <td class="num">{% if r.shopee.units %}{{ r.shopee.units|plural('unidade') }}<br><span class="muted small">{{ r.shopee.revenue|brl }}</span>{% else %}—{% endif %}</td>
+      <td class="num">{{ r.shopee.margin_pct|pct if r.shopee.units else '—' }}</td>
+      <td><span class="badge badge-{{ b[1] }}">{{ b[0] }}</span></td>
+    </tr>{% endfor %}</tbody>
+  </table></div>
+  {% else %}
+  <p class="empty-friendly">Nenhuma venda nos últimos {{ days }} dias{% if ver != 'todos' %} com esse filtro{% endif %}.</p>
+  {% endif %}
+</section>
+{% endblock %}

@@ -19,7 +19,7 @@ CATEGORIES: dict[str, tuple[str, tuple[str, ...]]] = {
     "envios": ("Envios", ("despacho",)),
     "estoque": ("Estoque", ("estoque", "full", "full_shopee")),
     "datas": ("Datas fortes de venda", ("calendario",)),
-    "lucro": ("Lucro, preços e custos", ("margem", "precos", "onix")),
+    "lucro": ("Lucro, preços e custos", ("margem", "margem_caiu", "precos", "onix")),
     "atendimento": ("Perguntas e pós-venda", ("perguntas", "perguntas_espera", "posvenda", "avaliacoes")),
     "reputacao": ("Reputação", ("reputacao",)),
     "anuncios": ("Anúncios", ("anuncios", "compatibilidade")),
