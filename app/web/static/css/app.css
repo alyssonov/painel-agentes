@@ -1179,3 +1179,5 @@ select:not([multiple]):not([size]) { appearance: none; -webkit-appearance: none;
   background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50%), linear-gradient(135deg, var(--muted) 50%, transparent 50%);
   background-position: calc(100% - 17px) 52%, calc(100% - 12px) 52%; background-size: 5px 5px, 5px 5px; background-repeat: no-repeat; }
 select:not([multiple]):not([size]):hover { background-image: linear-gradient(45deg, transparent 50%, var(--ink-2) 50%), linear-gradient(135deg, var(--ink-2) 50%, transparent 50%); }
+/* Produtos: as colunas depois de Produto com a mesma largura (o texto começa em intervalos iguais). */
+.products-table th.col-eq, .products-table td[data-col] { width: 13%; text-align: left; white-space: nowrap; }
