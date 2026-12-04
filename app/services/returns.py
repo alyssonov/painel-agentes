@@ -25,6 +25,7 @@ NOT_RETURN = {"cancel_sale", "cancel_purchase"}
 # Motivos da Shopee (Data Definition "ReturnReason") em português simples.
 SHOPEE_REASONS = {
     "WRONG_ITEM": "Item errado", "ITEM_WRONGDAMAGED": "Item errado", "WRONG_SIZE": "Não serviu (tamanho)",
+    "ITEM_NOT_FIT": "Não serviu",
     "ITEM_DAMAGED": "Produto danificado", "PHYSICAL_DMG": "Produto danificado", "DAMAGED_OTHERS": "Produto danificado",
     "FUNCTIONAL_DMG": "Defeito de funcionamento", "ITEM_MISSING": "Item faltando",
     "INCOMPLETE_PRODUCT": "Item faltando", "NOT_RECEIPT": "Não recebeu", "PARCEL_NOT_DELIVERED": "Não recebeu",
@@ -49,6 +50,8 @@ def reason_label(claim: Claim, ml_reasons: dict[str, str]) -> str:
             return SHOPEE_REASONS[code]
         if "SIZE" in code:
             return "Não serviu (tamanho)"
+        if "NOT_FIT" in code:
+            return "Não serviu"
         return code.replace("_", " ").capitalize() if code else "Outro motivo"
     text = ml_reasons.get(code)
     if text:
