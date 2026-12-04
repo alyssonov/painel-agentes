@@ -243,3 +243,29 @@ def sales_heatmap(db: Session, *, days: int = HEAT_DAYS, demo: bool = False) -> 
         best_day = WEEKDAY_NAMES[max(range(7), key=lambda i: by_day[i])]
         weak_day = WEEKDAY_NAMES[min(range(7), key=lambda i: by_day[i])]
     return HeatMap(days, rows, total, peak, best_day, weak_day)
+
+
+def count_chart(values: list[int], labels: list[str], tips: list[str], *, width: int = 760, height: int = 200,
+                label_every: int = 3) -> BarChart:
+    """Barras simples de contagem (eixo com números inteiros), uma por rótulo — ex.: perguntas por hora."""
+    hi = max(values + [0])
+    step = max(1, math.ceil(nice_step(hi or 4)))
+    top_v = max(step, math.ceil(hi / step) * step)
+    left, right, top, bottom = 44, width - 8, 12, height - 28
+
+    def y_of(v: float) -> float:
+        return top + (top_v - v) / top_v * (bottom - top)
+
+    chart = BarChart(width, height, left, right, top, bottom, y_of(0))
+    for tick in range(0, top_v + 1, step):
+        chart.ticks.append(Tick(y_of(tick), str(tick)))
+    n = max(len(values), 1)
+    band = (right - left) / n
+    bar_w = max(min(24.0, band - 2), 1.0)
+    for i, (value, label, tip) in enumerate(zip(values, labels, tips, strict=True)):
+        x0 = left + i * band
+        chart.bars.append(Bar(_bar_path(x0 + (band - bar_w) / 2, bar_w, y_of(value), chart.baseline), x0, band,
+                              False, tip))
+        if i % label_every == 0:
+            chart.xlabels.append(XLabel(x0 + band / 2, label))
+    return chart

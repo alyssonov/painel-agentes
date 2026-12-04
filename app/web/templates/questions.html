@@ -92,4 +92,20 @@
   <p class="muted">Nenhuma ainda hoje.</p>
   {% endif %}
 </section>
+
+{% set t = times %}
+<section class="card" id="tempo-resposta" aria-labelledby="tempo-title">
+  <div class="card-head"><h2 id="tempo-title" class="card-title">Tempo de resposta</h2><span class="muted small">últimos {{ t.days }} dias</span></div>
+  {% if t.answered %}
+  <div class="stats stats-inline">
+    <div class="stat-mini"><p class="stat-label">Tempo médio</p><p class="stat-value">{{ t.avg_text() }}</p><p class="muted small">metade em até {{ t.median_text() }}</p></div>
+    <div class="stat-mini"><p class="stat-label">Passaram de {{ slow_hours }} h</p><p class="stat-value {{ 'text-warn' if t.slow_pct and t.slow_pct > 20 }}">{{ '%.0f'|format(t.slow_pct) }}%</p><p class="muted small">{{ t.slow|plural('pergunta') }} de {{ t.answered }}</p></div>
+    <div class="stat-mini"><p class="stat-label">Hora com mais perguntas</p><p class="stat-value">{{ t.peak_hour }}h</p><p class="muted small">resposta em {{ t.hour_avg_text(t.peak_hour) }}</p></div>
+  </div>
+  {% with c = t.chart, aria = "Perguntas por hora do dia" %}{% include "partials/bar_chart.html" %}{% endwith %}
+  <p class="muted small">Perguntas por hora em que chegaram (passe o mouse para ver o tempo de resposta).{% if t.slowest_hour is not none %} A resposta mais demora para as que chegam às {{ t.slowest_hour }}h ({{ t.hour_avg_text(t.slowest_hour) }}).{% endif %} Responder rápido ajuda a vender.</p>
+  {% else %}
+  <p class="empty-friendly">Nenhuma pergunta respondida nos últimos {{ t.days }} dias.</p>
+  {% endif %}
+</section>
 {% endblock %}

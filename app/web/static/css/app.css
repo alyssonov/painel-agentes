@@ -1418,3 +1418,9 @@ select.is-open { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent
 .kit-nums { display: grid; grid-template-columns: 1fr auto; gap: .2rem .6rem; margin: .2rem 0; font-size: .9rem; }
 .kit-nums dt { color: var(--muted); }
 .kit-nums dd { margin: 0; text-align: right; }
+
+/* Tempo de resposta (Perguntas): números pequenos lado a lado */
+.stats-inline { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: .75rem; margin-bottom: .6rem; }
+.stat-mini { background: var(--card-2); border: 1px solid var(--line); border-radius: 8px; padding: .6rem .8rem; }
+.stat-mini p { margin: 0; }
+.stat-mini .stat-value { font-size: 1.35rem; font-weight: 700; }

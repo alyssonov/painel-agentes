@@ -54,8 +54,12 @@ def questions_page(request: Request, db: Session = Depends(get_db), user: User =
             Question.status.in_([QuestionStatus.ANSWERED, QuestionStatus.SIMULATED]))
             .order_by(Question.answered_at.desc()).limit(50))
     ]
+    from app.agents.config import has_real_data
+    from app.services.question_times import SLOW_HOURS, question_times
+
     return render(request, "questions.html", {
         "queue": queue, "unhandled": unhandled, "answered": answered, "max_chars": MAX_CHARS,
+        "times": question_times(db, demo=not has_real_data(db)), "slow_hours": SLOW_HOURS,
     }, db=db)
 
 
