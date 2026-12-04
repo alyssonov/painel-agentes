@@ -23,7 +23,7 @@ from app.models.user import User
 from app.core.money import format_brl
 from app.services.margin_report import margin_report
 from app.services.abc import CLASS_INFO, abc_curve
-from app.services.charts import bar_chart, daily_points
+from app.services.charts import bar_chart, daily_points, sales_heatmap
 from app.services.idle import IDLE_LABELS, idle_products
 from app.services.receivables import forecast
 from app.services.purchase import URGENCY_LABELS, purchase_suggestions
@@ -358,6 +358,7 @@ def charts_page(request: Request, periodo: str = "30", db: Session = Depends(get
         "avg_day": revenue // days if days else 0, "best": best,
         "loss_days": sum(1 for p in points if p.profit < 0),
         "partial": partial, "oldest": to_local(oldest).strftime("%d/%m/%Y") if oldest else None,
+        "heat": sales_heatmap(db, demo=demo),
     }, db=db)
 
 

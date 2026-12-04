@@ -116,3 +116,27 @@ def test_preco_diferente_entre_lojas(db, logged_client):
     assert [r.product.sku for r in rows] == ["A"] and round(rows[0].gap_pct) == -25
     html = logged_client.get("/precificacao/diferenca").text
     assert "Retrovisor" in html and "Preço entre lojas" in html
+
+
+def test_melhor_dia_e_hora(logged_client, db):
+    """Dica 5: mapa de calor dia da semana × hora com o pico em texto."""
+    from app.core.timeutil import to_local
+    from app.services.charts import sales_heatmap
+
+    p = Product(sku="A", name="Capa", cost_cents=1000)
+    db.add(p)
+    db.commit()
+    for _ in range(3):
+        _order(db, Channel.ML, p, when=utcnow() - timedelta(hours=1))
+    _order(db, Channel.ML, p, when=utcnow() - timedelta(days=3, hours=5))
+    db.commit()
+    h = sales_heatmap(db)
+    assert h.total == 4
+    local = to_local(utcnow() - timedelta(hours=1))
+    cell = h.rows[local.weekday()][1][local.hour]
+    assert cell.orders == 3 and cell.level == 4
+    assert h.peak and h.best_day
+    db.query(Order).update({"is_demo": True})
+    db.commit()
+    html = logged_client.get("/margem/graficos").text
+    assert "Melhor dia e hora para vender" in html and "Seu pico:" in html

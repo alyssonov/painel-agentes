@@ -45,6 +45,20 @@
   {% with c = profit_chart, aria = "Lucro real por dia nos últimos " ~ periodo ~ " dias" %}{% include "partials/bar_chart.html" %}{% endwith %}
 </section>
 
+<section class="card" id="melhor-hora">
+  <div class="card-head"><h2 class="card-title">Melhor dia e hora para vender</h2><span class="muted small">últimos {{ heat.days }} dias</span></div>
+  {% if heat.total %}
+  <p>Seu pico: <strong>{{ heat.peak }}</strong>. Dia mais forte: <strong>{{ heat.best_day }}</strong>; mais fraco: {{ heat.weak_day }}.</p>
+  <div class="heat" role="img" aria-label="Pedidos por dia da semana e hora. Pico: {{ heat.peak }}">
+    <span></span>{% for h in range(24) %}<span class="heat-h">{{ h if h % 3 == 0 else '' }}</span>{% endfor %}
+    {% for day, cells in heat.rows %}<span class="heat-d">{{ day }}</span>{% for c in cells %}<span class="heat-c heat-{{ c.level }}" title="{{ c.hint }}"></span>{% endfor %}{% endfor %}
+  </div>
+  <p class="muted small heat-legend">Menos <span class="heat-c heat-0"></span><span class="heat-c heat-1"></span><span class="heat-c heat-2"></span><span class="heat-c heat-3"></span><span class="heat-c heat-4"></span> Mais pedidos · Bom horário para começar promoções e publicidade.</p>
+  {% else %}
+  <p class="empty-friendly">Ainda não há vendas nos últimos {{ heat.days }} dias.</p>
+  {% endif %}
+</section>
+
 <section class="card">
   <details>
     <summary class="t-strong">Ver os números em tabela</summary>

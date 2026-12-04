@@ -191,3 +191,55 @@ def bar_chart(points: list[DayPoint], metric: str, *, width: int = 760, height: 
         if i >= len(points):  # dia que ainda não chegou no mês escolhido: dica só com o outro mês
             chart.bars.append(Bar("", x0, band, False, f"{compare_label} dia {point.day.day}: {format_brl(value)}"))
     return chart
+
+
+# --- Melhor dia e hora para vender (dica 5 do dono, 04/12/2026) -----------------------------
+
+WEEKDAY_NAMES = ["segunda", "terça", "quarta", "quinta", "sexta", "sábado", "domingo"]
+HEAT_DAYS = 90
+HEAT_LEVELS = 5  # 0 = sem venda … 4 = o mais forte
+
+
+@dataclass
+class HeatCell:
+    orders: int
+    level: int
+    hint: str
+
+
+@dataclass
+class HeatMap:
+    days: int
+    rows: list[tuple[str, list[HeatCell]]]  # (dia da semana, 24 horas)
+    total: int
+    peak: str | None        # "sexta, das 20h às 22h"
+    best_day: str | None
+    weak_day: str | None
+
+
+def sales_heatmap(db: Session, *, days: int = HEAT_DAYS, demo: bool = False) -> HeatMap:
+    """Pedidos por dia da semana × hora (fuso da loja) nos últimos `days` dias."""
+    first = local_today() - timedelta(days=days - 1)
+    start, _ = local_day_bounds_utc(first)
+    grid = [[0] * 24 for _ in range(7)]
+    for (when,) in db.execute(select(Order.ordered_at).where(
+            Order.is_demo.is_(demo), Order.ordered_at >= start, Order.kanban_status != KanbanStatus.CANCELLED)):
+        local = to_local(when)
+        grid[local.weekday()][local.hour] += 1
+    top = max(max(r) for r in grid)
+    total = sum(sum(r) for r in grid)
+
+    def level(n: int) -> int:
+        return 0 if not n or not top else max(1, math.ceil(n / top * (HEAT_LEVELS - 1)))
+
+    rows = [(WEEKDAYS[d], [HeatCell(n, level(n), f"{WEEKDAY_NAMES[d]}, {h}h: {plural(n, 'pedido')}")
+                           for h, n in enumerate(grid[d])]) for d in range(7)]
+    peak = best_day = weak_day = None
+    if total:
+        # Pico: a janela de 2 horas seguidas com mais pedidos.
+        d, h = max(((d, h) for d in range(7) for h in range(23)), key=lambda k: grid[k[0]][k[1]] + grid[k[0]][k[1] + 1])
+        peak = f"{WEEKDAY_NAMES[d]}, das {h}h às {h + 2}h"
+        by_day = [sum(r) for r in grid]
+        best_day = WEEKDAY_NAMES[max(range(7), key=lambda i: by_day[i])]
+        weak_day = WEEKDAY_NAMES[min(range(7), key=lambda i: by_day[i])]
+    return HeatMap(days, rows, total, peak, best_day, weak_day)

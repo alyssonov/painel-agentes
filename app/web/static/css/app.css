@@ -1396,3 +1396,17 @@ select.is-open { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent
 .backup-strip > .icon { width: 22px; height: 22px; flex: none; color: var(--muted); }
 .backup-text p { margin: 0; }
 .backup-text .badge { margin-left: 6px; }
+
+/* Melhor dia e hora para vender (Gráficos): mapa de calor dia da semana × hora */
+.heat { display: grid; grid-template-columns: 2.6rem repeat(24, minmax(0, 1fr)); gap: 3px; align-items: center; margin: .6rem 0; }
+.heat-h { font-size: .7rem; color: var(--muted); text-align: left; }
+.heat-d { font-size: .78rem; color: var(--muted); }
+.heat-c { display: block; aspect-ratio: 1.6; border-radius: 3px; background: var(--card-2); position: relative; overflow: hidden; }
+.heat-c::after { content: ""; position: absolute; inset: 0; background: var(--accent); opacity: 0; }
+.heat-1::after { opacity: .25; }
+.heat-2::after { opacity: .5; }
+.heat-3::after { opacity: .75; }
+.heat-4::after { opacity: 1; }
+.heat-legend { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+.heat-legend .heat-c { width: 14px; }
+@media (max-width: 640px) { .heat { grid-template-columns: 2.2rem repeat(24, minmax(0, 1fr)); gap: 1px; } .heat-h { font-size: .6rem; } }
