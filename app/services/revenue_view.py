@@ -35,6 +35,11 @@ class RevenueView:
     compare_title: str = ""
     compare_total: int | None = None
     compare_note: str = ""  # "até o dia 4" quando o mês escolhido é o atual
+    days: int = 0  # dias contados (para a média por dia)
+
+    @property
+    def daily_avg(self) -> int:
+        return self.total // self.days if self.days else 0
 
     @property
     def delta_pct(self) -> float | None:
@@ -77,7 +82,7 @@ def revenue_view(db: Session, tax_rate_pct: float, *, demo: bool, mode: str = "3
         days = int(mode)
         points = range_points(db, today.fromordinal(today.toordinal() - days + 1), today, tax_rate_pct, demo=demo)
         return RevenueView(mode, f"Faturamento — últimos {days} dias", bar_chart(points, "revenue", height=height),
-                           sum(p.revenue for p in points))
+                           sum(p.revenue for p in points), days=len(points))
     first = _parse_month(month) or today.replace(day=1)
     if first > today:
         first = today.replace(day=1)
@@ -86,7 +91,7 @@ def revenue_view(db: Session, tax_rate_pct: float, *, demo: bool, mode: str = "3
     last = min(first.replace(day=n), today)
     points = range_points(db, first, last, tax_rate_pct, demo=demo)
     view = RevenueView("mes", f"Faturamento — {month_name(key).lower()}", bar_chart(points, "revenue"),
-                       sum(p.revenue for p in points), month=key)
+                       sum(p.revenue for p in points), month=key, days=len(points))
     other_first = _parse_month(compare)
     if other_first and other_first != first and other_first <= today:
         on = calendar.monthrange(other_first.year, other_first.month)[1]

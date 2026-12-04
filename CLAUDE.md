@@ -226,6 +226,11 @@ automáticas, nada manual).
   ser DESPACHADO hoje** (prazo de despacho/SLA do marketplace, tabela
   `shipments`) + atrasados; Full fica de fora. Sem conta real (simulação), o
   quadro mostra os pedidos fictícios do dia.
+- **Listas de escolha** (decisão do dono em 04/12/2026, prévia 5): todo `<select>` abre uma
+  janelinha escura do painel (`app.js`, classes `.pick-*`); lista de meses ("2026-12") abre um
+  calendário de meses. O `<select>` continua no formulário (muda o valor e dispara `change`).
+  `data-native` mantém a lista do sistema; no celular fica a do aparelho. O quadro Faturamento
+  tem altura fixa (filtros e resumo de 2 linhas em todos os modos).
 - Linguagem do painel: português simples, sem jargão técnico.
 - **Singular/plural pela quantidade** (decisão do dono em 04/12/2026): nunca escrever
   "pedido(s)", "reclamação(ões)" nem abreviar "un.". Use `plural` de `app/core/text.py`

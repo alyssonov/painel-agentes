@@ -61,3 +61,11 @@ def test_visao_geral_com_filtros(logged_client):
 def test_faturamento_do_mes_nos_cards(logged_client):
     box = logged_client.get("/").text.split('id="mes"')[1].split("</section>")[0]
     assert "Faturamento do mês" in box and "Lucro real do mês" in box
+
+
+def test_quadro_com_tamanho_fixo(logged_client):
+    # a linha de filtros e as 2 linhas do resumo aparecem em todos os modos (altura fixa)
+    for url in ("/?fat=30", "/?fat=mes"):
+        box = logged_client.get(url).text.split('id="faturamento"')[1].split("</section>")[0]
+        assert 'name="fat_mes"' in box and 'class="rev-sub"' in box
+    assert "média de R$" in logged_client.get("/?fat=30").text

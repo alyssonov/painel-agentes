@@ -269,14 +269,18 @@
 <div class="overview-grid" id="graficos" data-auto>
   {# Faturamento com filtros (pedido do dono, 04/12/2026): últimos 30/60/90 dias ou um mês,
      com a opção de comparar com outro mês (barras lado a lado, dia a dia). #}
+  {# Tamanho fixo (pedido do dono, 04/12/2026): a linha de filtros aparece em todos os modos e o
+     resumo tem sempre 2 linhas, então o quadro não muda de altura ao trocar 30 dias ↔ Mês.
+     Escolher um mês na linha de filtros já passa para o modo Mês. #}
   <section class="card rev-card" id="faturamento" aria-labelledby="chart-title">
     <div class="card-head rev-head">
       <div>
         <h2 id="chart-title" class="card-title">{{ rev.title }}</h2>
         <p class="rev-total"><strong>{{ rev.total|brl }}</strong>
-          {% if rev.compare_total is not none %} · {{ rev.compare_title }}{% if rev.compare_note %} {{ rev.compare_note }}{% endif %}: {{ rev.compare_total|brl }}
-            {% if rev.delta_pct is not none %}{{ delta_pill(rev.delta_pct) }}{% endif %}{% endif %}
-          {% if can('ver_financeiro') %} · <a class="link" href="/margem/graficos">mais gráficos</a>{% endif %}</p>
+          {% if rev.delta_pct is not none %}{{ delta_pill(rev.delta_pct) }}{% endif %}
+          {% if can('ver_financeiro') %}<span>· <a class="link" href="/margem/graficos">mais gráficos</a></span>{% endif %}</p>
+        <p class="rev-sub">{% if rev.compare_total is not none %}{{ rev.compare_title }}{% if rev.compare_note %} {{ rev.compare_note }}{% endif %}: {{ rev.compare_total|brl }}
+          {% else %}média de {{ rev.daily_avg|brl }} por dia{% endif %}</p>
       </div>
       <div class="segmented segmented-mini" role="group" aria-label="Período do faturamento">
         {% for value, label in rev_ranges %}
@@ -285,19 +289,18 @@
         {% endfor %}
       </div>
     </div>
-    {% if rev.mode == 'mes' %}
     <form class="rev-filters" method="get" action="/" hx-get="/" hx-trigger="change" hx-select="#faturamento" hx-target="#faturamento" hx-swap="outerHTML" hx-push-url="true">
       {% for k, v in q.items() if k not in ('fat', 'fat_mes', 'fat_comp') %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}
       <input type="hidden" name="fat" value="mes">
-      <label class="field field-inline"><span>Mês</span>
-        <select name="fat_mes">{% for key, name in rev_months %}<option value="{{ key }}"{% if key == rev.month %} selected{% endif %}>{{ name }}</option>{% endfor %}</select></label>
-      <label class="field field-inline"><span>Comparar com</span>
+      {# O quadradinho colorido antes de cada rótulo é a legenda das barras. #}
+      <label class="field field-inline"><span>{% if rev.compare %}<i class="lg-bar" aria-hidden="true"></i>{% endif %}Mês</span>
+        <select name="fat_mes">{% if rev.mode != 'mes' %}<option value="" selected hidden>Escolher mês</option>{% endif %}
+          {% for key, name in rev_months %}<option value="{{ key }}"{% if key == rev.month %} selected{% endif %}>{{ name }}</option>{% endfor %}</select></label>
+      <label class="field field-inline"><span>{% if rev.compare %}<i class="lg-bar lg-cmp" aria-hidden="true"></i>{% endif %}Comparar com</span>
         <select name="fat_comp"><option value="">Não comparar</option>
           {% for key, name in rev_months if key != rev.month %}<option value="{{ key }}"{% if key == rev.compare %} selected{% endif %}>{{ name }}</option>{% endfor %}</select></label>
-      {% if rev.compare %}<span class="rev-legend"><span><span class="lg-bar"></span>{{ rev.title.split('— ')[1] }}</span><span><span class="lg-bar lg-cmp"></span>{{ rev.compare_title|lower }}</span></span>{% endif %}
       <noscript><button class="btn btn-secondary btn-sm" type="submit">Ver</button></noscript>
     </form>
-    {% endif %}
     {% with c = rev.chart, aria = rev.title %}{% include "partials/bar_chart.html" %}{% endwith %}
   </section>
   {# Filtro Dia / Semana / Mês (sugestão 5, 04/12/2026); abre no mês, como antes. #}

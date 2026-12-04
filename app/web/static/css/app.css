@@ -1333,13 +1333,37 @@ select:not([multiple]):not([size]):hover { background-image: linear-gradient(45d
 .rev-head { align-items: flex-start; }
 .rev-head > div:first-child { flex: 1; min-width: 0; }
 .rev-head .segmented { flex: none; }
-.rev-total { margin: 4px 0 0; font-size: 13px; color: var(--muted); display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; }
+.rev-total { margin: 4px 0 0; font-size: 13px; color: var(--muted); display: flex; align-items: center; gap: 6px; white-space: nowrap; }
 .rev-total strong { color: var(--ink); font-size: 15px; }
+/* Segunda linha do resumo: sempre 1 linha (o quadro tem altura fixa). */
+.rev-sub { margin: 2px 0 0; font-size: 13px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .rev-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; margin: -4px 0 8px; }
 .rev-filters .field { margin: 0; display: flex; flex-direction: row; align-items: center; gap: 8px; }
-.rev-filters .field span { font-size: 13px; color: var(--muted); font-weight: 600; }
-.rev-filters select { min-width: 170px; padding: 6px 10px; font-size: 13.5px; }
-.rev-legend { display: flex; gap: 14px; font-size: 12.5px; color: var(--muted); margin-left: auto; }
+.rev-filters .field span { font-size: 13px; color: var(--muted); font-weight: 600; display: inline-flex; align-items: center; }
+.rev-filters select { width: 180px; min-width: 0; padding: 6px 10px; font-size: 13.5px; }
 .lg-bar { display: inline-block; width: 10px; height: 10px; border-radius: 3px; background: var(--chart-1); margin-right: 6px; vertical-align: -1px; }
 .chart-bar.chart-bar-cmp { fill: var(--chart-cmp); }
 .lg-bar.lg-cmp { background: var(--chart-cmp); }
+/* Listas de escolha com o visual do painel (app.js; prévia 5 de 04/12/2026). */
+select.is-open { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.pick-pop { position: fixed; z-index: 1000; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius-lg);
+  box-shadow: var(--shadow); padding: 6px; max-width: min(420px, calc(100vw - 16px)); }
+.pick-list { max-height: 320px; overflow-y: auto; display: grid; gap: 2px; }
+.pick-item { display: block; width: 100%; text-align: left; font: inherit; font-size: 13.5px; color: var(--ink); background: transparent;
+  border: 0; border-radius: var(--radius-sm); padding: 8px 12px; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pick-item:hover, .pick-item:focus-visible, .pick-month:hover, .pick-month:focus-visible { background: var(--card-2); outline: none; }
+.pick-item.is-selected, .pick-month.is-selected { background: var(--accent); color: var(--on-accent); font-weight: 700; }
+.pick-item:disabled { color: var(--muted); cursor: default; background: transparent; }
+.pick-group { font-size: 11.5px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); font-weight: 700; padding: 8px 12px 4px; }
+.pick-months { width: 250px; }
+.pick-year { display: flex; align-items: center; justify-content: space-between; padding: 4px 4px 8px; }
+.pick-year strong { color: var(--ink); font-size: 14px; }
+.pick-arrow { font: inherit; font-weight: 700; color: var(--ink-2); background: var(--card-2); border: 1px solid var(--line); border-radius: 6px;
+  width: 28px; height: 26px; cursor: pointer; }
+.pick-arrow:disabled { color: var(--chart-base); cursor: default; }
+.pick-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
+.pick-month { font: inherit; font-size: 13.5px; color: var(--ink); background: transparent; border: 0; border-radius: var(--radius-sm);
+  padding: 9px 0; text-align: center; cursor: pointer; }
+.pick-month.is-off { color: var(--chart-base); cursor: default; }
+.pick-extra { margin-top: 6px; border-top: 1px solid var(--line); border-radius: 0 0 var(--radius-sm) var(--radius-sm); }
+@media print { .pick-pop { display: none; } }

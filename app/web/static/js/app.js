@@ -460,3 +460,179 @@ document.querySelectorAll("[data-file-form]").forEach(function (form) {
     });
   });
 })();
+
+// Listas de escolha com o visual do painel (pedido do dono, 04/12/2026, prévia 5): ao abrir um
+// <select>, em vez da lista do Windows aparece uma janelinha escura. Listas de meses ("2026-12")
+// viram um calendário de meses (meses fora da lista ficam apagados). O <select> continua no
+// formulário: a escolha muda o valor dele e dispara "change" (filtros, HTMX e envio seguem iguais).
+// No celular (toque) fica a lista do próprio aparelho.
+(function () {
+  if (window.matchMedia && window.matchMedia("(pointer: coarse)").matches) return;
+  var MONTHS = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
+  var MONTH_RE = /^\d{4}-(0[1-9]|1[0-2])$/;
+  var pop = null, current = null;
+
+  function usable(sel) {
+    return sel && sel.tagName === "SELECT" && !sel.multiple && !(sel.size > 1) && !sel.disabled && !sel.hasAttribute("data-native");
+  }
+  function isMonthList(sel) {
+    var n = 0;
+    for (var i = 0; i < sel.options.length; i++) {
+      var v = sel.options[i].value;
+      if (v === "") continue;
+      if (!MONTH_RE.test(v)) return false;
+      n++;
+    }
+    return n >= 1;
+  }
+  function close(refocus) {
+    if (!pop) return;
+    pop.remove(); pop = null;
+    if (current) { current.classList.remove("is-open"); if (refocus) current.focus(); }
+    current = null;
+  }
+  function choose(sel, value) {
+    var changed = sel.value !== value;
+    sel.value = value;
+    close(true);
+    if (changed) {
+      sel.dispatchEvent(new Event("input", { bubbles: true }));
+      sel.dispatchEvent(new Event("change", { bubbles: true }));
+    }
+  }
+  function item(sel, opt, cls, text) {
+    var b = document.createElement("button");
+    b.type = "button";
+    b.className = cls + (opt.value === sel.value ? " is-selected" : "");
+    b.setAttribute("role", "option");
+    b.setAttribute("aria-selected", opt.value === sel.value ? "true" : "false");
+    b.textContent = text;
+    if (opt.disabled) b.disabled = true;
+    b.addEventListener("click", function () { choose(sel, opt.value); });
+    return b;
+  }
+  function buildList(sel) {
+    var box = document.createElement("div");
+    box.className = "pick-list";
+    var group = null;
+    Array.prototype.forEach.call(sel.options, function (opt) {
+      var g = opt.parentElement.tagName === "OPTGROUP" ? opt.parentElement : null;
+      if (g && g !== group) {
+        var h = document.createElement("div");
+        h.className = "pick-group"; h.textContent = g.label;
+        box.appendChild(h);
+      }
+      group = g;
+      if (!opt.hidden) box.appendChild(item(sel, opt, "pick-item", opt.textContent));
+    });
+    return box;
+  }
+  function buildMonths(sel) {
+    var byKey = {}, years = [], extras = [];
+    Array.prototype.forEach.call(sel.options, function (opt) {
+      if (opt.value === "") { if (!opt.hidden) extras.push(opt); return; }
+      byKey[opt.value] = opt;
+      var y = +opt.value.slice(0, 4);
+      if (years.indexOf(y) === -1) years.push(y);
+    });
+    years.sort();
+    var year = MONTH_RE.test(sel.value) ? +sel.value.slice(0, 4) : years[years.length - 1];
+    var box = document.createElement("div");
+    box.className = "pick-months";
+    var head = document.createElement("div");
+    head.className = "pick-year";
+    var prev = document.createElement("button"), next = document.createElement("button"), label = document.createElement("strong");
+    prev.type = next.type = "button"; prev.className = next.className = "pick-arrow";
+    prev.textContent = "‹"; next.textContent = "›";
+    prev.setAttribute("aria-label", "Ano anterior"); next.setAttribute("aria-label", "Próximo ano");
+    head.appendChild(prev); head.appendChild(label); head.appendChild(next);
+    var grid = document.createElement("div");
+    grid.className = "pick-grid";
+    box.appendChild(head); box.appendChild(grid);
+    function draw() {
+      label.textContent = year;
+      prev.disabled = year <= years[0];
+      next.disabled = year >= years[years.length - 1];
+      grid.innerHTML = "";
+      for (var m = 1; m <= 12; m++) {
+        var key = year + "-" + (m < 10 ? "0" : "") + m, opt = byKey[key];
+        if (opt) {
+          var b = item(sel, opt, "pick-month", MONTHS[m - 1]);
+          b.title = opt.textContent;
+          grid.appendChild(b);
+        } else {
+          var off = document.createElement("span");
+          off.className = "pick-month is-off"; off.textContent = MONTHS[m - 1];
+          grid.appendChild(off);
+        }
+      }
+    }
+    prev.addEventListener("click", function () { year--; draw(); var f = grid.querySelector("button"); if (f) f.focus(); });
+    next.addEventListener("click", function () { year++; draw(); var f = grid.querySelector("button"); if (f) f.focus(); });
+    draw();
+    extras.forEach(function (opt) { box.appendChild(item(sel, opt, "pick-item pick-extra", opt.textContent)); });
+    return box;
+  }
+  function place(sel) {
+    var r = sel.getBoundingClientRect();
+    pop.style.minWidth = r.width + "px";
+    var h = pop.offsetHeight, w = pop.offsetWidth;
+    var below = window.innerHeight - r.bottom;
+    var top = (below < h + 12 && r.top > below) ? r.top - h - 6 : r.bottom + 6;
+    var left = Math.min(r.left, window.innerWidth - w - 8);
+    pop.style.top = Math.max(8, top) + "px";
+    pop.style.left = Math.max(8, left) + "px";
+  }
+  function open(sel) {
+    close(false);
+    current = sel;
+    pop = document.createElement("div");
+    pop.className = "pick-pop";
+    pop.setAttribute("role", "listbox");
+    pop.appendChild(isMonthList(sel) ? buildMonths(sel) : buildList(sel));
+    document.body.appendChild(pop);
+    sel.classList.add("is-open");
+    place(sel);
+    var focus = pop.querySelector(".is-selected") || pop.querySelector("button:not([disabled]):not(.pick-arrow)");
+    if (focus) { focus.focus({ preventScroll: true }); focus.scrollIntoView({ block: "nearest" }); }
+  }
+
+  document.addEventListener("mousedown", function (ev) {
+    var sel = ev.target.closest && ev.target.closest("select");
+    if (usable(sel) && ev.button === 0) {
+      ev.preventDefault();
+      if (current === sel) { close(true); return; }
+      sel.focus();
+      open(sel);
+      return;
+    }
+    if (pop && !pop.contains(ev.target)) close(false);
+  });
+  document.addEventListener("keydown", function (ev) {
+    var t = ev.target;
+    if (!pop && usable(t) && (ev.key === " " || ev.key === "Enter" || (ev.altKey && ev.key === "ArrowDown"))) {
+      ev.preventDefault(); open(t); return;
+    }
+    if (!pop || !pop.contains(t)) return;
+    if (ev.key === "Escape") { ev.preventDefault(); close(true); return; }
+    if (ev.key === "Tab") { close(true); ev.preventDefault(); return; }
+    var items = Array.prototype.slice.call(pop.querySelectorAll("button:not([disabled]):not(.pick-arrow)"));
+    var i = items.indexOf(t), grid = !!pop.querySelector(".pick-grid"), step = 0;
+    if (ev.key === "ArrowDown") step = grid && t.classList.contains("pick-month") ? 4 : 1;
+    else if (ev.key === "ArrowUp") step = grid && t.classList.contains("pick-month") ? -4 : -1;
+    else if (ev.key === "ArrowRight" && grid) step = 1;
+    else if (ev.key === "ArrowLeft" && grid) step = -1;
+    else if (ev.key === "Home") { step = -i; }
+    else if (ev.key === "End") { step = items.length - 1 - i; }
+    if (step && i !== -1) {
+      ev.preventDefault();
+      var n = items[Math.max(0, Math.min(items.length - 1, i + step))];
+      n.focus(); n.scrollIntoView({ block: "nearest" });
+    }
+  });
+  window.addEventListener("resize", function () { close(false); });
+  document.addEventListener("scroll", function (ev) {
+    if (pop && !pop.contains(ev.target)) close(false);
+  }, true);
+  document.addEventListener("htmx:beforeSwap", function () { close(false); });
+})();
