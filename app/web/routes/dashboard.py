@@ -64,7 +64,6 @@ def overview(request: Request, db: Session = Depends(get_db), user: User = Depen
         "revenue_chart": bar_chart(points, "revenue", height=220),
         "chart_total": sum(p.revenue for p in points),
         "columns": columns,
-        "kanban_limit": 3,
         "channel": "",
         "channel_filters": CHANNEL_FILTERS,
     }, db=db)
@@ -162,7 +161,6 @@ def orders_partial(request: Request, canal: str = "", db: Session = Depends(get_
     """Só o quadro de pedidos — usado pelo filtro Todos / Mercado Livre / Shopee."""
     return render(request, "partials/kanban.html", {
         "columns": dashboard.kanban(db, canal or None),
-        "kanban_limit": 3,
         "channel": canal,
         "channel_filters": CHANNEL_FILTERS,
     })
