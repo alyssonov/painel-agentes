@@ -29,8 +29,11 @@ def test_comparacao_do_dia_bate_com_o_card(db):
 def test_mais_vendidos(db):
     top = ox.top_products(db, local_today())
     assert len(top) <= 5 and all(a.units >= b.units for a, b in zip(top, top[1:]))
-    if top:
-        assert top[0].pct == 100
+    # A barra é a parte do total do período: a soma de todos os produtos dá 100%.
+    todos = ox.top_products(db, local_today(), limit=1000)
+    if todos:
+        assert abs(sum(t.pct for t in todos) - 100) < 1
+        assert all(0 < t.pct <= 100 for t in todos)
 
 
 def test_visao_geral_filtro_e_atencao_em_uma_linha(logged_client):

@@ -1063,7 +1063,7 @@ Decisão do dono: aplicar os pacotes de layout de leitura e dinâmico.
   atual × anterior com filtro Dia / Semana / Mês (`compare_chart` em
   `app/services/overview_extras.py`; "anterior até o mesmo ponto" usa a mesma conta exata do
   card "Faturamento hoje"); anéis SVG da meta e do equilíbrio (`GoalRing`); "Mais vendidos
-  da semana" (`top_products`, por SKU, em unidades); contagem animada dos números de hoje
+  da semana" (`top_products`, por SKU; a barra é a parte do total do período, como em "Por marketplace"); contagem animada dos números de hoje
   (`[data-countup]`, respeita "menos movimento"); atenção em 1 linha; quadro de pedidos no fim
   mostrando todos os pedidos com rolagem por coluna (o limite de 3 foi desfeito a pedido do dono). Recusados pelo dono: atalhos com números no
   topo, data/próxima data forte no subtítulo e "Últimas vendas".

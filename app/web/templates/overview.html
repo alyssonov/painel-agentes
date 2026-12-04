@@ -282,7 +282,7 @@
     <ol class="top-list">
       {% for t in top_products %}
       <li class="top-row"><span class="top-pos">{{ loop.index }}</span>
-        <div class="top-main"><p class="top-name">{{ t.title }}</p>
+        <div class="top-main"><p class="top-name">{{ t.title }} <span class="top-share">{{ t.pct|pct(0) }} {{ 'do faturamento' if top_metric == 'valor' else 'das unidades' }}</span></p>
           <progress class="top-bar" max="100" value="{{ t.pct }}">{{ t.pct }}%</progress></div>
         <span class="top-units">{% if top_metric == 'valor' %}{{ t.revenue|brl }}<span class="muted small">{{ t.units }} un.</span>{% else %}{{ t.units }} un.<span class="muted small">{{ t.revenue|brl }}</span>{% endif %}</span></li>
       {% endfor %}

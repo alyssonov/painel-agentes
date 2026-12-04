@@ -155,7 +155,7 @@ class TopProduct:
     sku: str
     units: int
     revenue: int
-    pct: float  # da barra (o primeiro = 100)
+    pct: float  # parte do total do período (unidades ou valor, conforme o filtro), de 0 a 100
 
 
 # Período do ranking: (valor na URL, texto ao lado do título).
@@ -177,10 +177,14 @@ def top_products(db: Session, today: date, *, period: str = "semana", metric: st
         .join(Order, Order.id == OrderItem.order_id)
         .where(Order.ordered_at >= start, Order.ordered_at < end, Order.kanban_status != KanbanStatus.CANCELLED)
         .group_by(OrderItem.sku).order_by(order.desc(), units.desc()).limit(limit)).all()
-    key = 3 if metric == "valor" else 2
-    best = max((int(r[key] or 0) for r in rows), default=0) or 1
+    # A barra mostra quanto o produto representa do total vendido no período (como em "Por marketplace").
+    total = db.scalar(
+        select(func.coalesce(revenue if metric == "valor" else units, 0))
+        .select_from(OrderItem).join(Order, Order.id == OrderItem.order_id)
+        .where(Order.ordered_at >= start, Order.ordered_at < end,
+               Order.kanban_status != KanbanStatus.CANCELLED)) or 0
     return [TopProduct(title=t, sku=s, units=int(u or 0), revenue=int(v or 0),
-                       pct=round(int((v if metric == "valor" else u) or 0) / best * 100))
+                       pct=round(int((v if metric == "valor" else u) or 0) / total * 100, 1) if total else 0.0)
             for s, t, u, v in rows]
 
 
