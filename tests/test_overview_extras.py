@@ -70,3 +70,8 @@ def test_filtros_da_visao_geral_mantem_os_outros(logged_client):
     assert "Mais vendidos" in html and "Mais vendidos da semana" not in html
     # Trocar a medida do gráfico mantém o ranking como estava.
     assert "/?comparar=mes&amp;por=valor&amp;mais=dia&amp;medida=unidades" in html
+
+
+def test_texto_quando_passa_do_periodo_anterior(logged_client):
+    html = logged_client.get("/?comparar=semana").text
+    assert "além de a " not in html and "além de o " not in html

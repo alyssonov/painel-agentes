@@ -86,7 +86,7 @@
       {% if h.yesterday_total %}
       <div class="hour-match">
         <progress class="match-bar{% if h.match_gap <= 0 %} is-done{% endif %}" max="100" value="{{ '%.1f'|format(h.match_pct) }}">{{ '%.0f'|format(h.match_pct) }}%</progress>
-        <p class="small {{ 'text-ok' if h.match_gap <= 0 else 'muted' }}">{% if h.match_gap > 0 %}faltam {{ qty(h.match_gap) }} para {{ h.match_label }}{% else %}✓ passou {{ qty(-h.match_gap) }} além de {{ h.match_label|replace('igualar ', '') }}{% endif %}</p>
+        <p class="small {{ 'text-ok' if h.match_gap <= 0 else 'muted' }}">{% if h.match_gap > 0 %}faltam {{ qty(h.match_gap) }} para {{ h.match_label }}{% else %}✓ passou {{ qty(-h.match_gap) }} além {{ {'dia': 'de ontem', 'semana': 'da semana passada', 'mes': 'do mês passado'}[h.mode] }}{% endif %}</p>
       </div>
       {% endif %}
       <div class="hour-foot small muted">
