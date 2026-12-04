@@ -4,7 +4,7 @@
 {% block page_subtitle %}<p class="muted">Tudo que precisa sair até o fim de hoje (e o que está atrasado), somado por produto. Gerada em {{ now.strftime('%d/%m/%Y às %H:%M') }}.</p>{% endblock %}
 {% block content %}
 <div class="toolbar no-print">
-  <p class="muted">{{ p.orders }} pedido(s) · {{ p.units }} unidade(s){% if p.late %} · <span class="text-danger">{{ p.late }} atrasado(s)</span>{% endif %}</p>
+  <p class="muted">{{ p.orders|plural('pedido') }} · {{ p.units|plural('unidade') }}{% if p.late %} · <span class="text-danger">{{ p.late|plural('atrasado') }}</span>{% endif %}</p>
   <div class="actions"><button class="btn btn-primary" type="button" data-imprimir>Imprimir</button>
     <a class="btn btn-ghost" href="/pedidos">Voltar para pedidos</a></div>
 </div>

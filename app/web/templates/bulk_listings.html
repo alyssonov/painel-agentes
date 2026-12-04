@@ -51,7 +51,7 @@
             <td>{% if l.status == 'paused' %}<span class="badge badge-pausado">Pausado</span>{% else %}<span class="badge badge-ok">Ativo</span>{% endif %}</td>
             <td class="num">{{ l.price_cents|brl if l.price_cents else '—' }}</td>
             <td class="num">{{ l.available_quantity }}</td>
-            <td class="small">{% if r.compat %}{{ r.compat.total }} veículo(s){% if r.compat.incomplete %} <span class="badge badge-atencao">ML exige</span>{% endif %}{% if r.compat.pending %} <span class="badge badge-info">sugestões do ML</span>{% endif %}{% else %}—{% endif %}</td>
+            <td class="small">{% if r.compat %}{{ r.compat.total|plural('veículo') }}{% if r.compat.incomplete %} <span class="badge badge-atencao">ML exige</span>{% endif %}{% if r.compat.pending %} <span class="badge badge-info">sugestões do ML</span>{% endif %}{% else %}—{% endif %}</td>
           </tr>
         {% endfor %}
         </tbody>

@@ -98,7 +98,7 @@
       <tbody>
       {% for r in rows %}
         <tr>
-          <td><span class="t-strong">{{ r.title or r.item_id }}</span><br><span class="muted small">{{ r.item_id }}{% if r.sold_quantity %} · {{ r.sold_quantity }} vendido(s){% endif %}</span></td>
+          <td><span class="t-strong">{{ r.title or r.item_id }}</span><br><span class="muted small">{{ r.item_id }}{% if r.sold_quantity %} · {{ r.sold_quantity|plural('vendido') }}{% endif %}</span></td>
           <td class="num">{{ '%.0f'|format(r.score) }}</td>
           <td><span class="badge badge-{{ levels.get(r.level_wording, 'info') }}">{{ r.level_wording or r.level or '—' }}</span></td>
           <td>{% for p in r.pending[:4] %}<div class="small">{% if p.link %}<a href="{{ p.link }}" target="_blank" rel="noopener noreferrer">{{ p.label }}</a>{% else %}{{ p.label }}{% endif %}</div>{% else %}<span class="muted small">Nada pendente ✓</span>{% endfor %}</td>

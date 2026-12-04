@@ -19,8 +19,8 @@
   <div class="pf-sum">
     <span><strong>{{ summary.abaixo }}</strong> abaixo da margem</span>
     <span><strong>{{ summary.acima }}</strong> na margem ou acima</span>
-    <span>Esta semana: <strong>{{ summary.semana_feitos }} de {{ summary.semana_total }}</strong> preço(s) corrigido(s)</span>
-    {% if summary.max_semanas %}<span>O mais demorado chega em <strong>{{ summary.max_semanas }}</strong> semana(s)</span>{% endif %}
+    <span>Esta semana: <strong>{{ summary.semana_feitos }} de {{ summary.semana_total }}</strong> {{ summary.semana_total|plural_words('preço corrigido') }}</span>
+    {% if summary.max_semanas %}<span>O mais demorado chega em <strong>{{ summary.max_semanas|plural('semana') }}</strong></span>{% endif %}
     {% if summary.sem_custo %}<span class="text-warn">{{ summary.sem_custo }} sem custo (não dá para calcular)</span>{% endif %}
   </div>
   {% if summary.semana_total %}<progress class="goal-bar" max="{{ summary.semana_total }}" value="{{ summary.semana_feitos }}"></progress>{% endif %}
@@ -36,7 +36,7 @@
 </form>
 
 <section class="card">
-  <p class="muted small">{{ total }} anúncio(s) · semana de {{ monday.strftime('%d/%m') }}.</p>
+  <p class="muted small">{{ total|plural('anúncio') }} · semana de {{ monday.strftime('%d/%m') }}.</p>
   {% if rows %}
   <div class="pf-list">
   {% for r in rows %}
@@ -46,11 +46,11 @@
           {% if r.listing.permalink %}<a class="link" href="{{ r.listing.permalink }}" target="_blank" rel="noopener">{{ r.listing.title }}</a>{% else %}{{ r.listing.title }}{% endif %}
           {% if r.listing.variation_label %}<span class="muted small">({{ r.listing.variation_label }})</span>{% endif %}</p>
         <p class="muted small">{{ r.listing.item_id }}{% if r.listing.sku %} · SKU {{ r.listing.sku }}{% endif %}
-          · {{ r.sold_units }} vendido(s) em 30 dias ({{ r.sold_cents|brl }}) · estoque {{ r.stock if r.stock is not none else '—' }}
+          · {{ r.sold_units|plural('vendido') }} em 30 dias ({{ r.sold_cents|brl }}) · estoque {{ r.stock if r.stock is not none else '—' }}
 </p>
         <p class="pf-fee small">{% if r.real_fee_pct is not none %}
           <span class="pf-fee-real" title="Preço − valor recebido nas vendas conferidas dos últimos 30 dias">Taxa real: <strong>{{ r.real_fee_pct|pct }}</strong> do preço</span>
-          <span class="muted">em {{ r.fee_sales }} venda(s) de 30 dias · tabela daria {{ r.table_fee_pct|pct }}{% if (r.real_fee_pct - r.table_fee_pct)|abs >= 1 %} — <strong class="{{ 'text-warn' if r.real_fee_pct > r.table_fee_pct else 'text-ok' }}">{{ '%+.1f'|format(r.real_fee_pct - r.table_fee_pct) | replace('.', ',') }} ponto(s)</strong>{% endif %}</span>
+          <span class="muted">em {{ r.fee_sales|plural('venda') }} de 30 dias · tabela daria {{ r.table_fee_pct|pct }}{% if (r.real_fee_pct - r.table_fee_pct)|abs >= 1 %} — <strong class="{{ 'text-warn' if r.real_fee_pct > r.table_fee_pct else 'text-ok' }}">{{ ('%+.1f'|format(r.real_fee_pct - r.table_fee_pct) | replace('.', ','))|plural('ponto') }}</strong>{% endif %}</span>
         {% elif r.estimated_fee %}<span class="muted" title="Sem a referência oficial do Mercado Livre e sem venda conferida: usa a % da Tabela de taxas">Taxa estimada (Tabela de taxas): sem venda conferida em 30 dias</span>
         {% else %}<span class="muted">Taxa da tabela: sem venda conferida em 30 dias</span>{% endif %}</p>
       </div>
@@ -91,7 +91,7 @@
       {% endif %}
       {% if r.steps or r.done %}
       <div class="pf-plan">
-        <p class="muted small">{% if r.steps %}Plano: {{ r.weeks }} passo(s) até o preço ideal{% if r.sold_units == 0 %} — sem vendas em 30 dias: pode ir direto{% endif %}{% if r.weeks > 3 %} · role para o lado →{% endif %}{% else %}Chegou ao preço ideal ✓{% endif %}</p>
+        <p class="muted small">{% if r.steps %}Plano: {{ r.weeks|plural('passo') }} até o preço ideal{% if r.sold_units == 0 %} — sem vendas em 30 dias: pode ir direto{% endif %}{% if r.weeks > 3 %} · role para o lado →{% endif %}{% else %}Chegou ao preço ideal ✓{% endif %}</p>
         <ol class="pf-strip">
           {% for f in r.history %}
           <li class="pf-step is-done">
@@ -120,7 +120,7 @@
           {% endfor %}
           {% if r.hidden_steps %}
           <li class="pf-step is-more">
-            <span class="pf-when">+{{ r.hidden_steps }} semana(s)</span>
+            <span class="pf-when">+{{ r.hidden_steps|plural('semana') }}</span>
             <strong class="pf-price">{{ r.ideal_cents|brl }}</strong>
             <span class="muted small">preço ideal em {{ r.steps[-1].week.strftime('%d/%m/%Y') }}</span>
           </li>

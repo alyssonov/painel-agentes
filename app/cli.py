@@ -15,6 +15,7 @@ from pathlib import Path
 from sqlalchemy import func, select
 
 from app.core.security import generate_keys, hash_password, password_problem
+from app.core.text import plural
 
 
 def cmd_gen_keys(_args) -> int:
@@ -263,7 +264,7 @@ def cmd_diag_recebimentos(_args) -> int:
                 rows = list(client.iter_receivables(due_from=now - timedelta(days=1), due_until=now + timedelta(days=30)))
                 total = sum(float(r.get("valor") or 0) for r in rows)
                 dues = sorted(r.get("dataVencimento") for r in rows if r.get("dataVencimento"))
-                print(f"  {len(rows)} conta(s), total {format_brl(round(total * 100))}")
+                print(f"  {plural(len(rows), 'conta')}, total {format_brl(round(total * 100))}")
                 if dues:
                     print(f"  vencimentos de {dues[0]} até {dues[-1]}")
         except Exception as exc:  # noqa: BLE001 - diagnóstico: mostra e segue
@@ -299,7 +300,7 @@ def cmd_diag_precos(_args) -> int:
         except Exception as exc:  # noqa: BLE001
             print(f"  ERRO {type(exc).__name__}: {str(exc)[:200]}")
             items = []
-        print(f"  {len(items)} anúncio(s) com referência de preço")
+        print(f"  {plural(len(items), 'anúncio')} com referência de preço")
         statuses: dict[str, int] = {}
         samples = []
         for n, item_id in enumerate(items[:40], 1):
@@ -327,7 +328,7 @@ def cmd_diag_precos(_args) -> int:
                     print(f"\n  Anúncio {item_id}: situação={d.get('status')} aplicável={d.get('applicable_suggestion')}")
                     print(f"    preço atual={amt('current_price')} sugerido={amt('suggested_price')} "
                           f"menor={amt('lowest_price')} interno={amt('internal_price')} diferença={d.get('percent_difference')}%")
-                    print(f"    custos informados pelo ML: {d.get('costs')} · comparou {((d.get('metadata') or {}).get('compared_values'))} anúncio(s)")
+                    print(f"    custos informados pelo ML: {d.get('costs')} · comparou {plural((d.get('metadata') or {}).get('compared_values') or 0, 'anúncio')}")
                     print(f"    no painel: preço {format_brl(listing.price_cents) if listing else '—'} · "
                           f"custo Olist {format_brl(product.cost_cents) if product else 'produto não vinculado'}"
                           f"{' · tem variações' if listing and listing.variation_label else ''}")
@@ -338,7 +339,7 @@ def cmd_diag_precos(_args) -> int:
         print("\n== Automatização de preços do Mercado Livre ==")
         try:
             automated = list(client.iter_automated_price_items(seller))
-            print(f"  {len(automated)} anúncio(s) com automatização (o painel não muda o preço desses)")
+            print(f"  {plural(len(automated), 'anúncio')} com automatização (o painel não muda o preço desses)")
             if automated:
                 print(f"  exemplo de campos: {sorted(automated[0].keys()) if isinstance(automated[0], dict) else automated[0]}")
         except Exception as exc:  # noqa: BLE001 - diagnóstico: mostra e segue

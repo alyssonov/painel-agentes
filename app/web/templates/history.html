@@ -29,7 +29,7 @@
 {% endif %}
 
 <section class="card" aria-labelledby="hist-title">
-  <div class="card-head"><h2 id="hist-title" class="card-title">{{ total }} registro(s)</h2>
+  <div class="card-head"><h2 id="hist-title" class="card-title">{{ total|plural('registro') }}</h2>
     {% if pages > 1 %}<span class="muted small">página {{ page }} de {{ pages }}</span>{% endif %}</div>
   {% if entries %}
   <ol class="hist-list">

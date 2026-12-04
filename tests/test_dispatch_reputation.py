@@ -77,7 +77,7 @@ def test_agente_de_despacho(db, ml_env):
     shipment(db, "9", utcnow() - timedelta(hours=2))
     db.commit()
     run = run_dispatch_alerts(get_sessionmaker())
-    assert run.summary == "0 para enviar hoje · 0 já enviado(s) · 1 atrasado(s)"
+    assert run.summary == "0 para enviar hoje · 0 já enviados · 1 atrasado"
     assert db.scalar(select(Alert).where(Alert.source == "despacho")).severity == "critico"
     # Despachou: o alerta some sozinho.
     db.scalar(select(Shipment)).status = "shipped"

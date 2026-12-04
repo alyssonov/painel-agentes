@@ -32,6 +32,7 @@ from app.web.auth import current_user, verify_csrf
 from app.web.routes.reports import _purchase_rules, _rules
 from app.web.templating import flash, render
 from app.services.costs import unit_cost
+from app.core.text import plural
 
 router = APIRouter(prefix="/compras")
 
@@ -178,7 +179,7 @@ def create_order(request: Request, supplier_id: str = Form(""), lines: str = For
                  target_id=order.id, details={"numero": number, "fornecedor": supplier.name,
                                               "itens": len(items), "unidades": order.units})
     db.commit()
-    flash(request, f"Pedido de compra nº {number} registrado ({order.units} unidade(s)). A sugestão de compra "
+    flash(request, f"Pedido de compra nº {number} registrado ({plural(order.units, 'unidade')}). A sugestão de compra "
                    "já desconta esses itens.")
     return RedirectResponse(f"/compras/{order.id}", status_code=303)
 

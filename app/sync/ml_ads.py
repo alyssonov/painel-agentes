@@ -26,6 +26,7 @@ from app.models import AdCampaign, AdDaily, AdGroup
 from app.models.enums import AlertSeverity
 from app.services.ads_allocation import allocate_ads
 from app.sync.common import get_cursor, set_cursor
+from app.core.text import plural
 
 logger = logging.getLogger("sync.ml_ads")
 
@@ -198,6 +199,6 @@ def _alerts(db: Session) -> None:
     if len(wasting) > MAX_ALERTS:
         rest = sum(g.cost_cents for g in wasting[MAX_ALERTS:])
         specs.append(AlertSpec("sem_venda:resumo", AlertSeverity.INFO,
-                               f"Mais {len(wasting) - MAX_ALERTS} anúncio(s) patrocinado(s) sem vender",
+                               f"Mais {plural(len(wasting) - MAX_ALERTS, 'anúncio patrocinado')} sem vender",
                                f"Somam {format_brl(rest)} em 30 dias."))
     sync_alerts(db, ALERT_SOURCE, specs)

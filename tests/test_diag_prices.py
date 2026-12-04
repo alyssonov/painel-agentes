@@ -23,9 +23,9 @@ def test_diagnostico_de_precos(db, ml_env, capsys):
         200, json={"items": [{"item_id": "MLB9", "status": "ACTIVE"}], "paging": {"total": 1}}))
     assert cmd_diag_precos(None) == 0
     out = capsys.readouterr().out
-    assert "1 anúncio(s) com referência de preço" in out and "with_benchmark_high" in out
+    assert "1 anúncio com referência de preço" in out and "with_benchmark_high" in out
     assert "sugerido=89.9" in out and "'selling_fees': 12.5" in out and "comparou 7" in out
-    assert "1 anúncio(s) com automatização" in out
+    assert "1 anúncio com automatização" in out
     assert all(c.request.method == "GET" for c in auto.calls)
 
 

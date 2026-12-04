@@ -14,6 +14,7 @@ from app.core.alerts import AlertSpec
 from app.core.db import utcnow
 from app.models import FullStock, Listing, Order, OrderItem
 from app.models.enums import AlertSeverity, Channel, KanbanStatus
+from app.core.text import plural
 
 SALES_DAYS = 30
 SEND_MORE_DAYS = 20  # menos que isso de estoque no Full = hora de mandar mais (o envio leva dias)
@@ -126,10 +127,10 @@ def full_alerts(db: Session) -> list[AlertSpec]:
         elif tone == "atencao":
             specs.append(AlertSpec(f"acabando:{row.s.inventory_id}", AlertSeverity.WARNING,
                                    f"Mandar mais para o Full: {row.s.title or row.s.item_id}",
-                                   f"Restam {row.s.available} no Full, para cerca de {round(row.days_left)} dia(s).",
+                                   f"Restam {row.s.available} no Full, para cerca de {plural(round(row.days_left), 'dia')}.",
                                    "pagina"))
     if len(specs) > MAX_ALERTS:
         rest = len(specs) - MAX_ALERTS
-        specs = specs[:MAX_ALERTS] + [AlertSpec("resumo", AlertSeverity.INFO, f"Mais {rest} aviso(s) do Full",
+        specs = specs[:MAX_ALERTS] + [AlertSpec("resumo", AlertSeverity.INFO, f"Mais {plural(rest, 'aviso')} do Full",
                                                 "Veja em Estoque → No Full.", "pagina")]
     return specs

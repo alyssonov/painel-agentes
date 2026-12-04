@@ -28,7 +28,7 @@ def test_parados_e_estoque_demais(db):
     assert tips["NUNCA"].startswith("Anunciar")  # sem anúncio ativo
     from app.agents.stock_watch import idle_alert
     spec = idle_alert(db, stock_rows(db, window_days=30), {})
-    assert spec.title == "R$ 720,00 empatados em 3 produto(s) parado(s)"
+    assert spec.title == "R$ 720,00 empatados em 3 produtos parados"
 
 
 def test_avisa_quando_o_historico_ainda_e_curto(logged_client, db):

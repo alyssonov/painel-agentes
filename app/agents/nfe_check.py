@@ -18,6 +18,7 @@ from app.core.db import utcnow
 from app.integrations.olist.mapping import ORDER_STATUS_LABELS
 from app.models import Invoice, Order
 from app.models.enums import CHANNEL_LABELS, AlertSeverity, Channel
+from app.core.text import plural
 
 SLUG = "nfe"
 LOOKBACK_DAYS = 15
@@ -100,9 +101,9 @@ def run_nfe_check(session_factory: sessionmaker[Session]):
                 return 0, "Todos os pedidos com nota"
             parts = []
             if missing:
-                parts.append(f"{missing} pedido(s) sem nota")
+                parts.append(f"{plural(missing, 'pedido')} sem nota")
             if rejected:
-                parts.append(f"{rejected} nota(s) rejeitada(s)")
+                parts.append(f"{plural(rejected, 'nota rejeitada')}")
             return missing + rejected, " · ".join(parts)
 
         return run_agent(db, SLUG, work)

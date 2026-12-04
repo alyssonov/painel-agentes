@@ -37,7 +37,7 @@
       </div>
       <p class="small">
         {% if q.rating_average is not none %}Nota <strong>{{ ('%.1f'|format(q.rating_average))|replace('.', ',') }}</strong> ({{ q.rating_total }} avaliações) · {% endif %}
-        {{ q.units }} vendido(s) · {{ q.claims }} reclamação(ões){% if q.claim_rate is not none and q.claims %} ({{ ('%.1f'|format(q.claim_rate))|replace('.', ',') }}%){% endif %} · {{ q.low_reviews|length }} avaliação(ões) negativa(s)
+        {{ q.units|plural('vendido') }} · {{ q.claims|plural('reclamação') }}{% if q.claim_rate is not none and q.claims %} ({{ ('%.1f'|format(q.claim_rate))|replace('.', ',') }}%){% endif %} · {{ (q.low_reviews|length)|plural('avaliação negativa') }}
       </p>
       {% if q.reasons %}
       <p class="small muted">Motivos: {% for label, count in q.reasons.items() %}{{ label }} ({{ count }}){% if not loop.last %} · {% endif %}{% endfor %}</p>

@@ -39,6 +39,7 @@ from app.automations.runner import run_automations
 from app.sync.shopee_sync import keep_shopee_alive, run_shopee_sync
 from app.sync.onix_sync import onix_due, run_onix_sync
 from app.sync.olist_sync import run_olist_sync
+from app.core.text import plural
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 logger = logging.getLogger("worker")
@@ -135,7 +136,7 @@ def job_automations() -> None:
     try:
         result = run_automations(get_sessionmaker())
         if result.sent or result.error:
-            logger.info("Automações: %s aviso(s) enviado(s)%s", result.sent,
+            logger.info("Automações: %s%s", plural(result.sent, "aviso enviado"),
                         f" — erro: {result.error}" if result.error else "")
     except Exception:  # noqa: BLE001 - o worker nunca pode cair
         logger.exception("Erro nas automações")

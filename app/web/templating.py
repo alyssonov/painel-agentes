@@ -22,6 +22,10 @@ templates.env.filters["brl"] = format_brl
 # depois de uma atualização automática), então o navegador nunca usa CSS/JS antigo.
 templates.env.globals["asset_v"] = str(int(time.time()))
 templates.env.filters["pct"] = format_pct
+# Singular ou plural pela quantidade: {{ n|plural("pedido") }} → "1 pedido" / "3 pedidos".
+from app.core.text import plural as _plural, plural_words as _plural_words  # noqa: E402
+templates.env.filters["plural"] = _plural
+templates.env.filters["plural_words"] = _plural_words
 # Data (UTC no banco) → dia no fuso da loja, ex.: 03/11/2026
 templates.env.filters["localdate"] = lambda dt: to_local(dt).strftime("%d/%m/%Y") if dt else ""
 templates.env.filters["ago"] = time_ago  # "há 3 h" (a data completa vai no title)

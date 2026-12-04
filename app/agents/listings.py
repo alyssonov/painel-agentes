@@ -35,6 +35,7 @@ from app.integrations.mercadolivre.client import MLClient
 from app.models import Action, ListingQuality, Order, OrderItem, Product
 from app.models.enums import ActionStatus, ActionType, Channel, KanbanStatus
 from app.services.store_settings import get_setting
+from app.core.text import plural
 
 logger = logging.getLogger("agentes.anuncios")
 
@@ -169,7 +170,7 @@ def run_listings_agent(session_factory: sessionmaker[Session], *, transport: Tra
                     logger.warning("Fila da Shopee ficou para a próxima rodada: %s", exc)
             account = get_ml_account(db)
             if account is None or not account.access_token_enc:
-                return shopee_done, (f"{shopee_done} sugestão(ões) para a Shopee" if shopee_done
+                return shopee_done, (f"{plural(shopee_done, 'sugestão')} para a Shopee" if shopee_done
                                      else "Aguardando o Mercado Livre ser conectado")
             room = int(rules["sugestoes_por_semana"]) - weekly_used(db)
             weak = candidates(db, rules["nota_minima_qualidade"])
@@ -181,7 +182,7 @@ def run_listings_agent(session_factory: sessionmaker[Session], *, transport: Tra
                 weak = asked + [q for q in weak if q.id not in {a.id for a in asked}]
                 room = max(room, 0) + len(asked)
             if room <= 0 or not weak:
-                return 0, f"{len(weak)} anúncio(s) fraco(s) · limite da semana {'atingido' if room <= 0 else 'livre'}"
+                return 0, f"{plural(len(weak), 'anúncio fraco')} · limite da semana {'atingido' if room <= 0 else 'livre'}"
             ai = AIClient(db, transport)
             store_name = get_setting(db, "store_name") or account.account_name or "nossa loja"
             factory = ml_client_factory or (lambda: MLClient(MLTokenProvider(session_factory)))
@@ -198,6 +199,6 @@ def run_listings_agent(session_factory: sessionmaker[Session], *, transport: Tra
                     except (AIError, IntegrationError, NotConnected) as exc:
                         db.rollback()
                         logger.warning("Anúncio %s ficou para a próxima rodada: %s", quality.item_id, exc)
-            return done, f"{done} sugestão(ões) nova(s) · {len(weak) - done} anúncio(s) fraco(s) na fila"
+            return done, f"{plural(done, 'sugestão nova')} · {plural(len(weak) - done, 'anúncio fraco')} na fila"
 
         return run_agent(db, SLUG, work)

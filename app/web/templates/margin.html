@@ -21,7 +21,7 @@
 <section class="stats" aria-label="Totais do período">
   <article class="card stat tone-info">
     <p class="stat-label">Faturamento</p><p class="stat-value">{{ t.revenue|brl }}</p>
-    <p class="stat-foot muted">{{ t.orders }} pedido(s)</p>
+    <p class="stat-foot muted">{{ t.orders|plural('pedido') }}</p>
   </article>
   <article class="card stat {{ 'tone-bad' if t.profit < 0 else 'tone-ok' }}">
     <p class="stat-label">Lucro real</p><p class="stat-value">{{ t.profit|brl }}</p>
@@ -41,8 +41,8 @@
 <section class="card notice-list">
   <h2 class="card-title">Para a margem ficar exata</h2>
   <ul>
-    {% if r.products_missing_cost %}<li><span class="badge badge-atencao">Atenção</span> {{ r.products_missing_cost }} produto(s) vendido(s) sem custo cadastrado no Olist — o lucro deles aparece maior que o real.</li>{% endif %}
-    {% if r.orders_missing_fees %}<li><span class="badge badge-info">Aviso</span> {{ r.orders_missing_fees }} pedido(s) com taxa e frete ainda não conferidos (no Mercado Livre o painel lê o valor recebido no Mercado Pago em alguns minutos; Shopee chega depois). Enquanto isso, taxas e frete deles são estimados.</li>{% endif %}
+    {% if r.products_missing_cost %}<li><span class="badge badge-atencao">Atenção</span> {{ r.products_missing_cost|plural('produto vendido') }} sem custo cadastrado no Olist — o lucro deles aparece maior que o real.</li>{% endif %}
+    {% if r.orders_missing_fees %}<li><span class="badge badge-info">Aviso</span> {{ r.orders_missing_fees|plural('pedido') }} com taxa e frete ainda não conferidos (no Mercado Livre o painel lê o valor recebido no Mercado Pago em alguns minutos; Shopee chega depois). Enquanto isso, taxas e frete deles são estimados.</li>{% endif %}
     {% if not tax_rate %}<li><span class="badge badge-atencao">Atenção</span> Alíquota de impostos não informada — <a class="link" href="/integracoes#imposto">informar agora</a>.</li>{% endif %}
   </ul>
 </section>
@@ -82,7 +82,7 @@
       <a class="btn btn-secondary" href="/margem/produtos.csv?{{ qs }}">Baixar planilha (Excel)</a>
       <button class="btn btn-secondary" type="button" data-imprimir>Imprimir / PDF</button></div>
   </form>
-  {% if filtro and pct %}<p class="muted small">{{ products|length }} de {{ r.products|length }} produto(s) com margem {{ 'abaixo de' if filtro == 'abaixo' else 'a partir de' }} {{ pct }}%.</p>{% endif %}
+  {% if filtro and pct %}<p class="muted small">{{ products|length }} de {{ (r.products|length)|plural('produto') }} com margem {{ 'abaixo de' if filtro == 'abaixo' else 'a partir de' }} {{ pct }}%.</p>{% endif %}
   {% if products %}
   <div class="table-wrap is-tall">
     <table class="table">

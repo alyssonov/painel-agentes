@@ -34,7 +34,7 @@
   <article class="card stat"><p class="stat-label">Investimento</p>
     <p class="stat-value">{{ s.cost|brl }}</p><p class="stat-foot">{{ s.clicks }} cliques nos anúncios</p></article>
   <article class="card stat"><p class="stat-label">Vendas pelos anúncios</p>
-    <p class="stat-value">{{ s.revenue|brl }}</p><p class="stat-foot">{{ s.sales }} venda(s) depois de um clique</p></article>
+    <p class="stat-value">{{ s.revenue|brl }}</p><p class="stat-foot">{{ s.sales|plural('venda') }} depois de um clique</p></article>
   <article class="card stat {{ 'tone-bad' if s.roas is not none and s.roas < 1 else '' }}"><p class="stat-label">Retorno (ROAS)</p>
     <p class="stat-value">{% if s.roas is not none %}{{ '%.1f'|format(s.roas)|replace('.', ',') }}x{% else %}—{% endif %}</p>
     <p class="stat-foot">{% if s.roas is not none %}cada R$ 1 investido voltou R$ {{ '%.2f'|format(s.roas)|replace('.', ',') }} em vendas{% else %}sem investimento no período{% endif %}</p></article>
@@ -50,7 +50,7 @@
   <article class="card stat"><p class="stat-label">Investimento</p>
     <p class="stat-value">{{ sp.cost|brl }}</p><p class="stat-foot">{{ sp.clicks }} cliques nos anúncios</p></article>
   <article class="card stat"><p class="stat-label">Vendas pelos anúncios</p>
-    <p class="stat-value">{{ sp.revenue|brl }}</p><p class="stat-foot">{{ sp.sales }} pedido(s) em até 7 dias do clique</p></article>
+    <p class="stat-value">{{ sp.revenue|brl }}</p><p class="stat-foot">{{ sp.sales|plural('pedido') }} em até 7 dias do clique</p></article>
   <article class="card stat {{ 'tone-bad' if sp.roas is not none and sp.roas < 1 else '' }}"><p class="stat-label">Retorno (ROAS)</p>
     <p class="stat-value">{% if sp.roas is not none %}{{ '%.1f'|format(sp.roas)|replace('.', ',') }}x{% else %}—{% endif %}</p>
     <p class="stat-foot">{% if sp.roas is not none %}cada R$ 1 investido voltou R$ {{ '%.2f'|format(sp.roas)|replace('.', ',') }}{% else %}sem investimento no período{% endif %}</p></article>

@@ -28,8 +28,8 @@
 </nav>
 
 <div class="toolbar">
-  <p class="muted">{{ r.total }} pedido(s){% if r.total %} · {{ r.revenue_cents|brl }} em vendas (sem cancelados){% endif %}
-    {% if r.counts.atrasado %} · <a class="link text-danger" href="/pedidos?periodo=30&situacao=atrasado">{{ r.counts.atrasado }} atrasado(s)</a>{% endif %}</p>
+  <p class="muted">{{ r.total|plural('pedido') }}{% if r.total %} · {{ r.revenue_cents|brl }} em vendas (sem cancelados){% endif %}
+    {% if r.counts.atrasado %} · <a class="link text-danger" href="/pedidos?periodo=30&situacao=atrasado">{{ r.counts.atrasado|plural('atrasado') }}</a>{% endif %}</p>
   <div class="actions">
     <a class="btn btn-secondary" href="/pedidos/separacao"><svg class="icon"><use href="#i-box"/></svg> Lista de separação de hoje</a>
     <a class="btn btn-secondary" href="/envios/conferir"><svg class="icon"><use href="#i-search"/></svg> Conferir embalagem</a>

@@ -18,7 +18,7 @@
     <article class="qcard{% if a.status == 'falhou' %} qcard-human{% endif %}" data-card>
       <div class="qcard-top">
         <span class="chip chip-ml">Mercado Livre</span>
-        <span class="muted small">{{ ref.item_id }}{% if ref.compared %} · comparou {{ ref.compared }} anúncio(s){% endif %}</span>
+        <span class="muted small">{{ ref.item_id }}{% if ref.compared %} · comparou {{ ref.compared|plural('anúncio') }}{% endif %}</span>
         {% if a.status == 'falhou' %}<span class="badge badge-erro">Não foi alterado</span>
         {% else %}<span class="badge badge-info">{{ verdict_labels.get(a.topic, a.topic) }}</span>{% endif %}
       </div>

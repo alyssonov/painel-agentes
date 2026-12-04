@@ -22,6 +22,7 @@ from app.services.bulk_pricing import (
 from app.services.pricing_calc import parse_percent
 from app.web.auth import current_user, verify_csrf
 from app.web.templating import flash, render
+from app.core.text import plural, plural_words
 
 router = APIRouter(prefix="/precificacao/massa")
 
@@ -62,7 +63,7 @@ async def propose(request: Request, db: Session = Depends(get_db), user: User = 
     audit.record(db, actor=f"user:{user.id}", event="precificacao.massa_proposta",
                  details={"regra": describe(rule), "propostas": created})
     db.commit()
-    flash(request, f"{created} mudança(s) de preço criada(s) para aprovação ({describe(rule)}). "
+    flash(request, f"{plural(created, 'mudança de preço criada', 'mudanças de preço criadas')} para aprovação ({describe(rule)}). "
                    "Confira abaixo e aprove.")
     return RedirectResponse("/precificacao/massa#pendentes", status_code=303)
 
@@ -89,8 +90,8 @@ async def decide(request: Request, db: Session = Depends(get_db), user: User = D
         except (actions.ActionNotAllowed, IntegrationError):
             failed += 1
         db.commit()  # uma por vez: se o ML falhar no meio, as anteriores ficam registradas
-    verb = "aprovada(s)" if decision == "aprovar" else "descartada(s)"
-    msg = f"{done} mudança(s) {verb}."
+    verb = plural_words(done, "aprovada" if decision == "aprovar" else "descartada")
+    msg = f"{plural(done, 'mudança')} {verb}."
     if failed:
         msg += f" {failed} não deu certo (veja o motivo na lista)."
     flash(request, msg, "erro" if failed and not done else "ok")

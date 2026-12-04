@@ -55,6 +55,7 @@ from app.sync.common import (
     set_cursor,
     start_run,
 )
+from app.core.text import plural, plural_words
 
 logger = logging.getLogger("sync.ml")
 
@@ -381,7 +382,8 @@ def sync_shipments(db: Session, client: MLClient, account, started, new: dict[st
         set_cursor(account, "cursor_envios", started)
     db.commit()
     if failed:
-        logger.warning("%s envio(s) do Mercado Livre não puderam ser lidos nesta rodada.", failed)
+        logger.warning("%s do Mercado Livre não %s ser %s nesta rodada.", plural(failed, "envio"),
+                       plural_words(failed, "pôde", "puderam"), plural_words(failed, "lido"))
     return checked
 
 

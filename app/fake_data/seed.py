@@ -501,7 +501,7 @@ def seed_demo(db: Session, *, now: datetime | None = None, rng_seed: int | None 
         "anuncios": "3 sugestões de melhoria nesta semana",
         "estoque": "2 produtos com estoque baixo",
         "precos": "4 sugestões de preço aguardando",
-        "posvenda": "1 respondida(s) hoje · 3 aguardando você · 1 reclamação(ões) aberta(s)",
+        "posvenda": "1 respondida hoje · 3 aguardando você · 1 reclamação aberta",
         "avaliacoes": "2 problemas recorrentes encontrados",
         "margem": f"{today_count} vendas calculadas · 1 produto no prejuízo",
         "relatorio": "Próximo envio hoje às 19h",

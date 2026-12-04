@@ -32,6 +32,7 @@ from app.models import Action, PriceReference, Product
 from app.models.enums import ActionStatus, ActionType, Channel
 from app.services.store_settings import get_setting
 from app.services.costs import unit_cost
+from app.core.text import plural
 
 SLUG = "precos"
 ABOVE = {"with_benchmark_high", "with_benchmark_highest"}
@@ -157,11 +158,11 @@ def run_prices_agent(session_factory: sessionmaker[Session]):
             waiting = db.scalar(select(Action.id).where(Action.type == ActionType.UPDATE_PRICE,
                                                         Action.status == ActionStatus.PENDING).limit(1))
             below = sum(1 for r in db.scalars(select(PriceReference).where(PriceReference.verdict == "abaixo_do_custo")))
-            parts = [f"{proposed} sugestão(ões) nova(s)" if proposed else "Nenhuma sugestão nova"]
+            parts = [f"{plural(proposed, 'sugestão nova')}" if proposed else "Nenhuma sugestão nova"]
             if waiting:
                 parts.append("há preços aguardando você")
             if below:
-                parts.append(f"{below} anúncio(s) com concorrência abaixo do custo")
+                parts.append(f"{plural(below, 'anúncio')} com concorrência abaixo do custo")
             return proposed, " · ".join(parts)
 
         return run_agent(db, SLUG, work)

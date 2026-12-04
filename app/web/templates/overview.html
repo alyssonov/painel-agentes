@@ -144,7 +144,7 @@
   <p class="attention-empty">Tudo em ordem por aqui. Nenhum alerta aberto.</p>
   {% endif %}
   {% if attention.hidden_count %}
-  <p class="attention-hidden small muted">{{ attention.hidden_count }} aviso(s) escondido(s) pelo filtro.</p>
+  <p class="attention-hidden small muted">{{ attention.hidden_count|plural('aviso escondido') }} pelo filtro.</p>
   {% endif %}
 </section>
 
@@ -169,7 +169,7 @@
     {% else %}
     <p class="goal-line"><strong>{{ goal.achieved|brl }}</strong> vendidos ·
       {% if goal.on_track %}<span class="pill pill-ok">dá para bater</span>{% else %}<span class="pill pill-warn">abaixo da meta</span>{% endif %}</p>
-    <p class="goal-more">Para bater: <strong>{{ goal.per_day_needed|brl }} por dia</strong> nos {{ goal.days_left }} dia(s) que faltam · No ritmo atual, o mês fecha em {{ goal.projection|brl }}{% if goal.early %} (fica mais certo depois dos primeiros dias){% endif %}</p>
+    <p class="goal-more">Para bater: <strong>{{ goal.per_day_needed|brl }} por dia</strong> {{ 'no' if goal.days_left == 1 else 'nos' }} {{ goal.days_left|plural('dia') }} que {{ goal.days_left|plural_words('falta', 'faltam') }} · No ritmo atual, o mês fecha em {{ goal.projection|brl }}{% if goal.early %} (fica mais certo depois dos primeiros dias){% endif %}</p>
     {% endif %}
     </div></div>
     {% if can('configurar_loja') %}
@@ -206,7 +206,7 @@
     <p class="goal-line"><span class="pill pill-ok">Despesas do mês pagas!</span> O que sobrar daqui em diante é lucro.</p>
     {% else %}
     <p class="goal-line">Faltam <strong>{{ be.missing|brl }}</strong> para pagar as despesas · <span class="pill pill-warn">ainda não pagou</span></p>
-    <p class="goal-more">Precisa de <strong>{{ be.per_day|brl }} por dia</strong> nos {{ be.days_left }} dia(s) que faltam · cada venda deixa {{ be.contribution_pct|pct }} depois dos custos</p>
+    <p class="goal-more">Precisa de <strong>{{ be.per_day|brl }} por dia</strong> {{ 'no' if be.days_left == 1 else 'nos' }} {{ be.days_left|plural('dia') }} que {{ be.days_left|plural_words('falta', 'faltam') }} · cada venda deixa {{ be.contribution_pct|pct }} depois dos custos</p>
     {% endif %}
     </div></div>
     {% else %}
@@ -227,14 +227,14 @@
     <div class="stat-top"><span class="stat-icon" aria-hidden="true"><svg class="icon"><use href="#i-trend"/></svg></span>{{ delta_pill(month.delta(m.profit, p.profit)) }}</div>
     <p class="stat-label">Lucro real do mês</p>
     <p class="stat-value {{ 'text-danger' if m.profit < 0 }}">{{ m.profit|brl }}</p>
-    <p class="stat-foot">margem {{ m.margin_pct|pct }}{% if m.unconfirmed %} · {{ m.unconfirmed }} venda(s) com taxa a conferir{% endif %}</p>
+    <p class="stat-foot">margem {{ m.margin_pct|pct }}{% if m.unconfirmed %} · {{ m.unconfirmed|plural('venda') }} com taxa a conferir{% endif %}</p>
   </article>
   {% endif %}
   <article class="card stat">
     <div class="stat-top"><span class="stat-icon" aria-hidden="true"><svg class="icon"><use href="#i-receipt"/></svg></span>{{ delta_pill(month.delta(m.orders, p.orders)) }}</div>
     <p class="stat-label">Pedidos do mês</p>
     <p class="stat-value">{{ m.orders }}</p>
-    <p class="stat-foot">{{ m.units }} unidade(s) vendida(s)</p>
+    <p class="stat-foot">{{ m.units|plural('unidade vendida') }}</p>
   </article>
   <article class="card stat">
     <div class="stat-top"><span class="stat-icon" aria-hidden="true"><svg class="icon"><use href="#i-tag"/></svg></span>{{ delta_pill(month.delta(m.ticket or 0, p.ticket) if p.ticket else none) }}</div>
@@ -261,7 +261,7 @@
         <span class="mk-name"><span class="chip chip-{{ c.channel }}">{{ c.label }}</span></span>
         <span class="mk-value">{{ c.totals.revenue|brl }}</span>
         <progress class="abc-bar" max="100" value="{{ '%.0f'|format(c.share_pct) }}">{{ '%.0f'|format(c.share_pct) }}%</progress>
-        <span class="mk-meta">{{ '%.0f'|format(c.share_pct) }}% do faturamento · {{ c.totals.orders }} pedido(s){% if can('ver_financeiro') %} · lucro {{ c.totals.profit|brl }} ({{ c.totals.margin_pct|pct }}){% endif %}</span>
+        <span class="mk-meta">{{ '%.0f'|format(c.share_pct) }}% do faturamento · {{ c.totals.orders|plural('pedido') }}{% if can('ver_financeiro') %} · lucro {{ c.totals.profit|brl }} ({{ c.totals.margin_pct|pct }}){% endif %}</span>
       </li>
       {% endfor %}
     </ul>
@@ -304,7 +304,7 @@
   <div class="card-head">
     <h2 id="orders-title" class="card-title">{{ 'Envios de hoje' if ov.dispatch else 'Pedidos de hoje' }}</h2>
     <a class="link small" href="/tv" target="_blank" rel="noopener">Abrir no modo TV ↗</a>
-    {% if ov.dispatch %}<span class="muted small">{{ ov.dispatch.to_ship }} para enviar hoje{% if ov.dispatch.late %} · <span class="text-danger">{{ ov.dispatch.late }} atrasado(s)</span>{% endif %} · pelo prazo de despacho do Mercado Livre e da Shopee</span>{% endif %}
+    {% if ov.dispatch %}<span class="muted small">{{ ov.dispatch.to_ship }} para enviar hoje{% if ov.dispatch.late %} · <span class="text-danger">{{ ov.dispatch.late|plural('atrasado') }}</span>{% endif %} · pelo prazo de despacho do Mercado Livre e da Shopee</span>{% endif %}
   </div>
   {% include "partials/kanban.html" %}
 </section>

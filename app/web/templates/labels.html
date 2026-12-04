@@ -7,7 +7,7 @@
   <p class="form-error">{{ error }}</p>
   {% else %}
     {% if result.pdf %}
-    <p><strong>{{ result.printed|length }} etiqueta(s) pronta(s).</strong></p>
+    <p><strong>{{ (result.printed|length)|plural('etiqueta pronta') }}.</strong></p>
     <p><a class="btn btn-primary" href="/envios/etiquetas?{% for i in ids %}envio={{ i }}&amp;{% endfor %}pdf=1">Abrir o PDF para imprimir</a></p>
     {% endif %}
     {% if result.failed %}

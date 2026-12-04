@@ -13,6 +13,7 @@ from app.core.security import get_or_create_csrf_token, mask_email, verify_passw
 from app.core.tenant import set_company
 from app.web.auth import SESSION_AUTH_VERSION_KEY, SESSION_USER_KEY, auth_version, verify_csrf
 from app.web.templating import render
+from app.core.text import plural
 
 router = APIRouter()
 
@@ -51,7 +52,7 @@ def login_submit(
         audit.record(db, actor="system", event="login.bloqueado", details={"email": mask_email(email)})
         db.commit()
         return render(request, "login.html",
-                      {"error": f"Muitas tentativas. Tente de novo em {minutes} minuto(s).", "email": email},
+                      {"error": f"Muitas tentativas. Tente de novo em {plural(minutes, 'minuto')}.", "email": email},
                       status_code=429)
 
     if not user or not user.is_active or not verify_password(user.password_hash, password):

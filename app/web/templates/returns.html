@@ -28,7 +28,7 @@
   </article>
   <article class="card stat {{ 'tone-warn' if v.rate and v.rate >= 3 else 'tone-ok' }}">
     <p class="stat-label">Taxa de devolução</p><p class="stat-value">{{ v.rate|pct if v.rate is not none else '—' }}</p>
-    <p class="stat-foot muted">{{ v.total }} de {{ v.orders }} pedido(s){% for c in v.channels %} · {{ c.label }} {{ c.pct|pct if c.pct is not none else '—' }}{% endfor %}</p>
+    <p class="stat-foot muted">{{ v.total }} de {{ v.orders|plural('pedido') }}{% for c in v.channels %} · {{ c.label }} {{ c.pct|pct if c.pct is not none else '—' }}{% endfor %}</p>
   </article>
 </section>
 

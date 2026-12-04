@@ -4,7 +4,7 @@
 {% block page_subtitle %}<p class="muted">{{ t.period.label }}</p>{% endblock %}
 {% block content %}
 <div class="toolbar no-print">
-  <p class="muted">{{ rows|length }} linha(s). Para PDF: Imprimir → destino “Salvar como PDF”.</p>
+  <p class="muted">{{ (rows|length)|plural('linha') }}. Para PDF: Imprimir → destino “Salvar como PDF”.</p>
   <div class="actions"><button class="btn btn-primary" type="button" data-imprimir>Imprimir ou salvar PDF</button>
     <a class="btn btn-ghost" href="/relatorios">Voltar</a></div>
 </div>

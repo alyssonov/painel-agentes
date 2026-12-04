@@ -45,7 +45,7 @@
       <p class="muted small">Toda segunda, a partir das 8h, um texto curto sobre a semana que passou vai junto para quem recebe os relatórios (segue a chave do Relatório diário).</p>
       {% if weekly %}{% set n = weekly.numeros %}
       <p class="t-strong">Semana {{ n.semana }}{% if n.simulacao %} <span class="badge badge-info">simulação</span>{% endif %}</p>
-      <p class="small">Faturamento {{ n.esta_semana.faturamento }} (antes {{ n.semana_anterior.faturamento }}) · lucro real {{ n.esta_semana.lucro_real }} · margem {{ n.esta_semana.margem }} · {{ n.esta_semana.pedidos }} pedido(s)</p>
+      <p class="small">Faturamento {{ n.esta_semana.faturamento }} (antes {{ n.semana_anterior.faturamento }}) · lucro real {{ n.esta_semana.lucro_real }} · margem {{ n.esta_semana.margem }} · {{ n.esta_semana.pedidos|plural('pedido') }}</p>
       {% if weekly.analise %}{% set a = weekly.analise %}
       <p class="weekly-text">{{ a.resumo }}</p>
       {% for title, key in [('Destaques', 'destaques'), ('Atenção', 'atencao'), ('O que fazer esta semana', 'acoes')] %}

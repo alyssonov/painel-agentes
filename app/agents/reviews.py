@@ -25,6 +25,7 @@ from app.core.db import utcnow
 from app.models import ProductInsight
 from app.models.enums import AlertSeverity
 from app.services.quality import ProductQuality, product_quality
+from app.core.text import plural
 
 logger = logging.getLogger("agentes.avaliacoes")
 
@@ -76,7 +77,7 @@ def build_alerts(rows: list[ProductQuality], max_rate: float, min_rating: float)
         rate = q.claim_rate
         if q.claims >= 2 and rate is not None and rate >= max_rate:
             specs.append(AlertSpec(f"taxa:{q.product.id}", AlertSeverity.WARNING,
-                                   f"{q.product.name}: {q.claims} reclamação(ões) em {q.units} vendidos ({rate:.0f}%)",
+                                   f"{q.product.name}: {plural(q.claims, 'reclamação')} em {q.units} vendidos ({rate:.0f}%)",
                                    (q.insight.summary if q.insight else "Veja os motivos em Pós-venda → Avaliações "
                                     "e devoluções."), "avaliacoes"))
         elif q.rating_average is not None and q.rating_total >= 5 and q.rating_average < min_rating:
@@ -128,9 +129,9 @@ def run_reviews_agent(session_factory: sessionmaker[Session], *, transport: Tran
             sync_alerts(db, SLUG, build_alerts(rows, rules["limite_reclamacoes_pct"], rules["nota_minima"]))
             db.commit()
             with_problems = sum(1 for q in rows if q.claims or q.low_reviews)
-            summary = f"{with_problems} produto(s) com reclamações ou avaliações negativas em 90 dias"
+            summary = f"{plural(with_problems, 'produto')} com reclamações ou avaliações negativas em 90 dias"
             if done:
-                summary += f" · {done} análise(s) nova(s)"
+                summary += f" · {plural(done, 'análise nova')}"
             return done, note or summary
 
         return run_agent(db, SLUG, work)

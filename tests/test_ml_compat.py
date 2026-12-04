@@ -62,5 +62,5 @@ def test_le_compatibilidade_preenche_cadastro_vazio_e_avisa(db, ml_env):  # noqa
     assert extras[vazio.id].compatibility == [{"marca": "Honda", "modelo": "CG 160 Fan", "de": 2016, "ate": 2019}]
     assert extras[escrito.id].compatibility == [{"marca": "Honda", "modelo": "Biz 125"}]  # não sobrescreve
     alert = db.scalar(select(Alert).where(Alert.source == "compatibilidade", Alert.status == AlertStatus.OPEN))
-    assert "1 anúncio(s) sem a compatibilidade" in alert.title
+    assert "1 anúncio sem a compatibilidade" in alert.title
     assert all(c.request.method == "GET" for c in respx.calls if "compatibilities" in str(c.request.url))

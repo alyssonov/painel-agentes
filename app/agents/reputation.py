@@ -19,6 +19,7 @@ from app.core.alerts import AlertSpec, sync_alerts
 from app.core.money import format_pct
 from app.integrations.mercadolivre.auth import get_ml_account
 from app.models.enums import AlertSeverity
+from app.core.text import plural
 
 SLUG = "reputacao"
 METRICS = [("reclamacoes", "Reclamações", "limite_reclamacoes"),
@@ -87,7 +88,7 @@ def run_reputation_check(session_factory: sessionmaker[Session]):
             specs += sp_specs
             if sp and (sp.extra or {}).get("performance_label"):
                 parts.append(f"Shopee {sp.extra['performance_label']}"
-                             + (f" ({len(sp_specs)} aviso(s))" if sp_specs else ""))
+                             + (f" ({plural(len(sp_specs), 'aviso')})" if sp_specs else ""))
             sync_alerts(db, SLUG, specs)
             db.commit()
             if not parts:

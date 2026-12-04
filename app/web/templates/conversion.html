@@ -15,12 +15,12 @@
   <article class="card stat tone-info">
     <p class="stat-label">{{ c.label }}: conversão</p>
     <p class="stat-value">{{ c.conversion|pct if c.conversion is not none else '—' }}</p>
-    <p class="stat-foot muted">{% if c.since %}{{ c.orders }} pedido(s) em {{ '{:,}'.format(c.views).replace(',', '.') }} visita(s){% if c.partial %} · desde {{ c.since.strftime('%d/%m') }}{% else %} · 30 dias{% endif %}{% else %}Juntando as visitas: a conta aparece depois da primeira leitura do dia (Shopee: a partir do segundo dia).{% endif %}</p>
+    <p class="stat-foot muted">{% if c.since %}{{ c.orders|plural('pedido') }} em {{ '{:,}'.format(c.views).replace(',', '.') }} {{ c.views|plural_words('visita') }}{% if c.partial %} · desde {{ c.since.strftime('%d/%m') }}{% else %} · 30 dias{% endif %}{% else %}Juntando as visitas: a conta aparece depois da primeira leitura do dia (Shopee: a partir do segundo dia).{% endif %}</p>
   </article>
   <article class="card stat tone-info">
     <p class="stat-label">{{ c.label }}: vendas pela publicidade</p>
     <p class="stat-value">{{ c.paid_pct|pct if c.paid_pct is not none else '—' }}</p>
-    <p class="stat-foot muted">{% if c.all_orders %}{{ c.ads_sales }} de {{ c.all_orders }} pedido(s) vieram de anúncio pago; o resto é orgânico{% else %}sem pedidos no período{% endif %}</p>
+    <p class="stat-foot muted">{% if c.all_orders %}{{ c.ads_sales }} de {{ c.all_orders|plural('pedido') }} {{ c.ads_sales|plural_words('veio', 'vieram') }} de anúncio pago; o resto é orgânico{% else %}sem pedidos no período{% endif %}</p>
   </article>
   {% endfor %}
 </section>

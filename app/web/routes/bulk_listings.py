@@ -14,6 +14,7 @@ from app.services.bulk_listings import ACTIONS, MAX_SELECT, find, pending, propo
 from app.services.pricing_calc import parse_percent
 from app.web.auth import current_user, verify_csrf
 from app.web.templating import flash, render
+from app.core.text import plural, plural_words
 
 router = APIRouter(prefix="/anuncios/massa")
 CHANNELS = [("", "Todos"), ("ml", "Mercado Livre"), ("shopee", "Shopee")]
@@ -82,10 +83,10 @@ async def propose_route(request: Request, db: Session = Depends(get_db), user: U
                           "pulados": len(result.skipped or [])})
     db.commit()
     if action == "texto_ia":
-        msg = (f"{result.created} anúncio(s) na fila do agente de Anúncios (algumas sugestões por hora). "
+        msg = (f"{plural(result.created, 'anúncio')} na fila do agente de Anúncios (algumas sugestões por hora). "
                "Mercado Livre: aprove em Operação → Anúncios. Shopee: aprove aqui embaixo.")
     else:
-        msg = f"{result.created} mudança(s) criada(s) para aprovação. Confira abaixo e aprove."
+        msg = f"{plural(result.created, 'mudança criada')} para aprovação. Confira abaixo e aprove."
     if result.skipped:
         msg += f" {len(result.skipped)} ficaram de fora: " + "; ".join(result.skipped[:4]) + \
                ("…" if len(result.skipped) > 4 else "")
@@ -116,8 +117,8 @@ async def decide(request: Request, db: Session = Depends(get_db), user: User = D
         except (actions.ActionNotAllowed, IntegrationError):
             failed += 1
         db.commit()  # uma por vez: se o marketplace falhar no meio, as anteriores ficam registradas
-    verb = "aprovada(s)" if decision == "aprovar" else "descartada(s)"
-    msg = f"{done} mudança(s) {verb}."
+    verb = plural_words(done, "aprovada" if decision == "aprovar" else "descartada")
+    msg = f"{plural(done, 'mudança')} {verb}."
     if failed:
         msg += f" {failed} não deu certo (veja o motivo na lista)."
     flash(request, msg, "erro" if failed and not done else "ok")

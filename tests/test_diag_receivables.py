@@ -34,6 +34,6 @@ def test_diagnostico_de_recebimentos(db, ml_env, olist_env, capsys):
     out = capsys.readouterr().out
     assert "datas: {'date_approved'" in out
     assert "liberação=2026-11-24" in out and "líquido=82.5" in out
-    assert "2 conta(s), total R$ 200,00" in out and "de 2026-11-15 até 2026-11-20" in out
+    assert "2 contas, total R$ 200,00" in out and "de 2026-11-15 até 2026-11-20" in out
     assert "nao-mostrar" not in out and "Fulano" not in out  # nada de dados de clientes
     assert mp.calls[0].request.method == "GET" and receivables.calls[0].request.url.params["situacao"] == "aberto"

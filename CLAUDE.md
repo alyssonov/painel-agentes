@@ -225,6 +225,10 @@ automáticas, nada manual).
   `shipments`) + atrasados; Full fica de fora. Sem conta real (simulação), o
   quadro mostra os pedidos fictícios do dia.
 - Linguagem do painel: português simples, sem jargão técnico.
+- **Singular/plural pela quantidade** (decisão do dono em 04/12/2026): nunca escrever
+  "pedido(s)", "reclamação(ões)" nem abreviar "un.". Use `plural` de `app/core/text.py`
+  (`plural(n, "pedido")` → "1 pedido" / "3 pedidos"; nos templates
+  `{{ n|plural('pedido') }}` e `|plural_words` para concordar verbo/adjetivo).
 - Leitura (decisão de 03/12/2026, ver `docs/ARQUITETURA.md`, "Layout simplificado"):
   subtítulo de 1 linha + "Como é calculado?" (`details.howto`) no lugar de texto
   longo; estado vazio com uma frase (`.empty-friendly`); título da página igual

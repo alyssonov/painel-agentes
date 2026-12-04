@@ -34,6 +34,7 @@ from app.services.products import (
 )
 from app.web.auth import current_user, verify_csrf
 from app.web.templating import flash, render
+from app.core.text import plural
 
 router = APIRouter(prefix="/produtos")
 
@@ -105,9 +106,9 @@ async def upload(request: Request, arquivo: UploadFile = File(...), db: Session 
                  details={"atualizados": result.updated, "sem_mudanca": result.unchanged,
                           "sku_desconhecido": len(result.unknown_skus), "erros": len(result.errors)})
     db.commit()
-    msg = f"Planilha lida: {result.updated} produto(s) atualizado(s), {result.unchanged} sem mudança."
+    msg = f"Planilha lida: {plural(result.updated, 'produto atualizado')}, {result.unchanged} sem mudança."
     if result.unknown_skus:
-        msg += f" {len(result.unknown_skus)} SKU(s) não encontrado(s) no Olist: " + ", ".join(result.unknown_skus[:8])
+        msg += f" {plural(len(result.unknown_skus), 'SKU não encontrado', 'SKUs não encontrados')} no Olist: " + ", ".join(result.unknown_skus[:8])
     if result.errors:
         msg += " Atenção: " + " ".join(result.errors[:4]) + (" (e outros)" if len(result.errors) > 4 else "")
     flash(request, msg, "erro" if result.errors else "ok")
@@ -169,7 +170,7 @@ async def save_missing_costs(request: Request, db: Session = Depends(get_db), us
             audit.record(db, actor=f"user:{user.id}", event="produto.cadastro_alterado", target_type="produto",
                          target_id=product.id, details={**audit.changes(before, after), "origem": "Custos que faltam"})
     db.commit()
-    msg = f"{saved} custo(s) salvo(s)." if saved else "Nenhum custo novo."
+    msg = f"{plural(saved, 'custo salvo')}." if saved else "Nenhum custo novo."
     if errors:
         msg += " Não entendi: " + "; ".join(errors[:5]) + ". Use um valor como 18,90."
     flash(request, msg, "erro" if errors else "ok")

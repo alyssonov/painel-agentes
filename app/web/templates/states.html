@@ -45,7 +45,7 @@
   <div class="uf-tax-foot">
     <p class="uf-tax-avg"><span class="muted small">Imposto médio pelas suas vendas</span><br>
       <strong class="stat-value">{{ (fmt_pct(tax.average|round(2)) ~ '%') if tax.average is not none else '—' }}</strong>
-      <span class="muted small">· usado hoje na precificação: {{ fmt_pct(current_tax) or '0' }}%{% if tax.invoices_read %} · {{ tax.invoices_read }} nota(s) lida(s){% endif %}</span></p>
+      <span class="muted small">· usado hoje na precificação: {{ fmt_pct(current_tax) or '0' }}%{% if tax.invoices_read %} · {{ tax.invoices_read|plural('nota lida') }}{% endif %}</span></p>
     <div class="actions">
       {% if editable %}<button class="btn" type="submit">Salvar e recalcular</button>{% endif %}
       {% if editable and tax.average is not none and (tax.average - current_tax)|abs >= 0.01 %}<button class="btn btn-primary" type="submit" formaction="/precificacao/impostos/usar">Usar {{ fmt_pct(tax.average|round(2)) }}% na precificação</button>{% endif %}
@@ -76,8 +76,8 @@
           <td class="num">{{ fmt_pct(r.pis_cofins|round(2)) }}%</td>
           {% endif %}
           <td class="num t-strong">{{ fmt_pct(r.total|round(2)) }}%</td>
-          <td class="num">{% if r.real_total is not none %}<span class="t-strong">{{ fmt_pct(r.real_total|round(2)) }}%</span><br><span class="muted small">{{ r.invoices }} nota(s){% if r.difal_gap is not none and r.difal_gap|abs >= 0.5 %} · <span class="badge badge-atencao">DIFAL {{ '+' if r.difal_gap > 0 }}{{ fmt_pct(r.difal_gap|round(1)) }} pp</span>{% endif %}</span>
-            {% elif r.invoices %}<span class="muted small">{{ r.invoices }} nota(s) — poucas</span>{% else %}<span class="muted">—</span>{% endif %}</td>
+          <td class="num">{% if r.real_total is not none %}<span class="t-strong">{{ fmt_pct(r.real_total|round(2)) }}%</span><br><span class="muted small">{{ r.invoices|plural('nota') }}{% if r.difal_gap is not none and r.difal_gap|abs >= 0.5 %} · <span class="badge badge-atencao">DIFAL {{ '+' if r.difal_gap > 0 }}{{ fmt_pct(r.difal_gap|round(1)) }} pp</span>{% endif %}</span>
+            {% elif r.invoices %}<span class="muted small">{{ r.invoices|plural('nota') }} — poucas</span>{% else %}<span class="muted">—</span>{% endif %}</td>
         </tr>
       {% endfor %}
       </tbody>
@@ -101,18 +101,18 @@
   </div>
 </div>
 {% if v.unknown_orders %}
-<p class="notice small"><span class="badge badge-info">Aviso</span> {{ v.unknown_orders }} de {{ v.total_orders }} pedido(s) ainda sem estado ({{ v.unknown_revenue|brl }}). O painel está lendo o estado dos pedidos antigos no Olist, aos poucos; os novos já chegam com o estado.</p>
+<p class="notice small"><span class="badge badge-info">Aviso</span> {{ v.unknown_orders }} de {{ v.total_orders|plural('pedido') }} ainda sem estado ({{ v.unknown_revenue|brl }}). O painel está lendo o estado dos pedidos antigos no Olist, aos poucos; os novos já chegam com o estado.</p>
 {% endif %}
 
 <section class="card uf-panel" aria-labelledby="uf-mapa">
-  <div class="card-head"><h2 id="uf-mapa" class="card-title">Mapa</h2><span class="muted small">{{ v.total_orders }} pedido(s) · {{ v.total_revenue|brl }} · cor mais forte = mais {{ 'pedidos' if criterio == 'pedidos' else 'faturamento' }}</span></div>
+  <div class="card-head"><h2 id="uf-mapa" class="card-title">Mapa</h2><span class="muted small">{{ v.total_orders|plural('pedido') }} · {{ v.total_revenue|brl }} · cor mais forte = mais {{ 'pedidos' if criterio == 'pedidos' else 'faturamento' }}</span></div>
   <div class="uf-layout">
     <div class="uf-map-wrap">
       <svg class="uf-map" viewBox="{{ viewbox }}" role="img" aria-label="Mapa do Brasil com as vendas de cada estado">
         {% for s, path, lx, ly, small in v.shapes %}
         <g class="uf-state uf-l{{ s.level }}" data-uf="{{ s.uf }}" tabindex="0"
-           data-tip="{{ s.name }}: {{ s.revenue|brl }} · {{ s.orders }} pedido(s){% if s.share %} · {{ s.share|pct }}{% endif %}{% if tax.average is not none and tax_by_uf.get(s.uf) is not none %} · imposto {{ fmt_pct(tax_by_uf[s.uf]|round(2)) }}%{% endif %}">
-          <title>{{ s.name }}: {{ s.revenue|brl }} · {{ s.orders }} pedido(s){% if s.share %} · {{ s.share|pct }}{% endif %}</title>
+           data-tip="{{ s.name }}: {{ s.revenue|brl }} · {{ s.orders|plural('pedido') }}{% if s.share %} · {{ s.share|pct }}{% endif %}{% if tax.average is not none and tax_by_uf.get(s.uf) is not none %} · imposto {{ fmt_pct(tax_by_uf[s.uf]|round(2)) }}%{% endif %}">
+          <title>{{ s.name }}: {{ s.revenue|brl }} · {{ s.orders|plural('pedido') }}{% if s.share %} · {{ s.share|pct }}{% endif %}</title>
           <path d="{{ path }}"/>
           <text x="{{ lx }}" y="{{ ly }}" class="uf-code{% if small %} uf-code-sm{% endif %}">{{ s.uf }}</text>
         </g>
@@ -130,13 +130,13 @@
       {% set top = shown[0].revenue if criterio != 'pedidos' else shown[0].orders %}
       <ol class="uf-rank-list">
         {% for s in shown %}
-        {% if loop.index == 7 %}</ol><details class="uf-more"><summary>Ver os outros {{ shown|length - 6 }} estado(s)</summary><ol class="uf-rank-list" start="7">{% endif %}
+        {% if loop.index == 7 %}</ol><details class="uf-more"><summary>Ver os outros {{ (shown|length - 6)|plural('estado') }}</summary><ol class="uf-rank-list" start="7">{% endif %}
         <li class="uf-rank-item" data-uf="{{ s.uf }}">
           <span class="uf-rank-n">{{ loop.index }}</span>
           <div class="uf-rank-body">
-            <div class="uf-rank-line"><span class="t-strong">{{ s.name }}</span><span class="t-strong">{{ s.revenue|brl if criterio != 'pedidos' else s.orders ~ ' pedido(s)' }}</span></div>
+            <div class="uf-rank-line"><span class="t-strong">{{ s.name }}</span><span class="t-strong">{{ s.revenue|brl if criterio != 'pedidos' else s.orders|plural('pedido') }}</span></div>
             <progress class="goal-bar" max="{{ top or 1 }}" value="{{ s.revenue if criterio != 'pedidos' else s.orders }}"></progress>
-            <div class="uf-rank-line muted small"><span>{{ s.orders ~ ' pedido(s)' if criterio != 'pedidos' else s.revenue|brl }} · ticket {{ s.ticket|brl }}{% if tax.average is not none and tax_by_uf.get(s.uf) is not none %} · imposto {{ fmt_pct(tax_by_uf[s.uf]|round(2)) }}%{% endif %}</span><span>{{ s.share|pct }}</span></div>
+            <div class="uf-rank-line muted small"><span>{{ s.orders|plural('pedido') if criterio != 'pedidos' else s.revenue|brl }} · ticket {{ s.ticket|brl }}{% if tax.average is not none and tax_by_uf.get(s.uf) is not none %} · imposto {{ fmt_pct(tax_by_uf[s.uf]|round(2)) }}%{% endif %}</span><span>{{ s.share|pct }}</span></div>
           </div>
         </li>
         {% endfor %}
@@ -151,7 +151,7 @@
   <div class="card-head"><h2 id="uf-regioes" class="card-title">Por região</h2></div>
   <ul class="reason-list">
     {% for name, rev, n, pct in v.regions %}
-    <li><span class="reason-link"><span class="reason-name">{{ name }}</span><span class="reason-n">{{ rev|brl }} · {{ n }} pedido(s) <span class="muted small">({{ pct|pct }})</span></span></span>
+    <li><span class="reason-link"><span class="reason-name">{{ name }}</span><span class="reason-n">{{ rev|brl }} · {{ n|plural('pedido') }} <span class="muted small">({{ pct|pct }})</span></span></span>
       <progress class="goal-bar" max="100" value="{{ '%.1f'|format(pct) }}">{{ pct|pct }}</progress></li>
     {% endfor %}
   </ul>

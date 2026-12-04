@@ -287,7 +287,7 @@ def test_nao_achado_vira_aviso_e_custo_informado_na_tela(logged_client, db, onix
     _fake(respx, {})
     run_onix_sync(get_sessionmaker(), client=OnixClient(BASE, pause=0, retry_wait=0))
     alert = db.scalar(select(Alert).where(Alert.source == "onix", Alert.status == AlertStatus.OPEN))
-    assert "1 produto(s) sem custo" in alert.title and "XYZ-9" in alert.detail
+    assert "1 produto sem custo" in alert.title and "XYZ-9" in alert.detail
     page = logged_client.get("/produtos/custos")
     assert page.status_code == 200 and "XYZ-9" in page.text
     r = logged_client.post("/produtos/custos", data={"csrf_token": csrf_from(page.text), f"custo_{p.id}": "18,90"},

@@ -18,6 +18,7 @@ from app.integrations.mercadolivre.mapping import WAITING_DISPATCH
 from app.models import Order, Shipment
 from app.models.enums import AlertSeverity, Channel
 from app.services.dashboard import dispatch_day, is_shipped
+from app.core.text import plural, plural_words
 
 SLUG = "despacho"
 MAX_ALERTS = 10
@@ -59,7 +60,7 @@ def build_alerts(db: Session, warn_hours: float) -> tuple[list[AlertSpec], int, 
     specs = (late + soon)[:MAX_ALERTS]
     rest = len(late) + len(soon) - len(specs)
     if rest > 0:
-        specs.append(AlertSpec("resumo", AlertSeverity.INFO, f"Mais {rest} pedido(s) para despachar",
+        specs.append(AlertSpec("resumo", AlertSeverity.INFO, f"Mais {plural(rest, 'pedido')} para despachar",
                                "Confira no Mercado Livre ou no Olist.", "pagina"))
     return specs, len(late), len(soon)
 
@@ -74,9 +75,9 @@ def run_dispatch_alerts(session_factory: sessionmaker[Session]):
             sync_alerts(db, SLUG, specs)
             db.commit()
             day = dispatch_day(db)
-            parts = [f"{day.to_ship} para enviar hoje", f"{day.shipped} já enviado(s)"]
+            parts = [f"{day.to_ship} para enviar hoje", f"{day.shipped} já {plural_words(day.shipped, 'enviado')}"]
             if day.late:
-                parts.append(f"{day.late} atrasado(s)")
+                parts.append(f"{plural(day.late, 'atrasado')}")
             return day.to_ship + day.late, " · ".join(parts)
 
         return run_agent(db, SLUG, work)

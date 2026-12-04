@@ -87,7 +87,7 @@ def test_aprovado_de_verdade_impulsiona_na_shopee(db, shopee_env, monkeypatch): 
     actions.approve(db, action, actor="user:1")
     assert action.status == ActionStatus.EXECUTED, action.result
     assert json.loads(route.calls[0].request.content) == {"item_id_list": [1, 2]}
-    assert "1 anúncio(s) impulsionado(s)" in action.result and "can not boost" in action.result
+    assert "1 anúncio impulsionado" in action.result and "can not boost" in action.result
     # Nenhum impulsionado = falha (fica para tentar de novo).
     route.mock(return_value=httpx.Response(200, json={"error": "", "response": {
         "failure_list": [{"item_id": 1, "failed_reason": "can not boost item repeatedly"}],

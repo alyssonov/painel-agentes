@@ -23,6 +23,7 @@ from app.agents.config import has_real_data
 from app.services.dashboard import money_confirmed, order_margin
 from app.services.margin_report import margin_report
 from app.services.store_settings import other_costs_cents
+from app.core.text import plural
 
 KINDS = {
     "vendas": ("Vendas do período", "Uma linha por venda: valor, taxa, frete, custo, imposto, publicidade e lucro."),
@@ -164,7 +165,7 @@ def _sales(db: Session, period: Period, tax: float, demo: bool) -> Table:
     t.totals = ["Total", "", f"{len(t.rows)} vendas", "", "", *sums,
                 sums[7] / sums[0] * 100 if sums[0] else None, ""]
     if pending:
-        t.notes.append(f"{pending} venda(s) ainda sem a taxa/valor recebido confirmados pelo marketplace: "
+        t.notes.append(f"{plural(pending, 'venda')} ainda sem a taxa/valor recebido confirmados pelo marketplace: "
                        "o lucro delas é estimado.")
     return t
 
@@ -182,7 +183,7 @@ def _products(db: Session, period: Period, tax: float, demo: bool) -> Table:
     t.totals = ["Total", f"{len(t.rows)} produtos", sum(p.units for p in report.products), tot.revenue, tot.profit,
                 tot.margin_pct, ""]
     if report.products_missing_cost:
-        t.notes.append(f"{report.products_missing_cost} produto(s) sem custo (nem no Onix nem no Olist): o lucro deles aparece maior "
+        t.notes.append(f"{plural(report.products_missing_cost, 'produto')} sem custo (nem no Onix nem no Olist): o lucro deles aparece maior "
                        "do que é.")
     return t
 

@@ -35,7 +35,7 @@ def test_pagina_e_planilha(logged_client, db):
     sale(db, prod, qty=30, days_ago=1)
     db.commit()
     html = logged_client.get("/estoque-precos").text
-    assert "Sugestão de compra" in html and "Comprar já" in html and "37 un." in html and "R$ 925,00" in html
+    assert "Sugestão de compra" in html and "Comprar já" in html and "37 unidades" in html and "R$ 925,00" in html
     response = logged_client.get("/estoque-precos/sugestao-de-compra.csv")
     assert response.status_code == 200 and "attachment" in response.headers["content-disposition"]
     text = response.content.decode("utf-8-sig")

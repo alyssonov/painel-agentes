@@ -28,6 +28,7 @@ from app.integrations.errors import IntegrationError
 from app.models import Action, Listing, Order, OrderItem
 from app.models.enums import ActionStatus, ActionType, Channel, KanbanStatus
 from app.services.store_settings import get_setting, set_setting
+from app.core.text import plural
 
 logger = logging.getLogger("agentes")
 
@@ -105,7 +106,7 @@ def plan_boost(db: Session, boosted: list[dict], rules: dict) -> Action | None:
         target_id="shopee", auto_ok=True, confidence="alta",
         payload={"item_ids": [c.item_id for c in chosen], "titles": [c.title for c in chosen],
                  "units": [c.units for c in chosen]},
-        reason=f"{len(chosen)} anúncio(s) com estoque que mais venderam nos últimos {int(rules['dias_vendas'])} dias.")
+        reason=f"{plural(len(chosen), 'anúncio')} com estoque que mais venderam nos últimos {int(rules['dias_vendas'])} dias.")
 
 
 def run_boost_agent(session_factory: sessionmaker[Session], client_factory=None):
@@ -137,10 +138,10 @@ def run_boost_agent(session_factory: sessionmaker[Session], client_factory=None)
             action = plan_boost(db, boosted, rules)
             db.commit()
             if action is None:
-                return 0, f"{len(boosted)} anúncio(s) impulsionado(s) agora; nada novo a propor."
+                return 0, f"{plural(len(boosted), 'anúncio impulsionado')} agora; nada novo a propor."
             if action.status == ActionStatus.PENDING:
                 return len(action.payload["item_ids"]), (
-                    f"Propôs impulsionar {len(action.payload['item_ids'])} anúncio(s); aguardando aprovação.")
+                    f"Propôs impulsionar {plural(len(action.payload['item_ids']), 'anúncio')}; aguardando aprovação.")
             return len(action.payload["item_ids"]), action.result or "Impulso enviado."
 
         return run_agent(db, SLUG, work)

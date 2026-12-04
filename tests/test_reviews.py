@@ -85,7 +85,7 @@ def test_agente_resume_com_ia_avisa_e_nao_repete_na_mesma_semana(db, ml_env):
     assert insight.summary == "A tampa vaza." and insight.suggestions == ["Testar a vedação antes de enviar"]
     assert "A tampa vaza água" in calls[0] and "PRODUTO: Produto Y" in calls[0]
     alert = db.scalar(select(Alert).where(Alert.source == "avaliacoes"))
-    assert "2 reclamação(ões) em 2 vendidos" in alert.title
+    assert "2 reclamações em 2 vendidos" in alert.title
     run_reviews_agent(get_sessionmaker(), transport=ai(calls=calls))
     assert len(calls) == 1  # mesma semana: não chama a IA de novo
 

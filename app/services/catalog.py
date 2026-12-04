@@ -19,6 +19,7 @@ from app.services.costs import unit_cost
 from app.services.price_fix import _channels, get_ads_pct
 from app.services.pricing_calc import Costs, evaluate
 from app.services.store_settings import get_setting, other_costs_cents
+from app.core.text import plural
 
 STATUS = {
     "winning": ("Ganhando", "ok"),
@@ -154,6 +155,6 @@ def catalog_alerts(db: Session) -> list[AlertSpec]:
         specs.append(AlertSpec(f"perdendo:{c.item_id}", AlertSeverity.WARNING, title,
                                detail + " Veja em Precificação → Catálogo.", "pagina"))
     if len(losing) > MAX_ALERTS:
-        specs.append(AlertSpec("resumo", AlertSeverity.INFO, f"Mais {len(losing) - MAX_ALERTS} anúncio(s) perdendo o catálogo",
+        specs.append(AlertSpec("resumo", AlertSeverity.INFO, f"Mais {plural(len(losing) - MAX_ALERTS, 'anúncio')} perdendo o catálogo",
                                "Veja a lista em Precificação → Catálogo.", "pagina"))
     return specs

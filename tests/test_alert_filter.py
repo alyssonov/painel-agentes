@@ -35,7 +35,7 @@ def test_escolha_fica_salva_por_pessoa(logged_client, db, user):
     assert r.status_code == 303
     page = logged_client.get("/")
     assert "Pastilha esgotando" not in page.text and "Venda no prejuízo" in page.text
-    assert "escondido(s) pelo filtro" in page.text
+    assert ("escondido pelo filtro" in page.text or "escondidos pelo filtro" in page.text) and "(s)" not in page.text
     assert alert_filter.hidden_for(db, user.id) >= {"estoque"}
     logged_client.post("/avisos/filtro", data={"csrf_token": csrf_from(page.text), "todos": "1"})
     assert "Pastilha esgotando" in logged_client.get("/").text

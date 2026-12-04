@@ -66,7 +66,7 @@ def test_planilha_do_onix(logged_client, db):
              "RET-01;abc;;;\n").encode("cp1252")
     r = logged_client.post("/produtos/planilha", data={"csrf_token": token},
                            files={"arquivo": ("onix.csv", sheet, "text/csv")})
-    assert "2 produto(s) atualizado(s)" in r.text and "NAO-EXISTE" in r.text and "não é um valor" in r.text
+    assert "2 produtos atualizados" in r.text and "NAO-EXISTE" in r.text and "não é um valor" in r.text
     extras = {e.product.sku: e for e in db.scalars(select(ProductExtra))}
     assert extras["PAST-CG160"].onix_cost_cents == 1990 and extras["PAST-CG160"].supplier == "Dist Y"
     assert len(extras["PAST-CG160"].compatibility) == 2 and extras["RET-01"].min_stock == 2

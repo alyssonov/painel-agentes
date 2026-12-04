@@ -16,6 +16,7 @@ from app.models.enums import CHANNEL_LABELS
 from app.services.search import matches, terms
 from app.services.store_settings import get_setting
 from app.sync.ml_catalog import TRENDS_SETTING
+from app.core.text import plural
 
 GROUPS = [(0, 10, "Crescendo mais"), (10, 30, "Mais buscadas"), (30, 50, "Ganhando popularidade")]
 
@@ -79,7 +80,7 @@ def trends_view(db: Session, *, demo: bool = False) -> TrendsView:
     blocks = []
     for cat in data.get("categories") or []:
         blocks.append(TrendBlock(f"Na sua categoria: {cat.get('example')}",
-                                 f"{cat.get('listings')} anúncio(s) seu(s) nesta categoria ({cat.get('id')})",
+                                 f"{plural(cat.get('listings'), 'anúncio seu')} nesta categoria ({cat.get('id')})",
                                  words(cat.get("keywords") or [])))
     if data.get("general"):
         blocks.append(TrendBlock("No Mercado Livre todo", "As buscas que mais crescem no site inteiro",

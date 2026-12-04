@@ -13,6 +13,7 @@ from app.agents.config import agent_rules, has_real_data
 from app.core.alerts import AlertSpec, sync_alerts
 from app.models.enums import AlertSeverity
 from app.services.stock import stock_rows
+from app.core.text import plural, plural_words
 
 SLUG = "estoque"
 MAX_ALERTS = 8  # alertas individuais; o resto vira um resumo (para não poluir a Visão geral)
@@ -37,7 +38,7 @@ def build_alerts(rows, max_alerts: int = MAX_ALERTS) -> tuple[list[AlertSpec], i
         elif row.status == "baixo":
             low.append(AlertSpec(f"baixo:{row.product_id}", AlertSeverity.WARNING,
                                  f"{row.name} acaba em cerca de {_days(row.days_left)}",
-                                 f"Restam {row.available} unidade(s). Média de "
+                                 f"Restam {plural(row.available, 'unidade')}. Média de "
                                  f"{_num(row.avg_daily)} vendas por dia.", "produto"))
         if row.diverges:
             listing = next(item for item in row.listings if item.diverges)
@@ -49,7 +50,7 @@ def build_alerts(rows, max_alerts: int = MAX_ALERTS) -> tuple[list[AlertSpec], i
     specs = ordered[:max_alerts]
     rest = len(ordered) - len(specs)
     if rest > 0:
-        specs.append(AlertSpec("resumo", AlertSeverity.INFO, f"Mais {rest} aviso(s) de estoque",
+        specs.append(AlertSpec("resumo", AlertSeverity.INFO, f"Mais {plural(rest, 'aviso')} de estoque",
                                "Veja a lista completa em Estoque e preços.", "pagina"))
     return specs, len(urgent) + len(low), len(divergent)
 
@@ -66,7 +67,8 @@ def calendar_alerts(db: Session) -> list[AlertSpec]:
     for d in upcoming(db, local_today(), days=LEAD_DAYS):
         short = [i for i in d.last_year if i.short]
         when = "hoje" if d.days_until == 0 else ("amanhã" if d.days_until == 1 else f"em {d.days_until} dias")
-        detail = (f"{len(short)} produto(s) que venderam bem na mesma época do ano passado podem faltar. "
+        detail = (f"{plural(len(short), 'produto que vendeu', 'produtos que venderam')} bem na mesma época do ano passado "
+                  f"e {plural_words(len(short), 'pode', 'podem')} faltar. "
                   if short else "") + "Veja em Inteligência → Datas fortes."
         specs.append(AlertSpec(f"data:{d.day.isoformat()}", AlertSeverity.WARNING if short else AlertSeverity.INFO,
                                f"{d.name} {when} ({d.day:%d/%m})", detail, "pagina"))
@@ -83,7 +85,7 @@ def idle_alert(db: Session, rows, rules: dict) -> AlertSpec | None:
     if not report.items or not report.history_complete or report.tied_cents <= 0:
         return None
     return AlertSpec("parados", AlertSeverity.INFO,
-                     f"{format_brl(report.tied_cents)} empatados em {len(report.items)} produto(s) parado(s)",
+                     f"{format_brl(report.tied_cents)} empatados em {plural(len(report.items), 'produto parado')}",
                      "Sem vender há muito tempo ou com estoque demais. Veja o que fazer em Estoque e preços → "
                      "Produtos parados.", "pagina")
 
@@ -107,7 +109,7 @@ def sales_drop_alerts(db: Session, rows) -> list[AlertSpec]:
                                f"últimas {BASE_WEEKS} semanas).{last} {s.hint}", "produto"))
     if len(stopped) > MAX_DROP_ALERTS:
         specs.append(AlertSpec("parou:resumo", AlertSeverity.INFO,
-                               f"Mais {len(stopped) - MAX_DROP_ALERTS} produto(s) pararam de vender",
+                               f"Mais {plural(len(stopped) - MAX_DROP_ALERTS, 'produto parou', 'produtos pararam')} de vender",
                                "Veja a lista em Estoque e preços → Pararam de vender.", "pagina"))
     weak = weak_day(db)
     if weak:
@@ -137,9 +139,9 @@ def run_stock_watch(session_factory: sessionmaker[Session]):
             sync_alerts(db, CALENDAR_SOURCE, calendar_alerts(db))
             sync_alerts(db, DROP_SOURCE, sales_drop_alerts(db, rows))
             db.commit()
-            parts = [f"{low} produto(s) com estoque baixo ou esgotado" if low else "Estoque em dia"]
+            parts = [f"{plural(low, 'produto')} com estoque baixo ou esgotado" if low else "Estoque em dia"]
             if divergent:
-                parts.append(f"{divergent} divergência(s)")
+                parts.append(f"{plural(divergent, 'divergência')}")
             return len(rows), " · ".join(parts)
 
         return run_agent(db, SLUG, work)

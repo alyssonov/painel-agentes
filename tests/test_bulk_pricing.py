@@ -66,11 +66,11 @@ def test_tela_propor_e_aprovar_em_lote(logged_client, db):
     token = csrf_from(html)
     r = logged_client.post("/precificacao/massa/propor", data={"csrf_token": token, "regra": "reajuste",
                                                                "valor": "5", "ref": [str(refs[0].id)]})
-    assert "1 mudança(s) de preço criada(s)" in r.text and "Caneca térmica" in r.text
+    assert "1 mudança de preço criada" in r.text and "Caneca térmica" in r.text
     action = db.scalar(select(Action).where(Action.status == ActionStatus.PENDING, Action.topic == "massa"))
     r = logged_client.post("/precificacao/massa/decidir", data={"csrf_token": token, "decisao": "aprovar",
                                                                 "acao": [str(action.id)]})
-    assert "1 mudança(s) aprovada(s)" in r.text
+    assert "1 mudança aprovada" in r.text
     db.expire_all()
     assert action.status == ActionStatus.SIMULATED  # modo simulação: nada foi enviado ao ML
     assert db.scalars(select(AuditLog).where(AuditLog.event == "precificacao.massa_proposta")).one()
@@ -86,7 +86,7 @@ def test_descartar_em_lote_e_valor_invalido(logged_client, db):
     action = db.scalar(select(Action).where(Action.target_id == str(refs[0].id)))
     r = logged_client.post("/precificacao/massa/decidir", data={"csrf_token": token, "decisao": "descartar",
                                                                 "acao": [str(action.id)]})
-    assert "1 mudança(s) descartada(s)" in r.text
+    assert "1 mudança descartada" in r.text
     assert "entre -50% e +100%" in logged_client.get("/precificacao/massa?ver=1&regra=reajuste&valor=500").text
 
 

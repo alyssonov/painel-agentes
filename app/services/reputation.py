@@ -16,7 +16,7 @@ from app.models.enums import Provider
 ML_METRICS = [("reclamacoes", "Reclamações", "limite_reclamacoes"),
               ("atrasos", "Atrasos no envio", "limite_atrasos"),
               ("cancelamentos", "Cancelamentos", "limite_cancelamentos")]
-UNITS = {1: "", 2: "%", 3: " s", 4: " dia(s)", 5: " h"}
+UNITS = {1: "", 2: "%", 3: " s", 4: " dias", 5: " h"}  # "dias" vira "dia" quando o valor é 1 (_fmt)
 
 
 @dataclass
@@ -31,7 +31,8 @@ def _fmt(value: float | None, unit: int | None) -> str:
     if value is None:
         return "—"
     text = f"{value:.2f}".rstrip("0").rstrip(".").replace(".", ",")
-    return text + UNITS.get(unit or 1, "")
+    suffix = UNITS.get(unit or 1, "")
+    return text + (" dia" if suffix == " dias" and value == 1 else suffix)
 
 
 def shopee_state(metric: dict) -> str:

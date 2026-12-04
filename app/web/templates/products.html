@@ -15,7 +15,7 @@
 </form>
 
 <div class="toolbar">
-  <p class="muted">{{ total }} produto(s)· <a class="link" href="/produtos/juntos">Produtos que vendem juntos</a>{% if counts.sem_compat %} · <a class="link" href="/produtos?filtro=sem_compat">{{ counts.sem_compat }} sem compatibilidade</a>{% endif %}{% if can('ver_financeiro') %}{% if counts.sem_custo %} · <a class="link" href="/produtos/custos">{{ counts.sem_custo }} sem custo — informar</a>{% endif %}{% if counts.nao_achado_onix %} · <a class="link" href="/produtos/custos?todos=1">{{ counts.nao_achado_onix }} não achado(s) no Onix</a>{% endif %}{% endif %}</p>
+  <p class="muted">{{ total|plural('produto') }} · <a class="link" href="/produtos/juntos">Produtos que vendem juntos</a>{% if counts.sem_compat %} · <a class="link" href="/produtos?filtro=sem_compat">{{ counts.sem_compat }} sem compatibilidade</a>{% endif %}{% if can('ver_financeiro') %}{% if counts.sem_custo %} · <a class="link" href="/produtos/custos">{{ counts.sem_custo }} sem custo — informar</a>{% endif %}{% if counts.nao_achado_onix %} · <a class="link" href="/produtos/custos?todos=1">{{ counts.nao_achado_onix }} não achado(s) no Onix</a>{% endif %}{% endif %}</p>
   <div class="actions">
     {# Escolha das colunas: fica guardada neste navegador (decisão do dono, 04/12/2026). #}
     <details class="col-picker" data-col-picker="produtos">

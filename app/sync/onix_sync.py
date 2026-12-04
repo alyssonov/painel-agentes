@@ -33,6 +33,7 @@ from app.models import Product, SyncRun
 from app.models.enums import SyncStatus
 from app.services.products import extra_for, set_cost, snapshot
 from app.services.store_settings import get_setting, set_setting
+from app.core.text import plural
 
 logger = logging.getLogger("painel.onix")
 PROVIDER = "onix"
@@ -224,6 +225,6 @@ def _missing_alert(db: Session) -> None:
     if missing:
         sample = ", ".join(p.sku for p in missing[:8]) + ("…" if len(missing) > 8 else "")
         specs.append(AlertSpec("sem_custo", AlertSeverity.WARNING,
-                               f"{len(missing)} produto(s) sem custo: o Onix não achou o SKU",
+                               f"{plural(len(missing), 'produto')} sem custo: o Onix não achou o SKU",
                                f"{sample}. Informe o custo em Produtos → Custos que faltam.", target_type="produto"))
     sync_alerts(db, ALERT_SOURCE, specs)

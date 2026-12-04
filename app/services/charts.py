@@ -20,6 +20,7 @@ from app.models import Order, OrderItem
 from app.models.enums import KanbanStatus
 from app.services.dashboard import order_margin
 from app.services.store_settings import other_costs_cents
+from app.core.text import plural
 
 WEEKDAYS = ["seg", "ter", "qua", "qui", "sex", "sáb", "dom"]
 
@@ -152,7 +153,7 @@ def bar_chart(points: list[DayPoint], metric: str, *, width: int = 760, height: 
         x = x0 + (band - bar_w) / 2
         label = f"{WEEKDAYS[point.day.weekday()]} {point.day:%d/%m}"
         tip = (f"{label} · {format_brl(value)}" + (" (prejuízo)" if value < 0 else "")
-               + (f" · {point.orders} pedido(s)" if show_orders else ""))
+               + (f" · {plural(point.orders, 'pedido')}" if show_orders else ""))
         chart.bars.append(Bar(_bar_path(x, bar_w, y_of(value), chart.baseline), x0, band, value < 0, tip))
         if (len(points) - 1 - i) % every == 0:
             chart.xlabels.append(XLabel(x0 + band / 2, f"{point.day:%d/%m}"))

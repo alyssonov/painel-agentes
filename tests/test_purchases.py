@@ -77,12 +77,12 @@ def test_fluxo_completo_na_tela(logged_client, db):
     assert "não está no Olist" in r.text and db.scalar(select(PurchaseOrder)) is None
     r = logged_client.post("/compras/novo", data={"csrf_token": token, "supplier_id": str(supplier.id),
                                                   "lines": "can-01; 10; 24,00"})
-    assert "Pedido de compra nº 1 registrado (10 unidade(s))" in r.text
+    assert "Pedido de compra nº 1 registrado (10 unidades)" in r.text
     order = db.scalar(select(PurchaseOrder))
     assert order.expected_on is not None and (order.expected_on - local_today()).days == 7
     assert order.items[0].unit_cost_cents == 2400 and order.total_cents == 24000
     stock = logged_client.get("/estoque-precos").text
-    assert "A caminho" in stock and ">10<" in stock and "27 un." in stock  # 37 − 10
+    assert "A caminho" in stock and ">10<" in stock and "27 unidades" in stock  # 37 − 10
     csv = logged_client.get(f"/compras/{order.id}.csv")
     assert csv.status_code == 200 and "CAN-01" in csv.text and "R$ 240,00" in csv.text
     assert "pedido-compra-1-moto-pecas-sp.csv" in csv.headers["content-disposition"]
@@ -107,7 +107,7 @@ def test_operacao_registra_sem_ver_custo(client, db, user):
     order = db.scalar(select(PurchaseOrder))
     assert order.items[0].unit_cost_cents is None
     html = client.get(f"/compras/{order.id}").text
-    assert "Custo un." not in html and prod.name in html
+    assert "Custo unitário" not in html and prod.name in html
     client.post("/logout", data={"csrf_token": token})
     _add(db, "at@loja.com", "atendimento")
     login(client, "at@loja.com")

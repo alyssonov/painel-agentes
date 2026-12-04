@@ -29,6 +29,7 @@ from app.models import Listing, ListingCompat, Product
 from app.models.enums import AlertSeverity, Channel
 from app.services.products import BRANDS, extra_for, snapshot
 from app.sync.common import get_cursor, set_cursor
+from app.core.text import plural
 
 logger = logging.getLogger("sync.ml.compat")
 
@@ -181,12 +182,12 @@ def _alerts(db: Session) -> None:
     if incomplete:
         sample = ", ".join(r.item_id for r in incomplete[:6]) + ("…" if len(incomplete) > 6 else "")
         specs.append(AlertSpec("incompleta", AlertSeverity.WARNING,
-                               f"{len(incomplete)} anúncio(s) sem a compatibilidade que o Mercado Livre exige",
+                               f"{plural(len(incomplete), 'anúncio')} sem a compatibilidade que o Mercado Livre exige",
                                f"Risco de o anúncio ser pausado. {sample}. Veja em Operação → Anúncios.",
                                target_type="anuncio"))
     if pending:
         specs.append(AlertSpec("sugestoes", AlertSeverity.INFO,
-                               f"{len(pending)} anúncio(s) com veículos sugeridos pelo Mercado Livre",
+                               f"{plural(len(pending), 'anúncio')} com veículos sugeridos pelo Mercado Livre",
                                "O Mercado Livre sugeriu veículos compatíveis. Aceitar ajuda a vender mais "
                                "(por enquanto, no Mercado Livre: editar anúncio → Compatibilidades).",
                                target_type="anuncio"))

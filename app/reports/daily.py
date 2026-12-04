@@ -29,6 +29,7 @@ from app.models.enums import CHANNEL_LABELS, AlertSeverity, AlertStatus, Channel
 from app.notify.email import EmailError, parse_recipients, send_email
 from app.services.margin_report import margin_report
 from app.services.store_settings import get_setting
+from app.core.text import plural
 
 SLUG = "relatorio"
 KIND = "diario"
@@ -66,7 +67,7 @@ def build_daily(db: Session, day: date, *, now: datetime | None = None) -> dict:
                    Order.kanban_status != KanbanStatus.CANCELLED)
             .group_by(Order.channel).order_by(func.sum(Order.items_total_cents).desc())):
         label = CHANNEL_LABELS.get(Channel(channel), channel) if channel in Channel._value2member_map_ else channel
-        channels.append(f"{label}: {count} pedido(s) · {format_brl(total)}")
+        channels.append(f"{label}: {plural(count, 'pedido')} · {format_brl(total)}")
 
     top = sorted(report.products, key=lambda p: p.units, reverse=True)[:5]
     losses = [p.name for p in report.products if p.profit < 0 and not p.missing_cost]
@@ -113,16 +114,16 @@ def build_daily(db: Session, day: date, *, now: datetime | None = None) -> dict:
 
 def render_text(c: dict) -> str:
     lines = [("[SIMULAÇÃO — dados de exemplo] " if c["simulacao"] else "") + c["titulo"], ""]
-    lines += [f"VENDAS: {c['pedidos']} pedido(s) · {c['faturamento']}", f"  {c['comparacao']}"]
+    lines += [f"VENDAS: {plural(c['pedidos'], 'pedido')} · {c['faturamento']}", f"  {c['comparacao']}"]
     lines += [f"  {line}" for line in c["canais"]]
     lines += ["", f"MARGEM REAL: {c['margem']} · lucro de {c['lucro']}"]
     if c["prejuizos"]:
         lines.append(f"  Atenção: venda com prejuízo em {', '.join(c['prejuizos'])}")
     if c["sem_custo"]:
-        lines.append(f"  {c['sem_custo']} produto(s) vendido(s) sem custo (a margem fica errada)")
+        lines.append(f"  {plural(c['sem_custo'], 'produto vendido')} sem custo (a margem fica errada)")
     if c["mais_vendidos"]:
         lines += ["", "MAIS VENDIDOS: " + " · ".join(c["mais_vendidos"])]
-    lines += ["", f"PERGUNTAS: {c['perguntas_respondidas']} respondida(s) · {c['perguntas_aguardando']} esperando você"]
+    lines += ["", f"PERGUNTAS: {plural(c['perguntas_respondidas'], 'respondida')} · {c['perguntas_aguardando']} esperando você"]
     lines += ["", "O QUE PEDE ATENÇÃO:"]
     lines += [f"  {a['icone']} {a['texto']}" for a in c["alertas"]] or ["  Nada pendente. Tudo em ordem."]
     if c["alertas_total"] > len(c["alertas"]):
@@ -147,20 +148,20 @@ def render_html(c: dict) -> str:
         weight = "700" if bold else "400"
         return f'<div style="font-size:{size}px;color:{color};font-weight:{weight};line-height:1.5">{text}</div>'
 
-    sales = p(f"{c['pedidos']} pedido(s) · <b>{e(c['faturamento'])}</b>", size=18) + p(e(c["comparacao"]), muted, 13)
+    sales = p(f"{plural(c['pedidos'], 'pedido')} · <b>{e(c['faturamento'])}</b>", size=18) + p(e(c["comparacao"]), muted, 13)
     sales += "".join(p(e(line), muted, 13) for line in c["canais"])
     margin = p(f"<b>{e(c['margem'])}</b> · lucro de {e(c['lucro'])}", size=16)
     if c["prejuizos"]:
         margin += p("⚠ Venda com prejuízo em " + e(", ".join(c["prejuizos"])), red, 13, True)
     if c["sem_custo"]:
-        margin += p(f"{c['sem_custo']} produto(s) vendido(s) sem custo", amber, 13)
+        margin += p(f"{plural(c['sem_custo'], 'produto vendido')} sem custo", amber, 13)
     alerts = "".join(p(f"{a['icone']} {e(a['texto'])}") for a in c["alertas"]) or p("✓ Nada pendente. Tudo em ordem.", "#17733F")
     if c["alertas_total"] > len(c["alertas"]):
         alerts += p(f"… e mais {c['alertas_total'] - len(c['alertas'])} no painel", muted, 13)
     rows = [section("Vendas", sales), section("Margem real", margin)]
     if c["mais_vendidos"]:
         rows.append(section("Mais vendidos", p(e(" · ".join(c["mais_vendidos"])))))
-    rows.append(section("Perguntas", p(f"{c['perguntas_respondidas']} respondida(s) · "
+    rows.append(section("Perguntas", p(f"{plural(c['perguntas_respondidas'], 'respondida')} · "
                                        f"<b>{c['perguntas_aguardando']}</b> esperando você")))
     rows.append(section("O que pede atenção", alerts))
     if c["agentes"]:
@@ -201,7 +202,7 @@ def send_daily(db: Session, day: date, *, triggered_by: str = "system", test: bo
         report.status, report.error, report.sent_to = "sem_destinatario", "Nenhum destinatário cadastrado.", None
     else:
         subject = ("[SIMULAÇÃO] " if content["simulacao"] else "") + \
-                  f"Resumo do dia {day:%d/%m}: {content['faturamento']} em {content['pedidos']} pedido(s)"
+                  f"Resumo do dia {day:%d/%m}: {content['faturamento']} em {plural(content['pedidos'], 'pedido')}"
         try:
             send_email(to, subject, render_text(content), render_html(content))
             report.status, report.error, report.sent_at = "enviado", None, utcnow()
@@ -248,7 +249,7 @@ def run_daily_report(session_factory: sessionmaker[Session], *, now_local: datet
             db.commit()
             when = to_local(report.sent_at).strftime("%H:%M") if report.sent_at else None
             if report.status == "enviado":
-                return 1, f"Enviado às {when} para {len(parse_recipients(report.sent_to))} pessoa(s)"
+                return 1, f"Enviado às {when} para {plural(len(parse_recipients(report.sent_to)), 'pessoa')}"
             if report.status == "sem_destinatario":
                 return 0, "Cadastre quem recebe o relatório em Relatórios"
             return 0, f"Não enviado: {report.error}"

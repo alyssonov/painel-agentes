@@ -158,7 +158,7 @@ def test_conferencia_de_nfe(db):
                    issued_at=utcnow()))
     db.commit()
     run = run_nfe_check(get_sessionmaker())
-    assert run.summary == "2 pedido(s) sem nota · 1 nota(s) rejeitada(s)"
+    assert run.summary == "2 pedidos sem nota · 1 nota rejeitada"
     keys = {a.target_id: a for a in db.scalars(select(Alert).where(Alert.source == "nfe"))}
     assert keys[f"pedido:{sem_nota.id}"].severity == "critico"
     assert keys[f"pedido:{parado.id}"].severity == "atencao" and "30 h" in keys[f"pedido:{parado.id}"].title
@@ -210,7 +210,7 @@ def test_agente_de_margem_avisa_prejuizo_e_sem_custo(db):
     sale(db, product(db, "SC", cost=0, price=3000))
     db.commit()
     run = run_margin_agent(get_sessionmaker())
-    assert "1 produto(s) no prejuízo" in run.summary
+    assert "1 produto no prejuízo" in run.summary
     titles = [a.title for a in db.scalars(select(Alert).where(Alert.source == "margem"))]
     assert any("deu prejuízo" in t for t in titles) and any("sem custo" in t for t in titles)
 

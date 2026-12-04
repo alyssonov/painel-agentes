@@ -35,6 +35,7 @@ from app.integrations.mercadolivre.mapping import left_the_store
 from app.models import Action, Claim, Conversation, Order, Shipment
 from app.models.enums import ActionStatus, ActionType, AlertSeverity, Channel, ConversationStatus
 from app.services.store_settings import get_setting
+from app.core.text import plural
 
 logger = logging.getLogger("agentes.posvenda")
 
@@ -252,9 +253,9 @@ def today_summary(db: Session) -> str:
     waiting = db.scalar(select(func.count()).select_from(Conversation).where(
         Conversation.status.in_([ConversationStatus.NEW, ConversationStatus.PROPOSED, ConversationStatus.HUMAN])))
     claims = db.scalar(select(func.count()).select_from(Claim).where(Claim.status == "opened"))
-    parts = [f"{answered} respondida(s) hoje", f"{waiting} aguardando você"]
+    parts = [f"{plural(answered, 'respondida')} hoje", f"{waiting} aguardando você"]
     if claims:
-        parts.append(f"{claims} reclamação(ões) aberta(s)")
+        parts.append(f"{plural(claims, 'reclamação aberta')}")
     return " · ".join(parts)
 
 

@@ -9,7 +9,7 @@
 <section class="tv-progress" aria-label="Andamento do dia">
   <div class="tv-progress-head">
     <span><strong>{{ shipped }}</strong> de {{ total }} já saíram</span>
-    {% if late %}<span class="tv-late">⚠ {{ late }} atrasado(s)</span>{% elif total and shipped == total %}<span class="tv-done">✓ Tudo enviado</span>{% endif %}
+    {% if late %}<span class="tv-late">⚠ {{ late|plural('atrasado') }}</span>{% elif total and shipped == total %}<span class="tv-done">✓ Tudo enviado</span>{% endif %}
   </div>
   <progress class="tv-bar" max="100" value="{{ pct }}">{{ pct }}%</progress>
 </section>

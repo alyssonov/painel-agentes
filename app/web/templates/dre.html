@@ -17,7 +17,7 @@
 
 <section class="stats" aria-label="Resumo de {{ c.label }}">
   <article class="card stat"><p class="stat-label">Vendas ({{ c.label }}{% if c.partial %}, até hoje{% endif %})</p>
-    <p class="stat-value">{{ c.revenue|brl }}</p><p class="stat-foot">{{ c.orders }} pedido(s)</p></article>
+    <p class="stat-value">{{ c.revenue|brl }}</p><p class="stat-foot">{{ c.orders|plural('pedido') }}</p></article>
   <article class="card stat {{ 'tone-bad' if c.gross_profit < 0 else '' }}"><p class="stat-label">Lucro das vendas</p>
     <p class="stat-value">{{ c.gross_profit|brl }}</p><p class="stat-foot">{{ c.pct(c.gross_profit)|pct }} das vendas, antes das despesas</p></article>
   <article class="card stat"><p class="stat-label">Despesas da empresa</p>
@@ -32,7 +32,7 @@
   {% if can('lancar_despesas') %}<a class="link" href="/financeiro/despesas">Lançar aluguel, salários, contador…</a>{% endif %}</p></div>
 {% endif %}
 {% if c.unconfirmed or c.missing_cost %}
-<p class="muted small">Atenção em {{ c.label }}: {% if c.unconfirmed %}{{ c.unconfirmed }} venda(s) com taxa e frete ainda não conferidos (estimados){% endif %}{% if c.unconfirmed and c.missing_cost %} · {% endif %}{% if c.missing_cost %}{{ c.missing_cost }} venda(s) com produto sem custo (custo contado como zero){% endif %}.</p>
+<p class="muted small">Atenção em {{ c.label }}: {% if c.unconfirmed %}{{ c.unconfirmed|plural('venda') }} com taxa e frete ainda não conferidos (estimados){% endif %}{% if c.unconfirmed and c.missing_cost %} · {% endif %}{% if c.missing_cost %}{{ c.missing_cost|plural('venda') }} com produto sem custo (custo contado como zero){% endif %}.</p>
 {% endif %}
 
 <section class="card" aria-labelledby="dre-title">

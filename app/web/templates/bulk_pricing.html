@@ -19,7 +19,7 @@
 
 {% if shown %}
 <section class="card" aria-labelledby="prev-title">
-  <div class="card-head"><h2 id="prev-title" class="card-title">Prévia — {{ rows|length }} anúncio(s), {{ selectable }} podem mudar</h2>
+  <div class="card-head"><h2 id="prev-title" class="card-title">Prévia — {{ (rows|length)|plural('anúncio') }}, {{ selectable }} podem mudar</h2>
     <span class="muted small">margem mínima dos agentes: {{ '%.0f'|format(floor) }}%</span></div>
   {% if rows %}
   <form method="post" action="/precificacao/massa/propor">

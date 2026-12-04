@@ -20,6 +20,7 @@ from app.core.db import get_sessionmaker, utcnow
 from app.integrations.errors import IntegrationError
 from app.models import Action, Agent, Conversation, Listing, ListingQuality, PriceReference, Question
 from app.models.enums import ActionStatus, ActionType, AgentMode, Channel, ConversationStatus, QuestionStatus
+from app.core.text import plural
 
 logger = logging.getLogger("acoes")
 
@@ -154,7 +155,7 @@ def _execute_boost(db: Session, action: Action) -> str:
     if not ok:
         reason = next(iter(failed.values()), "a Shopee não impulsionou nenhum")
         raise IntegrationError(f"Nenhum anúncio impulsionado: {reason}")
-    text = f"{len(ok)} anúncio(s) impulsionado(s) por 4 horas."
+    text = f"{plural(len(ok), 'anúncio impulsionado')} por 4 horas."
     if failed:
         text += f" {len(failed)} não: " + "; ".join(f"{i} ({r})" for i, r in list(failed.items())[:3])
     return text
@@ -174,7 +175,7 @@ def _execute_listing_compat(db: Session, action: Action) -> str:
         failed = len(result.get("failed_compatibilities") or [])
         if not count:
             return "Não havia sugestões para aceitar."
-        return f"{count} veículo(s) sugerido(s) aceito(s)" + (f"; {failed} não puderam entrar." if failed else ".")
+        return f"{plural(count, 'veículo sugerido aceito')}" + (f"; {failed} não puderam entrar." if failed else ".")
     if mode == "veiculo":
         return _add_vehicle(db, listing, compat, action.payload)
     source_id = str(action.payload.get("from_item_id") or "")
@@ -199,7 +200,7 @@ def _execute_listing_compat(db: Session, action: Action) -> str:
                 merged.append(vehicle)
         with _shopee_writer() as writer:
             writer.set_compatibility(listing.item_id, merged)
-        return f"{len(merged) - len(current)} veículo(s) novo(s) copiado(s) do anúncio {source_id}."
+        return f"{plural(len(merged) - len(current), 'veículo novo copiado')} do anúncio {source_id}."
     raise IntegrationError("Canal sem suporte.")
 
 
@@ -219,7 +220,7 @@ def _add_vehicle(db: Session, listing: Listing, compat, payload: dict) -> str:
             families = ml_families(client, listing.item_id, brand, model, de, ate)
         with _ml_writer() as writer:
             created = writer.add_compat_families(listing.item_id, families)
-        return f"{label}: {created} veículo(s) adicionado(s) no Mercado Livre."
+        return f"{label}: {plural(created, 'veículo adicionado')} no Mercado Livre."
     if listing.channel == Channel.SHOPEE:
         from app.integrations.shopee.auth import ShopeeTokenProvider, get_shopee_account
         from app.integrations.shopee.client import ShopeeClient
@@ -238,7 +239,7 @@ def _add_vehicle(db: Session, listing: Listing, compat, payload: dict) -> str:
                 merged.append(vehicle)
         with _shopee_writer() as writer:
             writer.set_compatibility(listing.item_id, merged)
-        return f"{label}: {len(merged) - len(current)} veículo(s) novo(s) na Shopee."
+        return f"{label}: {plural(len(merged) - len(current), 'veículo novo')} na Shopee."
     raise IntegrationError("Canal sem suporte.")
 
 

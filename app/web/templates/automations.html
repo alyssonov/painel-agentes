@@ -46,7 +46,7 @@
     <p class="muted small">{{ d.description }}</p>
     {% if r.enabled %}
       <p class="small">{% if c.last_sent %}Último aviso: {{ c.last_sent }}{% else %}Nenhum aviso ainda.{% endif %}
-        {% if c.waiting %}<br><span class="stat-foot warn">{{ c.waiting }} aviso(s) esperando o próximo envio</span>{% endif %}</p>
+        {% if c.waiting %}<br><span class="stat-foot warn">{{ c.waiting|plural('aviso') }} esperando o próximo envio</span>{% endif %}</p>
       {% if r.last_error %}<p class="form-error">{{ r.last_error }}</p>{% endif %}
     {% endif %}
     {% if d.params %}
