@@ -276,11 +276,11 @@ input[type=checkbox], input[type=radio] { accent-color: var(--accent); width: 16
 .stat-foot.down { color: var(--danger); }
 .stat-foot.warn { color: var(--warn); }
 /* Faixa colorida no topo dos cartões conforme a situação (com texto explicando). Padrão único
-   (pedido do dono, 04/12/2026): começa e termina antes da curva do canto, mesma espessura em
+   (pedido do dono, 04/12/2026, prévia 3: 2px): começa e termina antes da curva do canto, mesma espessura em
    todo o painel — cards de número, Meta/Ponto de equilíbrio, colunas dos pedidos e modo TV.
    A cor vem de --bar (sem cor = sem faixa). */
 .stat::after, .goal-pane::after, .kcol::after, .tv-stat::after { content: ""; position: absolute; left: 14px; right: 14px;
-  top: -1px; height: 3px; border-radius: 0 0 3px 3px; background: var(--bar, transparent); pointer-events: none; }
+  top: -1px; height: 2px; border-radius: 0 0 2px 2px; background: var(--bar, transparent); pointer-events: none; }
 .stat.tone-ok { --bar: var(--ok-bar); }
 .stat.tone-warn { --bar: var(--warn-bar); }
 .stat.tone-bad { --bar: var(--danger-bar); }
