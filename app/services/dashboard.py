@@ -108,6 +108,7 @@ class Overview:
     dispatch: "DispatchDay | None" = None  # envios do dia (só com conta real)
     units_today: int = 0  # unidades vendidas hoje
     orders_yesterday: int = 0  # pedidos de ontem até o mesmo horário (para comparar)
+    margin_yesterday_pct: float | None = None  # margem real de ontem até o mesmo horário
 
     @property
     def ticket_today_cents(self) -> int | None:
@@ -209,6 +210,13 @@ def money_confirmed(order: Order) -> bool:
     if order.channel == Channel.ML:
         return order.net_received_cents is not None
     return order.fees_known
+
+
+def _margin_pct(db: Session, start: datetime, end: datetime, tax_rate: float, other) -> float | None:
+    """Margem real (lucro ÷ faturamento) dos pedidos do período, ou None sem vendas."""
+    margins = [order_margin(o, tax_rate, other) for o in _orders_between(db, start, end)]
+    revenue = sum(m.revenue_cents for m in margins)
+    return sum(m.profit_cents for m in margins) / revenue * 100 if revenue else None
 
 
 def _orders_between(db: Session, start: datetime, end: datetime, channel: str | None = None) -> list[Order]:
@@ -459,6 +467,7 @@ def overview(db: Session) -> Overview:
             Order.ordered_at >= y_start, Order.ordered_at < y_now,
             Order.kanban_status != KanbanStatus.CANCELLED)) or 0),
         avg_margin_pct=(profit / revenue * 100) if revenue else None,
+        margin_yesterday_pct=_margin_pct(db, y_start, y_now, tax_rate, other),
         loss_orders=sum(1 for m in margins if m.is_loss),
         questions_answered=q_answered or 0,
         questions_today=q_today or 0,

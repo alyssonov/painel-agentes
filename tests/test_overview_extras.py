@@ -94,3 +94,12 @@ def test_cards_de_hoje_pedidos_e_ticket(db, logged_client):
     html = logged_client.get("/").text
     assert "Pedidos do dia" in html and "Ticket médio hoje" in html
     assert "Perguntas respondidas" not in html
+
+
+def test_cards_de_hoje_mostram_ontem_neste_horario(db, logged_client):
+    from app.services.dashboard import overview
+    ov = overview(db)
+    html = logged_client.get("/").text
+    # O mesmo "ontem neste horário" do ticket médio nos outros cards (quando há base).
+    esperado = 1 + bool(ov.revenue_yesterday_cents) + bool(ov.orders_yesterday) + (ov.margin_yesterday_pct is not None)
+    assert html.count("ontem neste horário:") >= esperado - (0 if ov.ticket_yesterday_cents else 1)
