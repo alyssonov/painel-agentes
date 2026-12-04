@@ -23,21 +23,21 @@
 {% set c = cards %}
 <section class="stats" aria-label="Resumo do período">
   {% set d = c.delta(c.orders, c.prev_orders) %}
-  <article class="card stat {{ 'tone-info' if d is none else ('tone-ok' if d >= 0 else 'tone-warn') }}">
+  <article class="card stat {{ 'tone-info' if d is none else ('tone-ok' if d >= 0 else 'tone-bad') }}">
     <div class="stat-top"><span class="stat-icon" aria-hidden="true"><svg class="icon"><use href="#i-receipt"/></svg></span>{{ delta_pill(d) }}</div>
     <p class="stat-label">Pedidos</p>
     <p class="stat-value">{{ c.orders }}</p>
     <p class="stat-foot">{{ c.before_label }}: {{ c.prev_orders|plural('pedido') }}</p>
   </article>
   {% set d = c.delta(c.revenue, c.prev_revenue) %}
-  <article class="card stat {{ 'tone-info' if d is none else ('tone-ok' if d >= 0 else 'tone-warn') }}">
+  <article class="card stat {{ 'tone-info' if d is none else ('tone-ok' if d >= 0 else 'tone-bad') }}">
     <div class="stat-top"><span class="stat-icon" aria-hidden="true"><svg class="icon"><use href="#i-cart"/></svg></span>{{ delta_pill(d) }}</div>
     <p class="stat-label">Faturamento</p>
     <p class="stat-value">{{ c.revenue|brl }}</p>
     <p class="stat-foot">{{ c.before_label }}: {{ c.prev_revenue|brl }}</p>
   </article>
   {% set d = c.delta(c.ticket, c.prev_ticket) %}
-  <article class="card stat {{ 'tone-info' if d is none else ('tone-ok' if d >= 0 else 'tone-warn') }}">
+  <article class="card stat {{ 'tone-info' if d is none else ('tone-ok' if d >= 0 else 'tone-bad') }}">
     <div class="stat-top"><span class="stat-icon" aria-hidden="true"><svg class="icon"><use href="#i-tag"/></svg></span>{{ delta_pill(d) }}</div>
     <p class="stat-label">Ticket médio</p>
     <p class="stat-value">{{ c.ticket|brl if c.ticket else '—' }}</p>
