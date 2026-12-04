@@ -189,9 +189,9 @@ input::placeholder, textarea::placeholder { color: var(--muted); opacity: .8; }
 .input-group:focus-within, .input-prefix:focus-within, .input-suffix:focus-within { border-color: var(--accent); box-shadow: var(--focus); }
 .input-group .addon, .input-prefix > span, .input-suffix > span { display: grid; place-items: center; padding: 0 11px;
   color: var(--muted); font-weight: 600; }
-.input-group input, .input-prefix .field, .input-suffix .field { flex: 1; min-width: 0; border: 0 !important; border-radius: 0 !important;
+.input-group input, .input-prefix .field, .input-suffix .field, .input-prefix input, .input-suffix input { flex: 1; min-width: 0; border: 0 !important; border-radius: 0 !important;
   padding: 9px 6px; outline: none; background: transparent; color: var(--ink); box-shadow: none !important; }
-.input-group .reveal { border: 0; border-left: 1px solid var(--line); background: var(--field-addon); color: var(--muted);
+.input-group .reveal { border: 0; background: transparent; color: var(--muted);
   padding: 0 14px; cursor: pointer; display: grid; place-items: center; }
 .form-error { background: var(--danger-soft); color: var(--danger); border-radius: var(--radius-sm); padding: 10px 12px;
   font-size: 13.5px; font-weight: 500; }
@@ -632,7 +632,7 @@ form > .card { margin-bottom: 16px; }
 .sdp-input { display: flex; align-items: center; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--field); overflow: hidden; }
 .sdp-input:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
 .sdp-input span { font-size: 13px; color: var(--muted); padding: 0 12px; font-variant-numeric: tabular-nums; }
-.sdp-input .sdp-pre { border-right: 1px solid var(--line); min-width: 44px; text-align: center; padding: 0 8px; }
+.sdp-input .sdp-pre { min-width: 44px; text-align: center; padding: 0 8px; }
 .sdp-input input { flex: 1; min-width: 0; border: 0; background: transparent; color: var(--ink); font: inherit; font-size: 16px;
   font-weight: 600; padding: 9px 12px; outline: none; font-variant-numeric: tabular-nums; }
 .sdp-divider { border: 0; border-top: 1px dashed var(--line); margin: 2px 0; }
