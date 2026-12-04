@@ -260,12 +260,38 @@
 </section>
 
 <div class="overview-grid" id="graficos" data-auto>
-  <section class="card" aria-labelledby="chart-title">
-    <div class="card-head">
-      <h2 id="chart-title" class="card-title">Faturamento — últimos 30 dias</h2>
-      <span class="muted small">{{ chart_total|brl }} no período · {% if can('ver_financeiro') %}<a class="link" href="/margem/graficos">mais gráficos</a>{% endif %}</span>
+  {# Faturamento com filtros (pedido do dono, 04/12/2026): últimos 30/60/90 dias ou um mês,
+     com a opção de comparar com outro mês (linha tracejada, dia a dia). #}
+  <section class="card rev-card" id="faturamento" aria-labelledby="chart-title">
+    <div class="card-head rev-head">
+      <div>
+        <h2 id="chart-title" class="card-title">{{ rev.title }}</h2>
+        <p class="rev-total"><strong>{{ rev.total|brl }}</strong>
+          {% if rev.compare_total is not none %} · {{ rev.compare_title }}{% if rev.compare_note %} {{ rev.compare_note }}{% endif %}: {{ rev.compare_total|brl }}
+            {% if rev.delta_pct is not none %}{{ delta_pill(rev.delta_pct) }}{% endif %}{% endif %}
+          {% if can('ver_financeiro') %} · <a class="link" href="/margem/graficos">mais gráficos</a>{% endif %}</p>
+      </div>
+      <div class="segmented segmented-mini" role="group" aria-label="Período do faturamento">
+        {% for value, label in rev_ranges %}
+        <button type="button" class="seg{% if rev.mode == value %} is-active{% endif %}" aria-pressed="{{ 'true' if rev.mode == value else 'false' }}"
+                hx-get="{{ overview_url(fat=value) }}" hx-select="#faturamento" hx-target="#faturamento" hx-swap="outerHTML" hx-push-url="true">{{ label }}</button>
+        {% endfor %}
+      </div>
     </div>
-    {% with c = revenue_chart, aria = "Faturamento por dia nos últimos 30 dias" %}{% include "partials/bar_chart.html" %}{% endwith %}
+    {% if rev.mode == 'mes' %}
+    <form class="rev-filters" method="get" action="/" hx-get="/" hx-trigger="change" hx-select="#faturamento" hx-target="#faturamento" hx-swap="outerHTML" hx-push-url="true">
+      {% for k, v in q.items() if k not in ('fat', 'fat_mes', 'fat_comp') %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}
+      <input type="hidden" name="fat" value="mes">
+      <label class="field field-inline"><span>Mês</span>
+        <select name="fat_mes">{% for key, name in rev_months %}<option value="{{ key }}"{% if key == rev.month %} selected{% endif %}>{{ name }}</option>{% endfor %}</select></label>
+      <label class="field field-inline"><span>Comparar com</span>
+        <select name="fat_comp"><option value="">Não comparar</option>
+          {% for key, name in rev_months if key != rev.month %}<option value="{{ key }}"{% if key == rev.compare %} selected{% endif %}>{{ name }}</option>{% endfor %}</select></label>
+      {% if rev.compare %}<span class="rev-legend"><span><span class="lg-bar"></span>{{ rev.title.split('— ')[1] }}</span><span><span class="lg-yday"></span>{{ rev.compare_title|lower }}</span></span>{% endif %}
+      <noscript><button class="btn btn-secondary btn-sm" type="submit">Ver</button></noscript>
+    </form>
+    {% endif %}
+    {% with c = rev.chart, aria = rev.title %}{% include "partials/bar_chart.html" %}{% endwith %}
   </section>
   {# Filtro Dia / Semana / Mês (sugestão 5, 04/12/2026); abre no mês, como antes. #}
   <section class="card mk-card" id="marketplaces" aria-labelledby="mk-title">

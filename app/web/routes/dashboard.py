@@ -20,11 +20,10 @@ CHANNEL_FILTERS = [("", "Todos"), ("ml", "Mercado Livre"), ("shopee", "Shopee")]
 @router.get("/")
 def overview(request: Request, db: Session = Depends(get_db), user: User = Depends(current_user)):
     from app.agents.config import has_real_data
-    from app.services.charts import bar_chart, daily_points
+    from app.services.revenue_view import RANGES, month_options, revenue_view
     from app.services.month import CHANNEL_PERIODS, channels_for, month_summary
     from app.services.store_settings import get_setting
 
-    points = daily_points(db, 30, float(get_setting(db, "tax_rate_pct") or 0), demo=not has_real_data(db))
     from app.core.db import utcnow
     from app.core.timeutil import local_today
     from app.services.goal import break_even_view, get_goal, goal_view
@@ -38,7 +37,7 @@ def overview(request: Request, db: Session = Depends(get_db), user: User = Depen
     goal = goal_view(get_goal(db), month.current.revenue, today, now)
     break_even = break_even_view(db, today) if user.can("ver_financeiro") else None
     # Filtros da página: comparar (dia/semana/mês), medida do gráfico, período e medida do ranking.
-    q = {k: v for k, v in request.query_params.items() if k in ("comparar", "medida", "mais", "por", "canais")}
+    q = {k: v for k, v in request.query_params.items() if k in ("comparar", "medida", "mais", "por", "canais", "fat", "fat_mes", "fat_comp")}
     top_period = q.get("mais", "semana") if q.get("mais") in extras.TOP_PERIODS else "semana"
     top_metric = "valor" if q.get("por") == "valor" else "unidades"
     mk_period = q.get("canais") if q.get("canais") in CHANNEL_PERIODS else "mes"
@@ -66,8 +65,12 @@ def overview(request: Request, db: Session = Depends(get_db), user: User = Depen
         "my_tasks": _my_tasks(db, user),
         "attention": alert_filter.apply(ov.alerts, alert_filter.hidden_for(db, user.id)),
         "month": month,
-        "revenue_chart": bar_chart(points, "revenue", height=220),
-        "chart_total": sum(p.revenue for p in points),
+        # Faturamento com filtros: 30/60/90 dias ou um mês, com comparação (04/12/2026).
+        "rev": revenue_view(db, float(get_setting(db, "tax_rate_pct") or 0), demo=not has_real_data(db),
+                            mode=q.get("fat", "30"), month=q.get("fat_mes"), compare=q.get("fat_comp")),
+        "rev_ranges": RANGES,
+        "rev_months": month_options(db, today),
+        "q": q,
         "columns": columns,
         "channel": "",
         "channel_filters": CHANNEL_FILTERS,

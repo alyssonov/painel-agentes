@@ -217,8 +217,8 @@ automáticas, nada manual).
   `app/services/overview_extras.py`, `?comparar=`); "O que pede atenção hoje" em
   **1 linha** (3 avisos + "Ver mais"); meta e ponto de equilíbrio em **anéis** (verde no ritmo, âmbar atrás do ritmo); 3 cards
   "Este mês" (lucro real, pedidos, ticket médio, comparados com o mesmo período do
-  mês passado — `app/services/month.py`); gráfico de faturamento dos últimos 30
-  dias + "Por marketplace" (Dia / Semana / Mês, abre no mês — `?canais=`); "Mais vendidos" (nome abre o produto, setas de posição contra o período anterior; Dia / Semana / Mês e Valor / Unidades; o gráfico de comparação também tem Valor / Unidades — `?medida=`, `?mais=`, `?por=`); kanban **"Pedidos de hoje"**
+  mês passado — `app/services/month.py`); gráfico de faturamento (últimos 30/60/90 dias ou um mês, com
+  "Comparar com" outro mês — `app/services/revenue_view.py`, `?fat=`, `?fat_mes=`, `?fat_comp=`) + "Por marketplace" (Dia / Semana / Mês, abre no mês — `?canais=`); "Mais vendidos" (nome abre o produto, setas de posição contra o período anterior; Dia / Semana / Mês e Valor / Unidades; o gráfico de comparação também tem Valor / Unidades — `?medida=`, `?mais=`, `?por=`); kanban **"Pedidos de hoje"**
   por último (todos os pedidos, com rolagem em cada coluna; Em aberto, Embalado, Enviado,
   Com problema; cartão só com marketplace, produto, valor e unidades, e o motivo em "Com problema") com filtro Todos / Mercado Livre / Shopee. Sem "Agentes agora",
   sem atalhos no topo e sem "Últimas vendas" (decisão do dono em 04/12/2026). Regra do dono:

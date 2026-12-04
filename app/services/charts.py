@@ -36,10 +36,16 @@ class DayPoint:
 def daily_points(db: Session, days: int, tax_rate_pct: float, *, demo: bool = False) -> list[DayPoint]:
     """Um ponto por dia (fuso da loja), incluindo os dias sem venda."""
     today = local_today()
-    first = today - timedelta(days=days - 1)
+    return range_points(db, today - timedelta(days=days - 1), today, tax_rate_pct, demo=demo)
+
+
+def range_points(db: Session, first: date, last: date, tax_rate_pct: float, *,
+                 demo: bool = False) -> list[DayPoint]:
+    """Um ponto por dia de `first` até `last` (inclusive), no fuso da loja, com os dias sem venda."""
     start, _ = local_day_bounds_utc(first)
-    _, end = local_day_bounds_utc(today)
-    points = {first + timedelta(days=i): DayPoint(first + timedelta(days=i)) for i in range(days)}
+    _, end = local_day_bounds_utc(last)
+    days = (last - first).days + 1
+    points = {first + timedelta(days=i): DayPoint(first + timedelta(days=i)) for i in range(max(days, 0))}
     other = other_costs_cents(db)
     for order in db.scalars(select(Order).where(
             Order.ordered_at >= start, Order.ordered_at < end, Order.kanban_status != KanbanStatus.CANCELLED,
@@ -90,6 +96,7 @@ class BarChart:
     ticks: list[Tick] = field(default_factory=list)
     xlabels: list[XLabel] = field(default_factory=list)
     has_negative: bool = False
+    compare_path: str = ""  # linha tracejada do período comparado (mesmo dia do mês)
 
 
 def nice_step(span: float, target_ticks: int = 4) -> float:
@@ -128,9 +135,15 @@ def _bar_path(x: float, w: float, y_value: float, baseline: float, radius: float
 
 
 def bar_chart(points: list[DayPoint], metric: str, *, width: int = 760, height: int = 240,
-              show_orders: bool = True) -> BarChart:
+              show_orders: bool = True, compare: list[DayPoint] | None = None,
+              compare_label: str = "", day_labels: bool = False, slots: int = 0) -> BarChart:
+    """Barras por dia. Com `compare`, desenha também uma linha tracejada com os valores do outro
+    período, dia a dia na mesma posição (dia 1 com dia 1…), e põe os dois valores na dica.
+    `day_labels`: eixo com o dia do mês ("1", "8"…) em vez da data. `slots`: quantas colunas
+    reservar (o mês inteiro, mesmo com só alguns dias passados)."""
     values = [getattr(p, metric) for p in points]
-    hi, lo = max(values + [0]), min(values + [0])
+    other = [getattr(p, metric) for p in compare] if compare else []
+    hi, lo = max(values + other + [0]), min(values + other + [0])
     step = nice_step(hi - lo or 100_00)
     top_v = math.ceil(hi / step) * step if hi > 0 else step
     bottom_v = math.floor(lo / step) * step if lo < 0 else 0
@@ -145,16 +158,28 @@ def bar_chart(points: list[DayPoint], metric: str, *, width: int = 760, height: 
     while tick <= top_v + 1e-6:
         chart.ticks.append(Tick(y_of(tick), money_tick(tick)))
         tick += step
-    band = (right - left) / max(len(points), 1)
+    n = max(len(points), len(other), slots, 1)
+    band = (right - left) / n
     bar_w = max(min(24.0, band - 2), 1.0)  # 2px de ar entre barras vizinhas
-    every = max(1, math.ceil(len(points) / 8))  # no máximo ~8 datas no eixo
+    every = max(1, math.ceil(n / 8))  # no máximo ~8 datas no eixo
     for i, (point, value) in enumerate(zip(points, values, strict=True)):
         x0 = left + i * band
         x = x0 + (band - bar_w) / 2
         label = f"{WEEKDAYS[point.day.weekday()]} {point.day:%d/%m}"
         tip = (f"{label} · {format_brl(value)}" + (" (prejuízo)" if value < 0 else "")
                + (f" · {plural(point.orders, 'pedido')}" if show_orders else ""))
+        if compare and i < len(other):
+            tip += f" · {compare_label} dia {compare[i].day.day}: {format_brl(other[i])}"
         chart.bars.append(Bar(_bar_path(x, bar_w, y_of(value), chart.baseline), x0, band, value < 0, tip))
-        if (len(points) - 1 - i) % every == 0:
+        if day_labels:
+            pass  # rótulos do dia do mês: depois, para todas as colunas (inclusive dias que ainda não chegaram)
+        elif (len(points) - 1 - i) % every == 0:
             chart.xlabels.append(XLabel(x0 + band / 2, f"{point.day:%d/%m}"))
+    if day_labels:
+        for i in range(n):
+            if i + 1 in (1, 8, 15, 22) or i == n - 1:
+                chart.xlabels.append(XLabel(left + i * band + band / 2, str(i + 1)))
+    if other:
+        pts = [(left + i * band + band / 2, y_of(v)) for i, v in enumerate(other)]
+        chart.compare_path = "M" + " L".join(f"{a:.1f},{b:.1f}" for a, b in pts)
     return chart

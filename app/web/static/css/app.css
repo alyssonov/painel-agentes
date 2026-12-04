@@ -1328,3 +1328,17 @@ select:not([multiple]):not([size]):hover { background-image: linear-gradient(45d
 .is-loading :is(.hour-chart, .top-bar, .abc-bar, .chip) { opacity: .25; transition: opacity .15s; }
 @keyframes skeleton { from { background-position: 100% 0; } to { background-position: -100% 0; } }
 @media (prefers-reduced-motion: reduce) { .is-loading * { animation: none !important; } }
+
+/* Faturamento com filtros (30/60/90 dias, mês e comparação), 04/12/2026. */
+.rev-head { align-items: flex-start; }
+.rev-head > div:first-child { flex: 1; min-width: 0; }
+.rev-head .segmented { flex: none; }
+.rev-total { margin: 4px 0 0; font-size: 13px; color: var(--muted); display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; }
+.rev-total strong { color: var(--ink); font-size: 15px; }
+.rev-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; margin: -4px 0 8px; }
+.rev-filters .field { margin: 0; display: flex; flex-direction: row; align-items: center; gap: 8px; }
+.rev-filters .field span { font-size: 13px; color: var(--muted); font-weight: 600; }
+.rev-filters select { min-width: 170px; padding: 6px 10px; font-size: 13.5px; }
+.rev-legend { display: flex; gap: 14px; font-size: 12.5px; color: var(--muted); margin-left: auto; }
+.lg-bar { display: inline-block; width: 10px; height: 10px; border-radius: 3px; background: var(--chart-1); margin-right: 6px; vertical-align: -1px; }
+.chart-compare { fill: none; stroke: var(--ink-2); stroke-width: 2; stroke-dasharray: 6 5; opacity: .8; pointer-events: none; }
