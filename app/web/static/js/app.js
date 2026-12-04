@@ -573,6 +573,13 @@ document.querySelectorAll("[data-file-form]").forEach(function (form) {
     extras.forEach(function (opt) { box.appendChild(item(sel, opt, "pick-item pick-extra", opt.textContent)); });
     return box;
   }
+  // Rola só a lista da janelinha (scrollIntoView rolaria a página e fecharia a janelinha).
+  function reveal(el) {
+    var list = el.closest(".pick-list");
+    if (!list) return;
+    if (el.offsetTop < list.scrollTop) list.scrollTop = el.offsetTop;
+    else if (el.offsetTop + el.offsetHeight > list.scrollTop + list.clientHeight) list.scrollTop = el.offsetTop + el.offsetHeight - list.clientHeight;
+  }
   function place(sel) {
     var r = sel.getBoundingClientRect();
     pop.style.minWidth = r.width + "px";
@@ -594,7 +601,7 @@ document.querySelectorAll("[data-file-form]").forEach(function (form) {
     sel.classList.add("is-open");
     place(sel);
     var focus = pop.querySelector(".is-selected") || pop.querySelector("button:not([disabled]):not(.pick-arrow)");
-    if (focus) { focus.focus({ preventScroll: true }); focus.scrollIntoView({ block: "nearest" }); }
+    if (focus) { focus.focus({ preventScroll: true }); reveal(focus); }
   }
 
   document.addEventListener("mousedown", function (ev) {
@@ -627,12 +634,16 @@ document.querySelectorAll("[data-file-form]").forEach(function (form) {
     if (step && i !== -1) {
       ev.preventDefault();
       var n = items[Math.max(0, Math.min(items.length - 1, i + step))];
-      n.focus(); n.scrollIntoView({ block: "nearest" });
+      n.focus({ preventScroll: true }); reveal(n);
     }
   });
   window.addEventListener("resize", function () { close(false); });
+  // Rolou a página: a janelinha acompanha a caixa; some só se a caixa sair da tela.
   document.addEventListener("scroll", function (ev) {
-    if (pop && !pop.contains(ev.target)) close(false);
+    if (!pop || pop.contains(ev.target)) return;
+    var r = current.getBoundingClientRect();
+    if (r.bottom < 0 || r.top > window.innerHeight) close(false);
+    else place(current);
   }, true);
   document.addEventListener("htmx:beforeSwap", function () { close(false); });
 })();
