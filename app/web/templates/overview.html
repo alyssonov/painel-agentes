@@ -30,22 +30,23 @@
   </article>
   {% endif %}
 
-  <article class="card stat {{ 'tone-warn' if ov.questions_waiting else 'tone-ok' }}">
-    <div class="stat-top"><span class="stat-icon" aria-hidden="true"><svg class="icon"><use href="#i-chat"/></svg></span></div>
-    <p class="stat-label">Perguntas respondidas</p>
-    <p class="stat-value">{{ ov.questions_answered }}<span class="stat-of"> de {{ ov.questions_today }}</span></p>
-    {% if ov.questions_waiting %}<p class="stat-foot warn"><a class="link" href="/perguntas">{{ ov.questions_waiting }} aguardando você</a></p>
-    {% else %}<p class="stat-foot up">Nenhuma pendente</p>{% endif %}
+  {# Pedidos e ticket médio de hoje no lugar de Perguntas e Reputação (pedido do dono, 04/12/2026),
+     comparados com ontem até o mesmo horário, como os cards do mês. #}
+  {% set ord_diff = ((ov.orders_today - ov.orders_yesterday) / ov.orders_yesterday * 100) if ov.orders_yesterday else none %}
+  <article class="card stat {{ 'tone-info' if ord_diff is none else ('tone-ok' if ord_diff >= 0 else 'tone-warn') }}">
+    <div class="stat-top"><span class="stat-icon" aria-hidden="true"><svg class="icon"><use href="#i-receipt"/></svg></span>{{ delta_pill(ord_diff) }}</div>
+    <p class="stat-label">Pedidos do dia</p>
+    <p class="stat-value" data-countup>{{ ov.orders_today }}</p>
+    <p class="stat-foot">{{ ov.units_today|plural('unidade vendida') }}</p>
   </article>
 
-  <article class="card stat tone-{{ overall_reputation_tone(ov.reputation_ml, ov.reputation_shopee_level) }}">
-    <div class="stat-top"><span class="stat-icon" aria-hidden="true"><svg class="icon"><use href="#i-star"/></svg></span></div>
-    <p class="stat-label">Reputação</p>
-    <dl class="rep-rows">
-      <div class="rep-row"><dt>Mercado Livre</dt><dd>{{ ov.reputation_ml or '—' }}</dd></div>
-      <div class="rep-row"><dt>Shopee</dt><dd>{{ ov.reputation_shopee or '—' }}</dd></div>
-    </dl>
-    <a class="stat-link link small" href="/reputacao">Ver indicadores →</a>
+  {% set tk, tky = ov.ticket_today_cents, ov.ticket_yesterday_cents %}
+  {% set tk_diff = ((tk - tky) / tky * 100) if tk and tky else none %}
+  <article class="card stat {{ 'tone-info' if tk_diff is none else ('tone-ok' if tk_diff >= 0 else 'tone-warn') }}">
+    <div class="stat-top"><span class="stat-icon" aria-hidden="true"><svg class="icon"><use href="#i-tag"/></svg></span>{{ delta_pill(tk_diff) }}</div>
+    <p class="stat-label">Ticket médio hoje</p>
+    <p class="stat-value" data-countup>{{ tk|brl if tk else '—' }}</p>
+    <p class="stat-foot">{% if tky %}ontem neste horário: {{ tky|brl }}{% else %}valor médio por pedido{% endif %}</p>
   </article>
 </section>
 

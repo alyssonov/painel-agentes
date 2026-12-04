@@ -198,8 +198,8 @@ def test_saude_da_loja_aparece_na_reputacao(db, shopee_account, logged_client):
     extra = db.get(IntegrationAccount, shopee_account.id).extra
     assert (extra["rating"], extra["performance_level"], extra["performance_label"]) == (4.8, 3, "Boa")
     assert extra["performance_failed"] == 1 and extra["performance_metrics"]["11"]["atual"] == 57
-    html = logged_client.get("/").text
-    assert "Shopee" in html and "4,8 ★ · Boa" in html
+    html = logged_client.get("/reputacao").text  # o card de reputação saiu da Visão geral (04/12/2026)
+    assert "Shopee" in html and "4,8 ★" in html and ">Boa<" in html
     # de hora em hora: a segunda leitura logo depois não consulta de novo
     calls = len([c for c in respx.calls if "get_shop_performance" in str(c.request.url)])
     run_shopee_sync(get_sessionmaker(), client_factory=_factory)

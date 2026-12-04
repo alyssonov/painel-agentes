@@ -12,7 +12,7 @@ from app.services import dashboard
 def test_visao_geral_mostra_simulacao(logged_client):
     html = logged_client.get("/").text
     assert "sim-chip" not in html  # etiqueta do topo removida (decisão do dono, 03/12/2026)
-    for texto in ("Faturamento hoje", "Margem média real", "Perguntas respondidas", "Reputação",
+    for texto in ("Faturamento hoje", "Margem média real", "Pedidos do dia", "Ticket médio hoje",
                   "O que pede atenção", "Pedidos de hoje", "Vendas da semana",
                   "Mais vendidos",
                   "Em aberto", "Embalado", "Enviado", "Com problema"):

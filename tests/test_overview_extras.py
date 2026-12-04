@@ -84,3 +84,13 @@ def test_visao_geral_abre_na_semana(logged_client):
     assert 'class="hour-tiles"' in html and "Previsão" in html
     dia = logged_client.get("/?comparar=dia").text
     assert "Vendas de hoje" in dia and "em relação a ontem" in dia
+
+
+def test_cards_de_hoje_pedidos_e_ticket(db, logged_client):
+    from app.services.dashboard import overview
+    ov = overview(db)
+    if ov.orders_today:
+        assert ov.ticket_today_cents == round(ov.revenue_today_cents / ov.orders_today)
+    html = logged_client.get("/").text
+    assert "Pedidos do dia" in html and "Ticket médio hoje" in html
+    assert "Perguntas respondidas" not in html

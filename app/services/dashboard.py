@@ -106,6 +106,18 @@ class Overview:
     fees_missing: bool = False
     tax_configured: bool = True
     dispatch: "DispatchDay | None" = None  # envios do dia (só com conta real)
+    units_today: int = 0  # unidades vendidas hoje
+    orders_yesterday: int = 0  # pedidos de ontem até o mesmo horário (para comparar)
+
+    @property
+    def ticket_today_cents(self) -> int | None:
+        """Ticket médio de hoje (faturamento ÷ pedidos)."""
+        return round(self.revenue_today_cents / self.orders_today) if self.orders_today else None
+
+    @property
+    def ticket_yesterday_cents(self) -> int | None:
+        """Ticket médio de ontem até o mesmo horário."""
+        return round(self.revenue_yesterday_cents / self.orders_yesterday) if self.orders_yesterday else None
 
 
 # Venda ainda não conferida (o marketplace ainda não informou o valor recebido / as taxas):
@@ -442,6 +454,10 @@ def overview(db: Session) -> Overview:
         revenue_today_cents=revenue,
         revenue_yesterday_cents=int(revenue_yesterday or 0),
         orders_today=len(orders_today),
+        units_today=sum(i.quantity or 0 for o in orders_today for i in o.items),
+        orders_yesterday=int(db.scalar(select(func.count()).select_from(Order).where(
+            Order.ordered_at >= y_start, Order.ordered_at < y_now,
+            Order.kanban_status != KanbanStatus.CANCELLED)) or 0),
         avg_margin_pct=(profit / revenue * 100) if revenue else None,
         loss_orders=sum(1 for m in margins if m.is_loss),
         questions_answered=q_answered or 0,
