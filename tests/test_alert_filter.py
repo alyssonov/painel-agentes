@@ -45,7 +45,7 @@ def test_ocultar_tudo(logged_client, db, user):
     """Ocultar tudo esconde todos os tipos; Mostrar tudo traz de volta."""
     _alerts(db)
     page = logged_client.get("/")
-    assert "Ocultar tudo" in page.text and 'class="switch"' in page.text
+    assert "Ocultar tudo" in page.text
     logged_client.post("/avisos/filtro", data={"csrf_token": csrf_from(page.text), "todos": "0"})
     html = logged_client.get("/").text
     assert "Pastilha esgotando" not in html and "Venda no prejuízo" not in html

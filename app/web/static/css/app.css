@@ -316,16 +316,8 @@ input[type=checkbox], input[type=radio] { accent-color: var(--accent); width: 16
 .attention-filter-box { position: absolute; right: 0; top: calc(100% + 8px); z-index: 20; width: 300px; max-width: calc(100vw - 32px);
   background: var(--card-2); border: 1px solid var(--line); border-radius: var(--radius-lg); padding: 14px; box-shadow: var(--shadow); }
 .attention-filter-title { font-weight: 600; margin-bottom: 2px; }
-.attention-filter-list { list-style: none; margin: 10px 0; padding: 0; font-size: 14px; }
-.switch-row { display: grid; grid-template-columns: 1fr auto auto; gap: 10px; align-items: center; padding: 7px 0;
-  border-bottom: 1px solid var(--line); cursor: pointer; }
-.attention-filter .switch { appearance: none; -webkit-appearance: none; flex: none; width: 34px; height: 19px; min-width: 34px; padding: 0; border: 0; border-radius: 999px; background: var(--line);
-  position: relative; cursor: pointer; margin: 0; transition: background .15s; }
-.attention-filter .switch::after { content: ""; position: absolute; top: 2px; left: 2px; width: 15px; height: 15px; border-radius: 50%; background: var(--muted);
-  transition: left .15s, background .15s; }
-.attention-filter .switch:checked { background: var(--accent); }
-.attention-filter .switch:checked::after { left: 17px; background: var(--on-accent); }
-.attention-filter .switch:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.attention-filter-list { list-style: none; margin: 10px 0; padding: 0; display: grid; gap: 6px; font-size: 14px; }
+.attention-filter-list label { display: flex; align-items: center; gap: 8px; cursor: pointer; }
 .attention-filter-actions { display: flex; gap: 16px; align-items: center; }
 .attention-filter-actions .btn { margin-left: auto; }
 .attention-filter-actions [hidden] { display: none; }

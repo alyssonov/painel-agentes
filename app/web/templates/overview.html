@@ -65,7 +65,7 @@
   <div class="attention-head">
     <h2 id="attention-title" class="attention-title"><svg class="icon"><use href="#i-alert"/></svg> O que pede atenção hoje</h2>
     {# Filtro (decisão do dono em 04/12/2026): funil com o número de avisos escondidos; dentro,
-       uma chave por tipo que vale na hora (app.js, data-alert-filter), Mostrar tudo e Ocultar tudo. #}
+       uma caixinha por tipo que vale na hora (app.js, data-alert-filter), Mostrar tudo e Ocultar tudo. #}
     <details class="attention-filter"{% if attention.active %} data-active{% endif %}>
       <summary class="filter-funnel" aria-label="Escolher os tipos de aviso{% if attention.hidden_count %} ({{ attention.hidden_count|plural('aviso escondido', 'avisos escondidos') }}){% endif %}" title="{{ attention.hidden_count|plural('aviso escondido', 'avisos escondidos') if attention.hidden_count else 'Escolher os tipos de aviso' }}">
         <svg class="icon" aria-hidden="true"><use href="#i-filter"/></svg>
@@ -77,8 +77,8 @@
         <p class="small muted">Vale só para você; os avisos por e-mail continuam iguais.</p>
         <ul class="attention-filter-list">
           {% for c in attention.choices %}
-          <li><label class="switch-row"><span>{{ c.label }}</span><span class="muted small">{{ c.count or '' }}</span>
-            <input class="switch" type="checkbox" name="tipo" value="{{ c.key }}"{% if c.shown %} checked{% endif %}></label></li>
+          <li><label><input type="checkbox" name="tipo" value="{{ c.key }}"{% if c.shown %} checked{% endif %}>
+            {{ c.label }}{% if c.count %} <span class="muted">({{ c.count }})</span>{% endif %}</label></li>
           {% endfor %}
         </ul>
         <div class="attention-filter-actions">
