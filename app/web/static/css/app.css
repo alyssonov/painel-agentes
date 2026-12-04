@@ -222,6 +222,11 @@ input[type=checkbox], input[type=radio] { accent-color: var(--accent); width: 16
 .delta.up { color: var(--ok); background: var(--ok-soft); }
 .delta.down { color: var(--danger); background: var(--danger-soft); }
 .delta.flat { color: var(--muted); background: var(--neutral-soft); }
+/* Nos cards com faixa colorida, a % fica na mesma cor da faixa (pedido do dono, 04/12/2026). */
+.stat.tone-ok .delta { color: var(--ok); background: var(--ok-soft); }
+.stat.tone-warn .delta { color: var(--warn); background: var(--warn-soft); }
+.stat.tone-bad .delta { color: var(--danger); background: var(--danger-soft); }
+.stat.tone-info .delta { color: var(--info); background: var(--info-soft); }
 
 /* --- Mensagens ------------------------------------------------------------------ */
 .flash { border-radius: var(--radius-md); padding: 11px 16px; font-weight: 500; border: 1px solid var(--line);
