@@ -1,0 +1,28 @@
+{% extends "app_layout.html" %}
+{% block title %}Anúncios que disputam entre si{% endblock %}
+{% block page_title %}Anúncios{% endblock %}
+{% block page_subtitle %}<p class="muted">O mesmo produto em mais de um anúncio do Mercado Livre: eles dividem as visitas.</p><details class="howto"><summary>Como funciona?</summary><div class="howto-body"><p>Junta os anúncios abertos ligados ao mesmo produto do Olist. As visitas são dos últimos {{ days }} dias; as vendas são do produto no Mercado Livre, somando todos os anúncios (o pedido vem do Olist, que não diz de qual anúncio saiu).</p><p>O painel não pausa nem junta anúncios: isso é feito no Mercado Livre.</p></div></details>{% endblock %}
+{% block content %}
+{% set listing_tab = 'disputa' %}{% include "partials/listing_tabs.html" %}
+{% if groups %}
+{% for g in groups %}
+<section class="card">
+  <div class="card-head"><h2 class="card-title"><a class="link" href="/produtos/{{ g.product.id }}">{{ g.product.name }}</a></h2>
+    <span class="badge badge-atencao">{{ g.listings|length|plural('anúncio') }}</span></div>
+  <p class="muted small">SKU {{ g.product.sku }} · {{ g.units|plural('unidade vendida', 'unidades vendidas') }} no Mercado Livre em {{ days }} dias ({{ g.orders|plural('pedido') }}){% if g.views %} · {{ g.views|plural('visita') }}{% endif %}</p>
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th>Anúncio</th><th class="num">Preço</th><th class="num">Visitas ({{ days }} dias)</th><th>Tipo</th></tr></thead>
+    <tbody>{% for li in g.listings %}<tr>
+      <td><span class="t-strong">{% if li.permalink %}<a href="{{ li.permalink }}" target="_blank" rel="noopener">{{ li.title }}</a>{% else %}{{ li.title }}{% endif %}</span><br><span class="muted small">{{ li.item_id }}{% if li.status != 'active' %} · pausado{% endif %}</span></td>
+      <td class="num">{{ li.price_cents|brl }}</td>
+      <td class="num">{% if li.views is not none %}{{ li.views }}{% if g.leader and li.item_id == g.leader.item_id %} <span class="badge badge-ok">mais visto</span>{% endif %}{% else %}<span class="muted">—</span>{% endif %}</td>
+      <td class="small">{{ ['Full' if li.full, 'Catálogo' if li.catalog]|select|join(' · ') or 'Comum' }}</td>
+    </tr>{% endfor %}</tbody>
+  </table></div>
+  <p class="small">{{ g.tip }}</p>
+</section>
+{% endfor %}
+{% else %}
+<section class="card"><p class="empty-friendly">Nenhum produto em mais de um anúncio do Mercado Livre.</p></section>
+{% endif %}
+{% endblock %}

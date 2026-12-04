@@ -202,6 +202,17 @@ def trends_page(request: Request, db: Session = Depends(get_db), user: User = De
     return render(request, "trends.html", {"v": trends_view(db, demo=not has_real_data(db))}, db=db)
 
 
+@router.get("/disputa")
+def rivals_page(request: Request, db: Session = Depends(get_db), user: User = Depends(current_user)):
+    """Anúncios do Mercado Livre do mesmo produto que disputam as visitas entre si. Só leitura."""
+    from app.agents.config import has_real_data
+    from app.services.conversion import DAYS
+    from app.services.rivals import rival_groups
+
+    return render(request, "rivals.html", {"groups": rival_groups(db, demo=not has_real_data(db)),
+                                           "days": DAYS}, db=db)
+
+
 @router.get("/sem-ligacao")
 def unlinked_page(request: Request, aba: str = "anuncio", db: Session = Depends(get_db),
                   user: User = Depends(current_user)):
