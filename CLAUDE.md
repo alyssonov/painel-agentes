@@ -211,7 +211,8 @@ automáticas, nada manual).
 - Visão geral: saudação; 4 cards de hoje (faturamento, margem média real,
   perguntas respondidas, reputação, com faixa superior na cor da situação e
   variação em relação a ontem, números que "sobem" ao abrir); gráfico de comparação
-  com filtro **Dia / Semana / Mês** (atual × anterior até o mesmo ponto,
+  com filtro **Dia / Semana / Mês** (abre em **Semana**; valor no lugar do título + 4 quadradinhos;
+  atual × anterior até o mesmo ponto,
   `app/services/overview_extras.py`, `?comparar=`); "O que pede atenção hoje" em
   **1 linha** (3 avisos + "Ver mais"); meta e ponto de equilíbrio em **anéis**; 3 cards
   "Este mês" (lucro real, pedidos, ticket médio, comparados com o mesmo período do

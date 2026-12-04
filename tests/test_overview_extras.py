@@ -15,7 +15,7 @@ def test_goal_ring_limita_entre_0_e_100():
 @pytest.mark.parametrize("mode", ["dia", "semana", "mes", "invalido"])
 def test_comparacao_por_periodo(db, mode):
     c = ox.compare_chart(db, local_today(), utcnow(), mode)
-    assert c.mode == (mode if mode != "invalido" else "dia")
+    assert c.mode == (mode if mode != "invalido" else "semana")
     assert c.today_path.startswith("M") and c.yesterday_path.startswith("M") and c.title
     assert c.today_total >= 0 and c.yesterday_total >= 0 and c.yesterday_same_time >= 0
 
@@ -75,3 +75,12 @@ def test_filtros_da_visao_geral_mantem_os_outros(logged_client):
 def test_texto_quando_passa_do_periodo_anterior(logged_client):
     html = logged_client.get("/?comparar=semana").text
     assert "além de a " not in html and "além de o " not in html
+
+
+def test_visao_geral_abre_na_semana(logged_client):
+    html = logged_client.get("/").text
+    # Em cima já tem o dia e embaixo o mês: o gráfico abre comparando a semana.
+    assert "Vendas da semana" in html and "em relação à semana passada" in html
+    assert 'class="hour-tiles"' in html and "Previsão" in html
+    dia = logged_client.get("/?comparar=dia").text
+    assert "Vendas de hoje" in dia and "em relação a ontem" in dia

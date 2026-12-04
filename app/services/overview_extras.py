@@ -19,14 +19,17 @@ COMPARE_MODES = [("dia", "Dia"), ("semana", "Semana"), ("mes", "Mês")]
 # Medida dos gráficos e do ranking: valor vendido (R$) ou unidades.
 METRICS = [("valor", "Valor"), ("unidades", "Unidades")]
 
-# Textos de cada modo: título, legenda (atual, anterior), comparação curta, "fechou em" e "igualar".
+# Textos de cada modo: título, legenda (atual, anterior), texto do selo, nome do período anterior
+# (quadradinho) e "igualar" (para quanto falta).
 _TEXTS = {
-    "dia": ("Vendas de hoje", "hoje", "ontem", "ontem a esta hora", "Ontem fechou em", "igualar ontem"),
-    "semana": ("Vendas da semana", "esta semana", "semana passada", "semana passada até este ponto",
-               "Semana passada fechou em", "igualar a semana passada"),
-    "mes": ("Vendas do mês", "este mês", "mês passado", "mês passado até este ponto",
-            "Mês passado fechou em", "igualar o mês passado"),
+    "dia": ("Vendas de hoje", "hoje", "ontem", "em relação a ontem", "Ontem", "igualar ontem"),
+    "semana": ("Vendas da semana", "esta semana", "semana passada", "em relação à semana passada",
+               "Semana passada", "igualar a semana passada"),
+    "mes": ("Vendas do mês", "este mês", "mês passado", "em relação ao mês passado",
+            "Mês passado", "igualar o mês passado"),
 }
+# A Visão geral abre em "Semana": em cima já tem o dia (cards de hoje) e embaixo o mês.
+DEFAULT_MODE = "semana"
 
 
 @dataclass
@@ -53,6 +56,7 @@ class CompareChart:
     match_label: str = ""
     orders: int = 0  # pedidos do período atual até agora
     units: int = 0  # unidades do período atual até agora
+    revenue: int = 0  # faturamento do período atual até agora (centavos)
 
     @property
     def forecast(self) -> int | None:
@@ -102,10 +106,10 @@ def _sales(metric: str, start: datetime, end: datetime):
     return select(Order.ordered_at, Order.items_total_cents).where(*alive)
 
 
-def compare_chart(db: Session, today: date, now: datetime, mode: str = "dia", metric: str = "valor", *,
+def compare_chart(db: Session, today: date, now: datetime, mode: str = DEFAULT_MODE, metric: str = "valor", *,
                   width: int = 1000, height: int = 200) -> CompareChart:
     """Gráfico "atual × anterior": dia (hora a hora), semana ou mês (dia a dia), em R$ ou unidades."""
-    mode = mode if mode in _TEXTS else "dia"
+    mode = mode if mode in _TEXTS else DEFAULT_MODE
     metric = metric if metric in dict(METRICS) else "valor"
     now_local = to_local(now)
     frac_day = (now_local.hour + now_local.minute / 60) / 24
@@ -172,7 +176,10 @@ def compare_chart(db: Session, today: date, now: datetime, mode: str = "dia", me
         labels=[(x(i), t) for i, t in labels], today_total=cum_cur[last], yesterday_same_time=same_time,
         yesterday_total=cum_prev[-1] if cum_prev else 0, title=title, legend_now=l_now, legend_before=l_before,
         versus=versus, before_total_label=before_total,
-        match_label=match, orders=int(orders or 0), units=int(units or 0))
+        match_label=match, orders=int(orders or 0), units=int(units or 0),
+        revenue=int(db.scalar(select(func.coalesce(func.sum(Order.items_total_cents), 0)).where(
+            Order.ordered_at >= cur_start, Order.ordered_at < now,
+            Order.kanban_status != KanbanStatus.CANCELLED)) or 0))
 
 
 @dataclass

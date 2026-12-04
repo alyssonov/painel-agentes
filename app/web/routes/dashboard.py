@@ -42,7 +42,7 @@ def overview(request: Request, db: Session = Depends(get_db), user: User = Depen
     top_period = q.get("mais", "semana") if q.get("mais") in extras.TOP_PERIODS else "semana"
     top_metric = "valor" if q.get("por") == "valor" else "unidades"
     return render(request, "overview.html", {
-        "hours": extras.compare_chart(db, today, now, q.get("comparar", "dia"), q.get("medida", "valor")),
+        "hours": extras.compare_chart(db, today, now, q.get("comparar", extras.DEFAULT_MODE), q.get("medida", "valor")),
         "compare_modes": extras.COMPARE_MODES,
         "metrics": extras.METRICS,
         "top_products": extras.top_products(db, today, period=top_period, metric=top_metric),
