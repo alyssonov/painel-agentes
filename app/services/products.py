@@ -159,8 +159,10 @@ def listing_brands(db: Session) -> dict[int, str]:
 
 
 def product_thumbnails(db: Session) -> dict[int, str]:
-    """Foto de cada produto: a miniatura de um anúncio ligado a ele (ativo primeiro)."""
-    out: dict[int, str] = {}
+    """Foto de cada produto: a do Olist (pedido do dono, 04/12/2026); sem foto no Olist, a miniatura
+    de um anúncio ligado a ele (ativo primeiro)."""
+    out: dict[int, str] = dict(db.execute(select(Product.id, Product.image_url)
+                                          .where(Product.image_url.is_not(None))).all())
     rows = db.execute(select(Listing.product_id, Listing.thumbnail, Listing.status)
                       .where(Listing.product_id.is_not(None), Listing.thumbnail.is_not(None))).all()
     for product_id, thumb, status in sorted(rows, key=lambda r: r[2] != "active"):

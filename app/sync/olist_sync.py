@@ -16,6 +16,7 @@ from sqlalchemy.orm import Session, sessionmaker
 
 from app.config import get_settings
 from app.core.db import utcnow
+from app.core.images import olist_image_url
 from app.integrations.errors import IntegrationError, NotConnected
 from app.integrations.olist.auth import OlistTokenProvider, get_olist_account
 from app.integrations.olist.client import OlistClient
@@ -173,8 +174,8 @@ BRAND_BATCH = 60  # detalhes por sincronização (respeita o limite de consultas
 
 
 def sync_brands(db: Session, client: OlistClient, started: datetime, limit: int = BRAND_BATCH) -> int:
-    """Marca dos produtos: lê o detalhe (GET /produtos/{id}) aos poucos, só de quem ainda não foi lido
-    ou mudou no Olist. A lista de produtos do Olist não traz a marca."""
+    """Marca e foto dos produtos: lê o detalhe (GET /produtos/{id}) aos poucos, só de quem ainda não
+    foi lido ou mudou no Olist. A lista de produtos do Olist não traz a marca nem as imagens."""
     pending = list(db.scalars(select(Product).where(
         Product.olist_id.is_not(None), Product.is_demo.is_(False), Product.is_active.is_(True),
         Product.brand_checked_at.is_(None)).limit(limit)))
@@ -183,6 +184,7 @@ def sync_brands(db: Session, client: OlistClient, started: datetime, limit: int 
         marca = detail.get("marca") or {}
         name = str(marca.get("nome") or "").strip() if isinstance(marca, dict) else ""
         product.brand = name[:80] or None
+        product.image_url = olist_image_url(detail.get("anexos"))
         product.brand_checked_at = started
     db.commit()
     return len(pending)

@@ -29,6 +29,9 @@ STOCK = [
 
 # Marca de cada produto no detalhe do Olist (produto sem marca: não aparece aqui).
 BRANDS = {101: "Cofap", 102: "Vaz"}
+# Imagens e anexos do produto no detalhe (campo "anexos"); o PDF não é foto.
+IMAGES = {101: [{"id": 1, "url": "https://manual.example.com/ficha.pdf", "externo": False},
+                {"id": 2, "url": "https://fotos.olist-exemplo.com.br/p/101.jpg", "externo": False}]}
 
 
 def order_summary(order_id, situacao, canal, data="2026-11-06 10:15:00"):
@@ -96,7 +99,8 @@ def install(router: respx.Router, *, orders=None, products=None) -> dict[str, re
         # Detalhe do produto: só a marca interessa ao painel (a lista não traz a marca).
         "produto": router.get(url__regex=re.escape(BASE_URL) + r"/produtos/(?P<pid>\d+)$").mock(
             side_effect=lambda r, pid: httpx.Response(200, json={
-                "id": int(pid), "marca": {"id": 7, "nome": BRANDS.get(int(pid))} if BRANDS.get(int(pid)) else None})),
+                "id": int(pid), "marca": {"id": 7, "nome": BRANDS.get(int(pid))} if BRANDS.get(int(pid)) else None,
+                "anexos": IMAGES.get(int(pid), [])})),
         "notas": router.get(f"{BASE_URL}/notas").mock(side_effect=lambda r: _page(INVOICES, r)),
     }
     return routes

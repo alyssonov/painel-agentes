@@ -179,8 +179,9 @@ automáticas, nada manual).
 - **Busca:** toda caixa de busca usa `app/services/search.py` (palavras em
   qualquer ordem, sem acento) — nunca `LIKE '%frase inteira%'`.
 - Sem scripts/estilos inline nem de terceiros (CSP `'self'`): JS e CSS ficam
-  em `app/web/static/`. Única exceção: fotos dos anúncios direto dos servidores de imagem do
-  ML/Shopee (`app/core/images.py`, só https e só esses servidores).
+  em `app/web/static/`. Única exceção: fotos direto dos servidores de imagem do ML/Shopee e das
+  fotos dos produtos no Olist (`app/core/images.py`, só https; do Olist, só os servidores que
+  aparecem nas fotos guardadas). A foto do produto é a do Olist; sem ela, a do anúncio.
 
 ## Visual do painel
 

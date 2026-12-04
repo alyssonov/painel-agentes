@@ -26,6 +26,9 @@ class Product(CompanyScoped, TimestampMixin, Base):
     brand: Mapped[str | None] = mapped_column(String(80), nullable=True, index=True)
     # Quando o detalhe foi lido (vazio = ler de novo na próxima sincronização).
     brand_checked_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    # Foto do produto no Olist (primeira imagem de "anexos" do detalhe GET /produtos/{id}),
+    # lida junto com a marca. Vazio = sem foto no Olist (o painel usa a do anúncio).
+    image_url: Mapped[str | None] = mapped_column(String(500), nullable=True)
     price_cents: Mapped[int] = mapped_column(BigInteger, default=0)
     is_active: Mapped[bool] = mapped_column(default=True)
     # tipoVariacao do Olist: N = normal, P = "pai" de variações (não é vendido nem existe no

@@ -13,8 +13,10 @@ Documentação oficial consultada em 06/11/2026:
 Endpoints usados (todos GET):
   /info              dados da empresa
   /produtos          lista de produtos (paginada)
-  /produtos/{id}     detalhe do produto — usado só para a MARCA (campo "marca": {id, nome}; a lista
+  /produtos/{id}     detalhe do produto — usado para a MARCA (campo "marca": {id, nome}; a lista
                      não traz a marca). Swagger consultado em 26/11/2026 (ObterProdutoModelResponse).
+                     E para a FOTO: campo "anexos" [{id, url, externo}] (AnexoResponseModel), as
+                     "imagens e anexos" do produto. Swagger 3.1 consultado em 04/12/2026.
   /estoque           saldo de estoque dos produtos (paginada)
   /pedidos           lista de pedidos (paginada)
   /pedidos/{id}      detalhe do pedido (itens, frete)
@@ -69,7 +71,7 @@ class OlistClient(ReadOnlyApiClient):
         return self._paginate("/produtos", {"dataAlteracao": to_olist_datetime(changed_since)})
 
     def get_product(self, product_id: int | str) -> dict | None:
-        """GET /produtos/{id} — detalhe do produto (o painel usa a marca)."""
+        """GET /produtos/{id} — detalhe do produto (o painel usa a marca e a foto)."""
         return self._get(f"/produtos/{product_id}")
 
     def iter_stock(self, changed_since: datetime | None = None) -> Iterator[dict]:

@@ -168,6 +168,10 @@ Situações: 🔴 bloqueia algo · 🟡 em andamento · ⚪ ainda não necessár
 - Senha de app do Gmail e e-mails de quem recebe (passo a passo no README).
 
 ### B8b. Fotos dos anúncios — 🟡 (04/12/2026)
+- Agora a foto do produto vem do **Olist** (imagens do cadastro do produto); sem foto no Olist,
+  fica a do anúncio. O painel relê o cadastro dos produtos aos poucos (60 por sincronização),
+  então as fotos vão aparecendo ao longo das próximas horas. Se nenhuma foto do Olist aparecer,
+  me avise.
 - As fotos aparecem em Produtos e na busca de Anúncios depois da próxima leitura dos anúncios
   (até 6 h na Shopee). As páginas da documentação recusaram a leitura automática: se alguma foto
   não aparecer com a conta real, me avise (o resto do painel continua igual).
