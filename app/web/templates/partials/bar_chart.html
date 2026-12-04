@@ -7,10 +7,10 @@
       <text class="chart-axis" x="{{ c.plot_left - 8 }}" y="{{ '%.1f'|format(t.y + 4) }}" text-anchor="end">{{ t.label }}</text>
       {% endfor %}
     </g>
+    {% for d in c.compare_bars %}<path class="chart-bar chart-bar-cmp" d="{{ d }}"></path>{% endfor %}
     {% for b in c.bars %}{% if b.path %}
     <path class="chart-bar{{ ' chart-bar-neg' if b.negative }}" d="{{ b.path }}"></path>
     {% endif %}{% endfor %}
-    {% if c.compare_path %}<path class="chart-compare" d="{{ c.compare_path }}"></path>{% endif %}
     <line class="chart-baseline" x1="{{ c.plot_left }}" x2="{{ c.plot_right }}" y1="{{ '%.1f'|format(c.baseline) }}" y2="{{ '%.1f'|format(c.baseline) }}"></line>
     {% for x in c.xlabels %}
     <text class="chart-axis" x="{{ '%.1f'|format(x.x) }}" y="{{ c.height - 8 }}" text-anchor="middle">{{ x.label }}</text>

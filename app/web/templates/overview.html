@@ -261,7 +261,7 @@
 
 <div class="overview-grid" id="graficos" data-auto>
   {# Faturamento com filtros (pedido do dono, 04/12/2026): últimos 30/60/90 dias ou um mês,
-     com a opção de comparar com outro mês (linha tracejada, dia a dia). #}
+     com a opção de comparar com outro mês (barras lado a lado, dia a dia). #}
   <section class="card rev-card" id="faturamento" aria-labelledby="chart-title">
     <div class="card-head rev-head">
       <div>
@@ -287,7 +287,7 @@
       <label class="field field-inline"><span>Comparar com</span>
         <select name="fat_comp"><option value="">Não comparar</option>
           {% for key, name in rev_months if key != rev.month %}<option value="{{ key }}"{% if key == rev.compare %} selected{% endif %}>{{ name }}</option>{% endfor %}</select></label>
-      {% if rev.compare %}<span class="rev-legend"><span><span class="lg-bar"></span>{{ rev.title.split('— ')[1] }}</span><span><span class="lg-yday"></span>{{ rev.compare_title|lower }}</span></span>{% endif %}
+      {% if rev.compare %}<span class="rev-legend"><span><span class="lg-bar"></span>{{ rev.title.split('— ')[1] }}</span><span><span class="lg-bar lg-cmp"></span>{{ rev.compare_title|lower }}</span></span>{% endif %}
       <noscript><button class="btn btn-secondary btn-sm" type="submit">Ver</button></noscript>
     </form>
     {% endif %}

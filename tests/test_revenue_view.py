@@ -20,8 +20,11 @@ def test_mes_escolhido_e_comparacao(db):
     this = f"{today:%Y-%m}"
     prev = f"{today.replace(day=1) - timedelta(days=1):%Y-%m}"
     v = revenue_view(db, 0, demo=True, mode="mes", month=this, compare=prev)
-    assert v.month == this and v.compare == prev and v.chart.compare_path.startswith("M")
-    assert len(v.chart.bars) == today.day  # só até hoje
+    assert v.month == this and v.compare == prev and " dia 1: R$" in v.chart.bars[0].tip
+    # barras do mês escolhido só até hoje; os dias seguintes têm só a dica do mês comparado
+    last_prev = (today.replace(day=1) - timedelta(days=1)).day
+    assert len(v.chart.bars) == max(today.day, last_prev)
+    assert all(b.path == "" for b in v.chart.bars[today.day:])
     assert v.compare_note == f"até o dia {today.day}" or today.day == 31
     sem = revenue_view(db, 0, demo=True, mode="mes", month=this, compare=this)  # mesmo mês: sem comparação
     assert sem.compare == "" and sem.compare_total is None
@@ -44,6 +47,8 @@ def test_linha_de_comparacao_na_dica():
     other = [DayPoint(date(2026, 11, d), revenue=50_00) for d in (1, 2, 3)]
     c = bar_chart(pts, "revenue", compare=other, compare_label="nov", day_labels=True, slots=31)
     assert "nov dia 1: R$ 50,00" in c.bars[0].tip and [x.label for x in c.xlabels][-1] == "31"
+    # barras lado a lado: 3 barras do outro mês; o dia 3 (ainda sem venda) tem só a dica de novembro
+    assert len(c.compare_bars) == 3 and c.bars[2].path == "" and c.bars[2].tip == "nov dia 3: R$ 50,00"
 
 
 def test_visao_geral_com_filtros(logged_client):

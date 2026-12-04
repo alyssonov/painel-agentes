@@ -2,7 +2,7 @@
 
 - Últimos 30, 60 ou 90 dias;
 - um mês escolhido (dia 1 até o fim do mês, ou até hoje no mês atual);
-- comparar o mês escolhido com outro mês: linha tracejada dia a dia e a diferença no total.
+- comparar o mês escolhido com outro mês: barras lado a lado, dia a dia, e a diferença no total.
   No mês atual, o outro mês conta só até o mesmo dia (comparação justa).
 
 Só leitura, a partir dos pedidos já guardados no banco.
