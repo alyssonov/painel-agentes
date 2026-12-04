@@ -340,3 +340,13 @@ def test_planilha_com_sku_repetido_vale_para_todos(logged_client, db):
     db.expire_all()
     costs = {e.product_id: (e.onix_cost_cents, e.cost_manual) for e in db.scalars(select(ProductExtra))}
     assert costs[a.id] == (1596, True) and costs[b.id] == (1596, True)
+
+
+def test_codigo_de_fabrica_sem_pontuacao_solta():
+    # Códigos da Smartfox vinham do Onix como ".53200-DF0-AZ24" e ":53200-DF0-BZ01" (04/12/2026).
+    from app.integrations.onix.mapping import clean_code, parse
+    assert clean_code(".53200-DF0-AZ24") == "53200-DF0-AZ24"
+    assert clean_code(":53200-DF0-BZ01") == "53200-DF0-BZ01"
+    assert clean_code(" ;53200-DF0-PO01. ") == "53200-DF0-PO01"
+    assert clean_code("ABC-12") == "ABC-12" and clean_code(":") is None and clean_code(None) is None
+    assert parse({"cod_prod": "1", "codfab_prod": ".53200-DF0-CG07"}).factory_code == "53200-DF0-CG07"

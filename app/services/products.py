@@ -16,6 +16,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.core.db import utcnow
+from app.integrations.onix.mapping import clean_code
 from app.core.money import format_brl
 from app.models import Listing, Product, StockSnapshot
 from app.models.product_extra import ProductExtra
@@ -100,7 +101,8 @@ class ProductRow:
         no fornecedor (que veio do mesmo campo)."""
         if not self.extra:
             return None
-        return self.extra.onix_factory_code or self.extra.supplier_code
+        # Limpa também o que foi salvo antes da correção de 04/12/2026 (".53200…", ":53200…").
+        return clean_code(self.extra.onix_factory_code) or clean_code(self.extra.supplier_code)
 
     @property
     def brand_source(self) -> str | None:

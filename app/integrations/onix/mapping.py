@@ -14,6 +14,19 @@ def _clean(value: Any) -> str | None:
     return None if text.lower() in ("", "null", "none") else text
 
 
+# Pontuação que às vezes vem antes do código no cadastro do Onix (ex.: ".53200-DF0-AZ24", ":53200-DF0-BZ01").
+_CODE_JUNK = " .:;,-_/*'\"`"
+
+
+def clean_code(value: Any) -> str | None:
+    """Código de fábrica sem pontuação solta no começo ou no fim ("·53200-DF0-AZ24" → "53200-DF0-AZ24")."""
+    text = _clean(value)
+    if text is None:
+        return None
+    text = text.strip(_CODE_JUNK)
+    return text[:64] or None
+
+
 def to_cents(value: Any) -> int | None:
     """"24.700000" → 2470. Vazio, zero ou inválido → None."""
     text = _clean(value)
@@ -60,6 +73,6 @@ def parse(data: dict[str, Any], cost_field: str = "custo_prod") -> OnixProduct:
         brand=(_clean(data.get("marca_prod")) or "")[:80] or None,
         cost_cents=to_cents(data.get(field)),
         min_qty=min_qty if min_qty else None,
-        factory_code=(_clean(data.get("codfab_prod")) or "")[:64] or None,
+        factory_code=clean_code(data.get("codfab_prod")),
         last_purchase=last_purchase,
     )
