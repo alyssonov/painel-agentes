@@ -116,7 +116,7 @@ Situações: 🔴 bloqueia algo · 🟡 em andamento · ⚪ ainda não necessár
   (`open.shopee.com.br/auth`) dava "código inválido"; com o link global
   (`open.shopee.com/auth`, app criado em open.shopee.com) funcionou —
   `SHOPEE_AUTH_REGION=global` (padrão).
-- 🟡 **Chat da Shopee (dúvidas dos compradores):** 30/11 — pedido enviado ao gerente de contas (RM), esperando resposta. O suporte da Shopee
+- 🟡 **Chat da Shopee (dúvidas dos compradores):** 30/11 — pedido enviado ao gerente de contas (RM), esperando resposta (ainda sem retorno em 04/12). O suporte da Shopee
   respondeu que, no Brasil, pedidos novos de SellerChat API por desenvolvedores
   estão fechados desde nov/2024; só a **loja** pode pedir, pelo **gerente de contas
   (RM)** da Shopee (grupo de permissões `v2.sellerchat`, app "Atacadao"). Sem RM,
@@ -166,15 +166,6 @@ Situações: 🔴 bloqueia algo · 🟡 em andamento · ⚪ ainda não necessár
 ### B8. Relatório diário por e-mail — ⚪
 - Senha de app do Gmail e e-mails de quem recebe (passo a passo no README).
 
-### B8b. Fotos dos anúncios — 🟡 (04/12/2026)
-- Agora a foto do produto vem do **Olist** (imagens do cadastro do produto); sem foto no Olist,
-  fica a do anúncio. O painel relê o cadastro dos produtos aos poucos (60 por sincronização),
-  então as fotos vão aparecendo ao longo das próximas horas. Se nenhuma foto do Olist aparecer,
-  me avise.
-- As fotos aparecem em Produtos e na busca de Anúncios depois da próxima leitura dos anúncios
-  (até 6 h na Shopee). As páginas da documentação recusaram a leitura automática: se alguma foto
-  não aparecer com a conta real, me avise (o resto do painel continua igual).
-
 ### B9. WhatsApp — ⚪
 - Conta no WhatsApp Business Platform (Meta) para o relatório por WhatsApp.
 
@@ -183,6 +174,7 @@ Situações: 🔴 bloqueia algo · 🟡 em andamento · ⚪ ainda não necessár
 | Item | Quando |
 |---|---|
 | Conexão Mercado Livre e Olist | 11/2026 |
+| Fotos dos produtos (Olist, com a do anúncio como reserva) — conferido pelo dono | 04/12/2026 |
 | Lucro real = valor recebido (Mercado Pago) − custo − impostos | 11/11/2026 |
 | Leitura de reclamações, avaliações, referências de preço | 11/2026 |
 | Lucro real por venda com publicidade, impostos e outros custos; taxa estimada até o marketplace confirmar | 29/11/2026 |
