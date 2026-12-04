@@ -1215,18 +1215,18 @@ select:not([multiple]):not([size]):hover { background-image: linear-gradient(45d
 .hour-legend { color: var(--muted); display: flex; gap: 14px; align-items: center; font-size: 13px; }
 .lg-today, .lg-yday { display: inline-block; width: 22px; height: 0; border-top: 3px solid var(--accent); margin-right: 6px; vertical-align: middle; }
 .lg-yday { border-top: 3px dashed var(--chart-base); }
-.hour-body { display: grid; grid-template-columns: 330px minmax(0, 1fr); gap: 20px; align-items: start; }
-.hour-nums { display: grid; gap: 14px; }
+.hour-body { display: grid; grid-template-columns: 330px minmax(0, 1fr); gap: 20px; align-items: stretch; }
+.hour-nums { display: grid; gap: 14px; grid-template-rows: auto 1fr; } /* os 4 quadradinhos ocupam a altura do gráfico */
 .hour-nums p { margin: 0; }
 #horas .card-head { align-items: flex-start; }
 .hour-head { display: grid; gap: 2px; }
 .hour-value { margin: 0; font-size: 34px; font-weight: 800; color: var(--ink); font-variant-numeric: tabular-nums; line-height: 1.1; white-space: nowrap; }
 .hour-label-title { margin: 0; font-size: 13px; font-weight: 600; color: var(--muted); }
 .hour-vs { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); }
-.hour-tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.hour-tile { background: var(--card-2); border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 8px 12px; display: grid; gap: 2px; min-width: 0; }
-.hour-tile span { font-size: 11.5px; color: var(--muted); }
-.hour-tile strong { font-size: 16px; color: var(--ink); font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hour-tiles { display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: 1fr; gap: 10px; }
+.hour-tile { background: var(--card-2); border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 12px 14px; display: grid; gap: 6px; align-content: center; min-width: 0; }
+.hour-tile span { font-size: 12.5px; color: var(--muted); }
+.hour-tile strong { font-size: 21px; color: var(--ink); font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .hour-chart { width: 100%; height: 200px; display: block; }
 .hour-yday { fill: none; stroke: var(--chart-base); stroke-width: 2.5; stroke-dasharray: 6 6; vector-effect: non-scaling-stroke; }
 .hour-today { fill: none; stroke: var(--accent); stroke-width: 3; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
