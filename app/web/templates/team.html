@@ -8,21 +8,23 @@
 <section class="card" aria-labelledby="team-title">
   <div class="card-head"><h2 id="team-title" class="card-title">Pessoas ({{ members|length }})</h2>
     <a class="link small" href="/equipe/produtividade">Ver a produtividade da equipe →</a></div>
-  <div class="table-wrap">
-    <table class="table">
-      <thead><tr><th>Pessoa</th><th>Papel</th><th>Situação</th><th>Abre o painel em</th><th>Último acesso</th></tr></thead>
-      <tbody>
+  {# Cartões por pessoa (sugestão 14, 05/12/2026); "Editar" abre o cartão na largura toda. #}
+  <div class="people">
       {% for row in members %}{% set m = row.m %}
-        <tr>
-          <td><span class="t-strong">{{ m.name }}</span>{% if m.id == user.id %} <span class="muted small">(você)</span>{% endif %}{% if m.is_creator %} <span class="badge badge-info">Criador do sistema</span>{% endif %}<br>
-            <span class="muted small">{% if m.is_creator and m.username %}{{ m.username }}@criador{% elif m.username and handle %}{{ m.username }}@{{ handle }}{% endif %}{% if m.email %}{% if m.username and (handle or m.is_creator) %} · {% endif %}{{ m.email }}{% endif %}</span></td>
-          <td>{{ row.role }}{% if row.custom %} <span class="badge badge-info">personalizado</span>{% endif %}</td>
-          <td>{% if m.is_active %}<span class="badge badge-ok">Ativo</span>{% else %}<span class="badge badge-pausado">Desativado</span>{% endif %}</td>
-          <td>{{ row.home }}</td>
-          <td class="small">{{ row.last_login }}</td>
-        </tr>
-        <tr>
-          <td colspan="5">
+      <article class="person">
+        <div class="person-top">
+          <span class="person-avatar" aria-hidden="true">{{ (m.name.split()|map('first')|join('')|upper)[:2] }}</span>
+          <div class="person-name"><span><strong>{{ m.name }}</strong>{% if m.id == user.id %} <span class="muted small">(você)</span>{% endif %}</span>
+            <span class="muted small">{{ row.role }}{% if row.custom %} · personalizado{% endif %}</span></div>
+          {% if m.is_active %}<span class="badge badge-ok">Ativo</span>{% else %}<span class="badge badge-pausado">Desativado</span>{% endif %}
+        </div>
+        {% if m.is_creator %}<p class="person-tag"><span class="badge badge-info">Criador do sistema</span></p>{% endif %}
+        <dl class="person-facts">
+          <div><dt>Entra com</dt><dd>{% if m.is_creator and m.username %}{{ m.username }}@criador{% elif m.username and handle %}{{ m.username }}@{{ handle }}{% elif m.email %}{{ m.email }}{% else %}—{% endif %}</dd></div>
+          <div><dt>Abre em</dt><dd>{{ row.home }}</dd></div>
+          <div><dt>Último acesso</dt><dd>{{ row.last_login }}</dd></div>
+        </dl>
+        <div class="person-edit">
             {% if m.is_creator and m.id != user.id %}
             <p class="muted small">Conta do criador do sistema: só ele mesmo altera.</p>
             {% else %}
@@ -70,15 +72,17 @@
               </form>
             </details>
             {% endif %}
-          </td>
-        </tr>
+        </div>
+      </article>
       {% endfor %}
-      </tbody>
-    </table>
+      <a class="person person-add" href="#nova-pessoa" data-abrir="nova-pessoa">
+        <span class="person-avatar" aria-hidden="true">+</span>
+        <span class="person-name"><strong>Adicionar pessoa</strong><span class="muted small">Cada uma com o seu papel</span></span>
+      </a>
   </div>
 </section>
 
-<details class="card fold-card">
+<details class="card fold-card" id="nova-pessoa">
   <summary class="fold-summary"><span class="card-title">Adicionar pessoa</span></summary>
   <form method="post" action="/equipe/novo" class="team-form">
     <input type="hidden" name="csrf_token" value="{{ csrf_token }}">

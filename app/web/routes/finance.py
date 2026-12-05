@@ -21,6 +21,7 @@ from app.services.dre import (
     month_label,
     month_start,
     parse_month,
+    waterfall,
 )
 from app.services.pricing_calc import parse_money
 from app.web.auth import current_user, verify_csrf
@@ -46,8 +47,9 @@ def dre_page(request: Request, mes: str = "", db: Session = Depends(get_db), use
     months = dre_months(db, month, 3)
     categories = sorted({c for m in months for c in m.expenses}, key=lambda c: list(CATEGORIES).index(c)
                         if c in CATEGORIES else 99)
+    steps, zero = waterfall(months[-1])
     return render(request, "dre.html", {
-        "months": months, "current": months[-1], "categories": categories, "category_label": category_label,
+        "months": months, "current": months[-1], "steps": steps, "zero": zero, "categories": categories, "category_label": category_label,
         "month_value": f"{month:%Y-%m}", "options": _month_options(month_start(local_today())),
         "prev": f"{add_months(month, -1):%Y-%m}", "next": f"{add_months(month, 1):%Y-%m}",
     }, db=db)

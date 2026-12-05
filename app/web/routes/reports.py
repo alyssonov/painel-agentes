@@ -333,7 +333,22 @@ def receivables_page(request: Request, db: Session = Depends(get_db), user: User
     today = local_today()
     days = [{"label": "Hoje" if d.day == today else "Amanhã" if d.day == today + timedelta(days=1)
              else f"{WEEKDAYS[d.day.weekday()]} {d.day:%d/%m}", "d": d} for d in result.days]
-    return render(request, "receivables.html", {"f": result, "days": days}, db=db)
+    # Calendário (sugestão 13, 05/12/2026): um quadradinho por dia, de hoje a 30 dias, com o azul
+    # mais forte nos dias de mais dinheiro (nível 0 a 4, proporcional ao maior dia).
+    by_day = {d.day: d for d in result.days}
+    top = result.max_day_cents or 1
+    # Vai até o último dia com dinheiro previsto (sem quadradinhos vazios no fim).
+    last = max((d.day for d in result.days), default=today)
+    cells = []
+    for i in range(min(31, (last - today).days + 1)):
+        day = today + timedelta(days=i)
+        d = by_day.get(day)
+        net = d.net_cents if d else 0
+        cells.append({"day": day, "today": i == 0, "payments": d.payments if d else 0, "net_cents": net,
+                      "level": min(4, -(-net * 4 // top)) if net > 0 else 0})
+    return render(request, "receivables.html", {
+        "f": result, "days": days, "cells": cells, "pad": today.weekday(), "weekdays": WEEKDAYS,
+    }, db=db)
 
 
 CHART_PERIODS = [("30", "30 dias"), ("90", "90 dias")]

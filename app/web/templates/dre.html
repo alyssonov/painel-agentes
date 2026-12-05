@@ -35,6 +35,20 @@
 <p class="muted small">Atenção em {{ c.label }}: {% if c.unconfirmed %}{{ c.unconfirmed|plural('venda') }} com taxa e frete ainda não conferidos (estimados){% endif %}{% if c.unconfirmed and c.missing_cost %} · {% endif %}{% if c.missing_cost %}{{ c.missing_cost|plural('venda') }} com produto sem custo (custo contado como zero){% endif %}.</p>
 {% endif %}
 
+{% if steps %}
+<section class="card" aria-labelledby="wf-title">
+  <h2 id="wf-title" class="card-title">Para onde foi o dinheiro das vendas</h2>
+  <p class="muted small">{{ c.label|capitalize }}{% if c.partial %}, até hoje{% endif %}. Cada degrau tira um pedaço das vendas até sobrar o lucro.</p>
+  <div class="wf">
+    {% for s in steps %}
+    <div class="wf-row"><span class="wf-label">{{ s.label }}</span>
+      <div class="wf-track">{% if zero is not none %}<b class="wf-zero" data-left="{{ zero }}" data-width="0"></b>{% endif %}<i class="wf-{{ s.kind }}{{ ' is-neg' if s.kind == 'total' and s.value < 0 }}" data-left="{{ s.left }}" data-width="{{ s.width }}"></i></div>
+      <strong class="wf-value{{ ' text-danger' if s.value < 0 }}">{{ '−' if s.value < 0 }}{{ s.value|abs|brl }}</strong></div>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+
 <section class="card" aria-labelledby="dre-title">
   <h2 id="dre-title" class="card-title">Demonstrativo</h2>
   <div class="table-wrap">

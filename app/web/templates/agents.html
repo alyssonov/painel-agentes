@@ -16,7 +16,9 @@
 <div class="agent-grid">
 {% for slug in slugs %}{% for c in cards if c.agent.slug == slug %}
   {% set a = c.agent %}
-  <section class="card agent-card{% if not c.implemented %} is-soon{% endif %}" aria-labelledby="ag-{{ a.slug }}">
+  {# Faixa de situação no topo (sugestão 16, 05/12/2026): verde = funcionando; âmbar = precisa de você; vermelho = erro. #}
+  {% if not c.implemented or not a.enabled %}{% set tone = '' %}{% elif c.run_status == 'erro' %}{% set tone = 'tone-bad' %}{% elif a.slug == 'perguntas' and not ml_connected %}{% set tone = 'tone-warn' %}{% else %}{% set tone = 'tone-ok' %}{% endif %}
+  <section class="card agent-card {{ tone }}{% if not c.implemented %} is-soon{% endif %}" aria-labelledby="ag-{{ a.slug }}">
     <div class="integration-head">
       <h2 id="ag-{{ a.slug }}" class="card-title">{{ a.name }}{% if c.implemented and a.slug in ('estoque', 'avaliacoes', 'margem', 'nfe', 'despacho', 'reputacao') %} <span class="readonly-tag" title="Só lê e avisa: não altera nada no Olist nem nos marketplaces">Só lê</span>{% elif c.implemented and a.slug in ('anuncios', 'precos', 'posvenda', 'impulsionar') %} <span class="readonly-tag" title="Sugere mudanças, mas nada acontece sem a sua aprovação">Pede aprovação</span>{% endif %}</h2>
       {% if not c.implemented %}<span class="badge badge-pausado">Chega na fase {{ c.phase }}</span>

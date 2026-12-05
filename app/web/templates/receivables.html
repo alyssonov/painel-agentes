@@ -31,20 +31,15 @@
   <p class="muted small">As datas são as informadas pelo Mercado Pago e podem mudar (por exemplo, se a entrega atrasar ou houver reclamação). O painel confere de novo a cada poucas horas.
     {% if f.reading %} Ainda lendo {{ f.reading|plural('pagamento') }} no Mercado Pago: os valores vão aparecendo aos poucos.{% endif %}</p>
   {% if days %}
-  <div class="table-wrap">
-    <table class="table">
-      <thead><tr><th>Dia</th><th class="num">Vendas</th><th class="num">Valor líquido</th><th></th></tr></thead>
-      <tbody>
-      {% for item in days %}{% set d = item.d %}
-        <tr>
-          <td class="t-strong">{{ item.label }}</td>
-          <td class="num">{{ d.payments }}</td>
-          <td class="num t-strong">{{ d.net_cents|brl }}</td>
-          <td><progress class="abc-bar" max="{{ f.max_day_cents }}" value="{{ d.net_cents }}">{{ d.net_cents|brl }}</progress></td>
-        </tr>
-      {% endfor %}
-      </tbody>
-    </table>
+  <div class="cal" role="list" aria-label="Valor que fica disponível em cada dia">
+    {% for w in weekdays %}<div class="cal-head" aria-hidden="true">{{ w }}</div>{% endfor %}
+    {% for _ in range(pad) %}<div class="cal-pad" aria-hidden="true"></div>{% endfor %}
+    {% for c in cells %}
+    <div class="cal-day lv{{ c.level }}{{ ' is-today' if c.today }}" role="listitem">
+      <span class="cal-date"><span class="cal-wd">{{ weekdays[c.day.weekday()] }} </span>{{ c.day.day }}/{{ c.day.month }}{% if c.today %} · hoje{% endif %}</span>
+      {% if c.net_cents %}<strong>{{ c.net_cents|brl }}</strong><em>{{ c.payments|plural('venda') }}</em>{% else %}<em>nada previsto</em>{% endif %}
+    </div>
+    {% endfor %}
   </div>
   {% else %}
   <p class="muted">Nada previsto para os próximos 30 dias{% if f.reading %} (ainda lendo os pagamentos){% endif %}.</p>

@@ -702,3 +702,22 @@ document.addEventListener("click", function (ev) {
     document.querySelectorAll(".attention-filter[open]").forEach(function (d) { if (!d.contains(e.target)) d.open = false; });
   });
 })();
+
+// Barras posicionadas pelo servidor (ex.: degraus do DRE): a CSP não aceita style="" no HTML,
+// então a posição vem em data-left / data-width (em %) e é aplicada aqui.
+(function () {
+  document.querySelectorAll("[data-left][data-width]").forEach(function (el) {
+    el.style.left = el.dataset.left + "%";
+    el.style.width = el.dataset.width + "%";
+  });
+})();
+
+// Link que abre um <details> da página (ex.: cartão "Adicionar pessoa" em Equipe).
+(function () {
+  document.querySelectorAll("a[data-abrir]").forEach(function (link) {
+    link.addEventListener("click", function () {
+      var target = document.getElementById(link.dataset.abrir);
+      if (target && target.tagName === "DETAILS") target.open = true;
+    });
+  });
+})();

@@ -212,6 +212,12 @@ automáticas, nada manual).
   por linha (nome à esquerda, situação e botões à direita — sugestão 10, 04/12/2026).
   Título de toda página com o ícone da seção do menu num quadradinho azul (`page_icon`,
   sugestão 11); Tarefas com barra de progresso do dia e horário à direita (sugestão 9).
+  Sugestões 12, 13, 14 e 16 (05/12/2026): DRE com degraus "Para onde foi o dinheiro das vendas"
+  (`waterfall` em `app/services/dre.py`; posição das barras em `data-left`/`data-width`, aplicada pelo
+  `app.js` — CSP sem `style=`); Recebimentos dia a dia em **calendário** (azul mais forte = mais
+  dinheiro; no celular vira lista); Equipe com **um cartão por pessoa** (iniciais, papel, "Editar" abre o
+  cartão na linha toda, cartão tracejado "Adicionar pessoa"); Agentes com a faixa de situação no topo
+  (verde funcionando, âmbar precisa de você, vermelho erro). A saudação com resumo (15) foi recusada.
 - **Cores de status, com significado fixo** (variáveis `--ok`, `--warn`,
   `--danger`, `--info` e versões `-soft`): verde = tudo certo; âmbar = atenção
   / precisa de você; vermelho = problema / urgente; azul = informação / em

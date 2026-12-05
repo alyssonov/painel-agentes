@@ -8,7 +8,7 @@ from app.core.timeutil import local_today
 from app.models import AuditLog, Order, OrderItem, Product
 from app.models.enums import Channel, KanbanStatus
 from app.models.expense import Expense
-from app.services.dre import add_months, month_dre, month_start, parse_month
+from app.services.dre import MonthDRE, add_months, month_dre, month_start, parse_month, waterfall
 from app.services.store_settings import set_setting
 from tests.conftest import csrf_from, login
 from tests.test_permissions import _add
@@ -95,3 +95,25 @@ def test_permissoes_do_financeiro(client, db, user):
     assert client.get("/financeiro/dre").status_code == 403
     token = csrf_from(client.get("/").text)
     assert client.post("/financeiro/despesas", data={"csrf_token": token, "name": "x"}).status_code == 403
+
+
+def test_degraus_do_dinheiro_das_vendas():
+    """Gráfico "Para onde foi o dinheiro": vendas, cada desconto/despesa e o lucro no fim."""
+    m = MonthDRE(month=date(2026, 12, 1), revenue=10000, fees=1000, shipping=0, taxes=500, cost=4000,
+                 expenses={"aluguel": 6000})
+    steps, zero = waterfall(m)
+    assert [s.label for s in steps] == ["Vendas", "Comissões", "Impostos", "Custo dos produtos", "Aluguel e condomínio",
+                                        "Lucro líquido"]  # frete zerado não aparece
+    assert steps[-1].value == m.net_profit == -1500 and zero is not None
+    # Escala de -15 a 100: o zero fica em 15/115 e as vendas vão do zero até a ponta direita.
+    assert zero == round(1500 / 11500 * 100, 2) and steps[0].left == zero and steps[0].left + steps[0].width == 100
+    assert steps[-1].left == 0  # o prejuízo começa na ponta esquerda e vai até o zero
+    assert waterfall(MonthDRE(month=date(2026, 12, 1))) == ([], None)
+
+
+def test_pagina_do_dre_mostra_os_degraus(logged_client, db):
+    month = month_start(local_today())
+    _sale(db, datetime.combine(month, datetime.min.time()) + timedelta(hours=15))
+    html = logged_client.get("/financeiro/dre").text
+    assert "Para onde foi o dinheiro das vendas" in html and 'class="wf-total"' in html and "data-width=" in html
+    assert "style=" not in html

@@ -78,6 +78,8 @@ def test_agentes_por_area(logged_client):
     for area in ("Atendimento", "Preços e anúncios", "Estoque e envio"):
         assert f'class="agent-area">{area}' in html
     assert "agent-today" in html and "Só lê" in html and "Pede aprovação" in html
+    # Faixa de situação no topo: Perguntas sem Mercado Livre conectado fica âmbar; os outros ativos, verdes.
+    assert "agent-card tone-warn" in html and "agent-card tone-ok" in html
 
 
 def test_anuncios_e_pos_venda_em_abas(logged_client):
@@ -156,6 +158,7 @@ def test_tarefas_e_equipe_recolhiveis(logged_client):
     team = logged_client.get("/equipe").text
     assert team.index("Pessoas (") < team.index("Adicionar pessoa") < team.index("O que cada papel pode fazer")
     assert "fold-card" in team
+    assert 'class="person"' in team and 'data-abrir="nova-pessoa"' in team and 'id="nova-pessoa"' in team
 
 
 def test_compras_vazia_com_sugestao(logged_client):

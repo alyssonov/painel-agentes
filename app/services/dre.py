@@ -153,3 +153,48 @@ def category_label(key: str) -> str:
     if key == ADS_CATEGORY:
         return ADS_LABEL
     return CATEGORIES.get(key, key)
+
+
+@dataclass
+class WaterfallStep:
+    """Um degrau do gráfico "Para onde foi o dinheiro das vendas" (posições em % da largura)."""
+
+    label: str
+    value: int  # centavos; negativo nos descontos
+    kind: str  # "total" (barra cheia a partir do zero) ou "minus" (pedaço que sai)
+    left: float = 0.0
+    width: float = 0.0
+
+
+def waterfall(m: MonthDRE) -> tuple[list[WaterfallStep], float | None]:
+    """Degraus do mês: vendas, cada desconto e despesa, e o lucro líquido no fim.
+
+    Devolve os degraus e a posição do zero (em %) quando o resultado fica negativo
+    (senão None). Sem vendas, devolve lista vazia.
+    """
+    if m.revenue <= 0:
+        return [], None
+    steps = [WaterfallStep("Vendas", m.revenue, "total")]
+    parts = [("Comissões", m.fees), ("Frete e tarifas", m.shipping), ("Impostos", m.taxes),
+             ("Custo dos produtos", m.cost), ("Embalagem e outros", m.other), ("Publicidade das vendas", m.ads)]
+    parts += [(category_label(c), v) for c, v in sorted(m.expenses.items(), key=lambda kv: -kv[1])]
+    steps += [WaterfallStep(label, -value, "minus") for label, value in parts if value]
+    steps.append(WaterfallStep("Lucro líquido", m.net_profit, "total"))
+    # Menor ponto da escada (pode ficar abaixo de zero quando dá prejuízo).
+    run, low = 0, 0
+    for s in steps:
+        run = s.value if s.kind == "total" else run + s.value
+        low = min(low, run)
+    span = m.revenue - low
+
+    def x(v: int) -> float:
+        return round((v - low) / span * 100, 2)
+
+    run = 0
+    for s in steps:
+        if s.kind == "total":
+            a, b, run = min(0, s.value), max(0, s.value), s.value
+        else:
+            a, b, run = run + s.value, run, run + s.value
+        s.left, s.width = x(a), max(0.6, round(x(b) - x(a), 2))
+    return steps, (x(0) if low < 0 else None)

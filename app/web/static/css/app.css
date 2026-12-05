@@ -284,7 +284,7 @@ input[type=checkbox], input[type=radio] { accent-color: var(--accent); width: 16
    (pedido do dono, 04/12/2026, prévia 3: 2px): começa e termina antes da curva do canto, mesma espessura em
    todo o painel — cards de número, Meta/Ponto de equilíbrio, colunas dos pedidos e modo TV.
    A cor vem de --bar (sem cor = sem faixa). */
-.stat::after, .goal-pane::after, .kcol::after, .tv-stat::after { content: ""; position: absolute; left: 14px; right: 14px;
+.stat::after, .goal-pane::after, .kcol::after, .tv-stat::after, .agent-card::after { content: ""; position: absolute; left: 14px; right: 14px;
   top: -1px; height: 2px; border-radius: 0 0 2px 2px; background: var(--bar, transparent); pointer-events: none; }
 .stat.tone-ok { --bar: var(--ok-bar); }
 .stat.tone-warn { --bar: var(--warn-bar); }
@@ -390,7 +390,10 @@ a.seg { text-decoration: none; display: inline-block; }
 .agent-name { font-weight: 600; font-size: 14px; }
 .agent-metric { font-size: 12.5px; color: var(--muted); }
 .agent-side { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; }
-.agent-card { display: flex; flex-direction: column; gap: 12px; }
+.agent-card { position: relative; display: flex; flex-direction: column; gap: 12px; }
+.agent-card.tone-ok { --bar: var(--ok-bar); }
+.agent-card.tone-warn { --bar: var(--warn-bar); }
+.agent-card.tone-bad { --bar: var(--danger-bar); }
 .agent-card.is-soon { opacity: .7; }
 .agent-area { font-size: 12px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: var(--nav-group); margin: 6px 0 -6px; }
 .agent-today { display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: baseline; padding: 8px 12px; border-radius: var(--radius-sm);
@@ -1490,3 +1493,60 @@ select.is-open { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent
 /* Distância entre os blocos da página: sempre a mesma (o gap de .content, 18px).
    Margem própria em bloco solto somava com o gap e criava espaços de 32px (04/12/2026). */
 .content > * { margin-top: 0; margin-bottom: 0; }
+
+/* DRE: degraus "Para onde foi o dinheiro das vendas" (sugestão 12, 05/12/2026). */
+.wf { display: grid; gap: 4px; margin-top: 10px; }
+.wf-row { display: grid; grid-template-columns: 220px minmax(0, 1fr) 130px; gap: 14px; align-items: center; padding: 4px 0; font-size: 13.5px; }
+.wf-value { text-align: right; font-variant-numeric: tabular-nums; }
+.wf-track { position: relative; height: 18px; }
+.wf-track i { position: absolute; top: 0; bottom: 0; border-radius: 4px; }
+.wf-total { background: var(--accent); }
+.wf-total.is-neg { background: var(--danger); }
+.wf-minus { background: var(--danger-soft); border: 1px solid var(--danger); }
+.wf-zero { position: absolute; top: -6px; bottom: -6px; border-left: 1px dashed var(--muted); }
+@media (max-width: 700px) {
+  .wf-row { grid-template-columns: minmax(0, 1fr) auto; row-gap: 4px; }
+  .wf-track { grid-column: 1 / -1; grid-row: 2; }
+}
+
+/* Recebimentos: calendário dos próximos 30 dias (sugestão 13, 05/12/2026). Azul mais forte = mais dinheiro. */
+.cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; margin: 12px 0; }
+.cal-head { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; padding-left: 4px; }
+.cal-day { position: relative; display: grid; gap: 2px; align-content: start; min-height: 78px; padding: 10px;
+  border: 1px solid var(--line); border-radius: 10px; background: var(--card-2); overflow: hidden; }
+.cal-day::before { content: ""; position: absolute; inset: 0; background: var(--accent); opacity: 0; pointer-events: none; }
+.cal-day > * { position: relative; }
+.cal-day.lv1::before { opacity: .08; }
+.cal-day.lv2::before { opacity: .16; }
+.cal-day.lv3::before { opacity: .26; }
+.cal-day.lv4::before { opacity: .38; }
+.cal-day.is-today { border-color: var(--accent); }
+.cal-date { font-size: 12px; color: var(--muted); }
+.cal-wd { display: none; }
+.cal-day strong { font-size: 15px; color: var(--ink); font-variant-numeric: tabular-nums; }
+.cal-day em { font-style: normal; font-size: 11.5px; color: var(--muted); }
+@media (max-width: 700px) {
+  .cal { grid-template-columns: minmax(0, 1fr); gap: 6px; }
+  .cal-head, .cal-pad { display: none; }
+  .cal-wd { display: inline; }
+  .cal-day { min-height: 0; grid-template-columns: 1fr auto; }
+  .cal-day em { grid-column: 1 / -1; }
+}
+
+/* Equipe: uma pessoa por cartão (sugestão 14, 05/12/2026). Ao abrir "Editar", o cartão ocupa a linha toda. */
+.people { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; }
+.person { display: grid; gap: 10px; align-content: start; padding: 14px; border: 1px solid var(--line);
+  border-radius: var(--radius-lg); background: var(--card-2); color: var(--ink); min-width: 0; }
+.person:has(.team-edit[open]) { grid-column: 1 / -1; }
+.person-top { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 12px; align-items: center; }
+.person-name { display: grid; gap: 2px; min-width: 0; }
+.person-avatar { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%;
+  background: var(--accent-soft); color: var(--accent); font-weight: 700; }
+.person-tag { margin: 0; }
+.person-facts { display: grid; gap: 4px; margin: 0; padding-top: 10px; border-top: 1px solid var(--line); font-size: 13px; }
+.person-facts > div { display: flex; justify-content: space-between; gap: 12px; }
+.person-facts dt { color: var(--muted); }
+.person-facts dd { margin: 0; text-align: right; overflow-wrap: anywhere; }
+.person-add { grid-template-columns: auto minmax(0, 1fr); align-items: center; align-content: center;
+  border-style: dashed; background: transparent; text-decoration: none; }
+.person-add:hover { border-color: var(--accent); }
