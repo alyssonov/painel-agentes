@@ -801,16 +801,29 @@ form > .card { margin-bottom: 16px; }
 .asst-convs, .asst-convs li { min-width: 0; }
 
 /* Contas conectadas: cartões compactos, tudo visível sem rolar a tela. */
-/* Uma conta por linha: nome à esquerda, situação e botões à direita (sugestão 10, 04/12/2026). */
+/* Uma conta por linha, compacta: nome e situação | informações | botões (sugestão 10, 04/12;
+   enxugada a pedido do dono em 05/12/2026). */
 .conn-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
 .conn-grid + .conn-tax { margin-top: 0; }
-.conn-grid .conn { display: grid; grid-template-columns: 250px minmax(0, 1fr); column-gap: 24px; row-gap: 0; align-items: start; }
-.conn-grid .conn > :not(.conn-head) ~ :not(.conn-head) { margin-top: 8px; }
+.conn-grid .conn { display: grid; grid-template-columns: 250px minmax(0, 1fr) auto; column-gap: 20px; row-gap: 0;
+  align-items: center; padding: 12px 16px; }
 .conn-grid .conn > * { grid-column: 2; }
-.conn-grid .conn > .conn-head { grid-column: 1; grid-row: 1 / span 8; }
-.conn-grid .conn-actions { margin-top: 0; }
-@media (max-width: 720px) { .conn-grid .conn { grid-template-columns: minmax(0, 1fr); }
-  .conn-grid .conn > *, .conn-grid .conn > .conn-head { grid-column: 1; grid-row: auto; } }
+.conn-grid .conn > :not(.conn-head):not(.conn-actions) ~ :not(.conn-head):not(.conn-actions) { margin-top: 4px; }
+.conn-grid .conn > .conn-head { grid-column: 1; grid-row: 1 / span 6; flex-direction: column; align-items: flex-start; gap: 4px; }
+.conn-grid .conn > .conn-actions { grid-column: 3; grid-row: 1 / span 6; margin: 0; justify-content: flex-end; flex-wrap: nowrap; }
+.conn-grid .conn-name { font-size: 15px; }
+.conn-grid .conn-sub { margin: 0; }
+.conn-grid .conn-facts { display: flex; flex-wrap: wrap; gap: 4px 28px; border-top: 0; padding-top: 0; }
+.conn-grid .conn-facts > div { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 6px; }
+.conn-grid .conn-facts dt { font-size: 13px; }
+.conn-grid .conn-facts dt::after { content: ":"; }
+.conn-grid .conn-facts dd { margin: 0; font-weight: 600; }
+.conn-grid .conn-note { display: inline; margin-left: 6px; }
+.conn-grid .conn-tip { font-size: 12px; }
+@media (max-width: 900px) { .conn-grid .conn { grid-template-columns: minmax(0, 1fr); row-gap: 8px; }
+  .conn-grid .conn > *, .conn-grid .conn > .conn-head, .conn-grid .conn > .conn-actions { grid-column: 1; grid-row: auto; }
+  .conn-grid .conn > .conn-head { flex-direction: row; justify-content: space-between; }
+  .conn-grid .conn > .conn-actions { justify-content: flex-start; flex-wrap: wrap; } }
 .conn-off { color: var(--muted); margin-left: auto; padding-left: 4px; padding-right: 4px; }
 .conn { display: flex; flex-direction: column; gap: 10px; padding: 16px 18px; }
 .conn-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
