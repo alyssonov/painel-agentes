@@ -184,7 +184,8 @@ class MLWriter:
             return data
         warnings = data.get("warnings")
         if warnings:
-            raise IntegrationError(f"O Mercado Livre não aplicou o preço: {str(warnings)[:200]}")
+            now = f" (o anúncio ficou em R$ {float(price):.2f})".replace(".", ",") if price is not None else ""
+            raise IntegrationError(f"O Mercado Livre não aplicou o preço{now}: {str(warnings)[:300]}")
         if price is not None:
             raise IntegrationError("O Mercado Livre respondeu com outro preço; confira o anúncio.")
         return data
