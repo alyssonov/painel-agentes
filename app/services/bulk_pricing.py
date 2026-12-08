@@ -147,6 +147,9 @@ def preview(db: Session, rule: Rule) -> tuple[list[PreviewRow], float]:
             # quem está abaixo da margem; "ideal_exato" também desce quem está acima (ex.: preço que outra
             # regra mexeu hoje — sem desconto em cima de aumento do mesmo dia, 08/12/2026).
             fix = ideal.get(ref.item_id)
+            now_margin = fix.margin_at(ref.current_cents) if fix else None
+            if now_margin is not None:  # lucro atual pela mesma conta da Correção de preço
+                profit_now = round(ref.current_cents * now_margin / 100)
             if fix is None or not fix.ideal_cents:
                 blocked = "Sem preço ideal na Correção de preço"
             elif rule.kind == "ideal" and not fix.below:
@@ -157,8 +160,6 @@ def preview(db: Session, rule: Rule) -> tuple[list[PreviewRow], float]:
                 new = fix.ideal_cents
                 margin = fix.margin_at(new)
                 profit_new = round(new * margin / 100) if margin is not None else None
-                now_margin = fix.margin_at(ref.current_cents)
-                profit_now = round(ref.current_cents * now_margin / 100) if now_margin is not None else profit_now
                 if ref.promoted:
                     # A leitura do ML ainda mostra promoção (pode ser antiga: o dono tirou as promoções à mão
                     # em 08/12/2026). O preço novo vale para o anúncio; subir o preço tira o desconto.
