@@ -203,7 +203,8 @@ automáticas, nada manual).
   `app/web/static/js/calculadora.js` — ver `docs/ARQUITETURA.md` §34.
 - **Planilhas da Shopee** (Precificação → Preços, 08/12/2026, `app/services/shopee_sheets.py`): a pessoa
   envia o "Informações de vendas" baixado da Shopee; o painel devolve a planilha de **preços** (abaixo
-  da margem: passo desta semana da Correção de preço, só as linhas que mudam, estoque intacto) e a de
+  da margem: passo desta semana da Correção de preço, ou direto ao ideal com a caixinha "Subir direto ao
+  preço ideal" — pedido do dono em 08/12/2026; só as linhas que mudam, estoque intacto) e a de
   **descontos** (acima da margem: preço de desconto = recomendado; desconto máximo opcional; até 1.000
   por arquivo; esgotados ficam de fora — a Shopee recusa). Nada é enviado à Shopee. Não inventar "preço cheio" para dar desconto (CDC art. 37).
 - Menu lateral em **grupos** (`NAV_GROUPS` em `app/web/templating.py`): Visão

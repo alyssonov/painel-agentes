@@ -23,6 +23,8 @@
     <label class="field field-inline" title="Opcional: nenhum produto passa deste desconto, mesmo que o preço recomendado seja menor.">
       <span>Desconto máximo</span>
       <span class="input-suffix"><input type="text" name="desconto_max" inputmode="decimal" placeholder="sem limite" value="{{ ('%g'|format(max_pct)).replace('.', ',') if max_pct else '' }}"><span>%</span></span></label>
+    <label class="check" title="Sem a regra dos {{ '%.0f'|format(weekly_pct) }}% por semana: quem está abaixo da margem vai de uma vez ao preço ideal. Vale só para esta planilha.">
+      <input type="checkbox" name="direto" value="1"{% if direct %} checked{% endif %}> Subir direto ao preço ideal</label>
     <button class="btn btn-primary" type="submit" data-file-submit disabled>Preencher</button>
   </form>
 </section>
@@ -30,7 +32,7 @@
 {% if plan %}
 <section class="stats" aria-label="Resumo">
   <article class="card stat tone-warn"><p class="stat-label">Preço sobe</p>
-    <p class="stat-value">{{ plan.prices|length }}</p><p class="stat-foot">abaixo da margem · passo desta semana</p></article>
+    <p class="stat-value">{{ plan.prices|length }}</p><p class="stat-foot">abaixo da margem · {{ 'direto ao preço ideal' if direct else 'passo desta semana' }}</p></article>
   <article class="card stat tone-ok"><p class="stat-label">Entram no desconto</p>
     <p class="stat-value">{{ plan.discounts|length }}</p><p class="stat-foot">acima da margem · preço recomendado</p></article>
   <article class="card stat"><p class="stat-label">Ficam de fora</p>

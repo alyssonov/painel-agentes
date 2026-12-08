@@ -5,7 +5,7 @@ envia aqui. O painel devolve dois arquivos para ela mesma enviar na Shopee:
 
 1. **Preços** (o mesmo modelo de "Informações de vendas", só com as linhas que mudam): anúncios
    ABAIXO da margem desejada sobem para o passo desta semana do plano (no máximo 3% por semana;
-   sem venda em 30 dias, direto ao ideal) — sem desconto, porque inventar um "preço cheio" só
+   sem venda em 30 dias, direto ao ideal) — ou direto ao preço ideal, se a pessoa marcar a opção — sem desconto, porque inventar um "preço cheio" só
    para dar desconto é propaganda enganosa (CDC art. 37) e a Shopee barra.
 2. **Descontos** (modelo de "Editar Descontos em Massa" da promoção): anúncios ACIMA da margem
    entram com o preço de desconto = preço recomendado (o da margem desejada), opcionalmente
@@ -193,10 +193,12 @@ def read_sales_sheet(raw: bytes) -> tuple[list[SheetRow], dict[str, str]]:
 
 
 def decide(sheet_rows: list[SheetRow], fix_rows: list, *, max_discount_pct: float | None = None,
-           ending_90: bool = True) -> Plan:
+           ending_90: bool = True, direct: bool = False) -> Plan:
     """Para cada linha da planilha: sobe o preço (abaixo da margem), dá desconto (acima) ou fica fora.
 
     fix_rows: linhas da Correção de preço (``price_fix.build``) — só as da Shopee são usadas.
+    direct: sobe direto ao preço ideal, sem a regra dos 3% por semana (escolha da pessoa nesta tela —
+    pedido do dono em 08/12/2026; a Correção de preço continua com os 3%).
     """
     from app.models.enums import Channel
 
@@ -216,6 +218,8 @@ def decide(sheet_rows: list[SheetRow], fix_rows: list, *, max_discount_pct: floa
             d.reason = "Sem preço recomendado (taxas altas demais para a margem)"
         elif abs(fix.current_cents - s.price_cents) > 1:
             d.reason = "Preço na Shopee diferente do lido pelo painel (espere a próxima leitura)"
+        elif fix.ideal_cents > s.price_cents and direct:
+            d.kind, d.new_cents = "preco", fix.ideal_cents
         elif fix.ideal_cents > s.price_cents:
             step = fix.this_week
             if step and step.price_cents > s.price_cents:

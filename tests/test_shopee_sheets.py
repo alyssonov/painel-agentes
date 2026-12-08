@@ -100,6 +100,9 @@ def test_decide_sobe_desconta_e_deixa_de_fora():
     # Preço diferente do lido pelo painel, ou já subiu nesta semana: fica de fora.
     other = ss.decide(rows, [_fix("100", 4900, 5590, step=5050), _fix("200-901", 3000, 2590)])
     assert other.prices == [] and "diferente do lido" in other.skipped[0].reason
+    direct = ss.decide(rows, FIXES, direct=True)  # sem a regra dos 3%: direto ao ideal
+    assert [(d.row.product_id, d.new_cents) for d in direct.prices] == [("100", 5590)]
+    assert ss.decide(rows, [_fix("100", 5000, 5590, done=True)], direct=True).prices[0].new_cents == 5590
     sold_out = ss.decide(rows, [_fix("200-902", 4000, 3590)])  # estoque 0 na planilha: sem desconto
     assert sold_out.discounts == [] and "Sem estoque" in sold_out.skipped[2].reason
     done = ss.decide(rows, [_fix("100", 5000, 5590, done=True)])

@@ -418,7 +418,8 @@ def shopee_sheets_page(request: Request, db: Session = Depends(get_db), user: Us
 
 @router.post("/shopee-planilhas", dependencies=[Depends(verify_csrf)])
 async def shopee_sheets_build(request: Request, arquivo: UploadFile = File(...), desconto_max: str = Form(""),
-                              db: Session = Depends(get_db), user: User = Depends(current_user)):
+                              direto: str = Form(""), db: Session = Depends(get_db),
+                              user: User = Depends(current_user)):
     import secrets
 
     from app.agents.config import has_real_data
@@ -434,7 +435,7 @@ async def shopee_sheets_build(request: Request, arquivo: UploadFile = File(...),
         sheet_rows, _cols = ss.read_sales_sheet(raw)
         target, ending_90 = pf.get_target(db), pf.get_ending_90(db)
         rows = pf.build(db, target_pct=target, ending_90=ending_90, demo=not has_real_data(db))
-        plan = ss.decide(sheet_rows, rows, max_discount_pct=max_pct, ending_90=ending_90)
+        plan = ss.decide(sheet_rows, rows, max_discount_pct=max_pct, ending_90=ending_90, direct=direto == "1")
         token = secrets.token_hex(16)
         folder = _sheets_dir()
         if plan.prices:
@@ -447,10 +448,12 @@ async def shopee_sheets_build(request: Request, arquivo: UploadFile = File(...),
         return RedirectResponse(SHEETS_URL, status_code=303)
     audit.record(db, actor=f"user:{user.id}", event="precificacao.planilhas_shopee",
                  details={"linhas": len(sheet_rows), "precos": len(plan.prices), "descontos": len(plan.discounts),
-                          "fora": len(plan.skipped), "desconto_max": max_pct, "margem": target})
+                          "fora": len(plan.skipped), "desconto_max": max_pct, "margem": target,
+                          "direto_ao_ideal": direto == "1"})
     db.commit()
     return render(request, "shopee_sheets.html", {"target": target, "weekly_pct": pf.WEEKLY_PCT, "plan": plan,
                                                   "token": token, "max_pct": max_pct, "limit": ss.DISCOUNT_LIMIT,
+                                                  "direct": direto == "1",
                                                   "file_name": (arquivo.filename or "")[:80]}, db=db)
 
 
