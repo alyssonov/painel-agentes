@@ -1,0 +1,92 @@
+{% extends "app_layout.html" %}
+{% block title %}Planilhas da Shopee{% endblock %}
+{% block page_title %}Precificação{% endblock %}
+{% block page_subtitle %}<p class="muted">Preenche as planilhas de preço e de desconto da Shopee com os preços recomendados.</p><details class="howto"><summary>Como funciona?</summary><div class="howto-body"><p><strong>Abaixo da margem de {{ ('%g'|format(target)).replace('.', ',') }}%:</strong> o preço sobe o passo desta semana da Correção de preço (no máximo {{ '%.0f'|format(weekly_pct) }}%), sem desconto.</p><p><strong>Acima da margem:</strong> entra na promoção com o preço de desconto igual ao recomendado.</p><p>Nada é enviado à Shopee: você baixa os arquivos e envia lá. O estoque não é mexido.</p></div></details>{% endblock %}
+{% block content %}
+{% set pricing_tab = 'shopee' %}{% include "partials/pricing_tabs.html" %}
+
+<section class="card sheet-card" aria-labelledby="ss-title">
+  <div class="sheet-head">
+    <div>
+      <h2 id="ss-title" class="card-title">1. Envie a planilha "Informações de vendas"</h2>
+      <p class="muted small">Na Shopee: Meus Produtos → Editar em Massa → Modelo "Informações de vendas" → Gerar → Baixar.</p>
+    </div>
+  </div>
+  <form method="post" action="/precificacao/shopee-planilhas" enctype="multipart/form-data" class="sheet-form" data-file-form>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <label class="file-drop">
+      <input class="sr-only" type="file" name="arquivo" accept=".xlsx" required data-file-input>
+      <span class="file-drop-icon" aria-hidden="true">⇪</span>
+      <span class="file-drop-text" data-file-name>Escolha a planilha da Shopee (.xlsx)</span>
+      <span class="btn btn-secondary btn-sm">Escolher arquivo</span>
+    </label>
+    <label class="field field-inline" title="Opcional: nenhum produto passa deste desconto, mesmo que o preço recomendado seja menor.">
+      <span>Desconto máximo</span>
+      <span class="input-suffix"><input type="text" name="desconto_max" inputmode="decimal" placeholder="sem limite" value="{{ ('%g'|format(max_pct)).replace('.', ',') if max_pct else '' }}"><span>%</span></span></label>
+    <button class="btn btn-primary" type="submit" data-file-submit disabled>Preencher</button>
+  </form>
+</section>
+
+{% if plan %}
+<section class="stats" aria-label="Resumo">
+  <article class="card stat tone-warn"><p class="stat-label">Preço sobe</p>
+    <p class="stat-value">{{ plan.prices|length }}</p><p class="stat-foot">abaixo da margem · passo desta semana</p></article>
+  <article class="card stat tone-ok"><p class="stat-label">Entram no desconto</p>
+    <p class="stat-value">{{ plan.discounts|length }}</p><p class="stat-foot">acima da margem · preço recomendado</p></article>
+  <article class="card stat"><p class="stat-label">Ficam de fora</p>
+    <p class="stat-value">{{ plan.skipped|length }}</p><p class="stat-foot">{{ (plan.decisions|length)|plural('linha') }} na planilha</p></article>
+</section>
+
+<section class="card" aria-labelledby="ss-down">
+  <h2 id="ss-down" class="card-title">2. Baixe e envie na Shopee</h2>
+  <div class="ss-downloads">
+    <div class="ss-download">
+      <p><strong>Preços</strong> · {{ plan.prices|length|plural('produto') }}</p>
+      <p class="muted small">Meus Produtos → Editar em Massa → Envio. Envie logo: a planilha também leva o estoque de agora.</p>
+      {% if plan.prices %}<a class="btn btn-primary" href="/precificacao/shopee-planilhas/{{ token }}/precos">Baixar planilha de preços</a>
+      {% else %}<p class="muted small">Nenhum preço para subir esta semana.</p>{% endif %}
+    </div>
+    <div class="ss-download">
+      <p><strong>Descontos</strong> · {{ plan.discounts|length|plural('produto') }}</p>
+      <p class="muted small">Central de Marketing → Desconto → a promoção → Editar Descontos em Massa → Etapa 2.{% if plan.discount_parts > 1 %} A Shopee aceita {{ limit }} produtos por arquivo: envie uma parte de cada vez.{% endif %}</p>
+      {% for part in range(1, plan.discount_parts + 1) %}<a class="btn btn-primary" href="/precificacao/shopee-planilhas/{{ token }}/desconto-{{ part }}">Baixar planilha de descontos{% if plan.discount_parts > 1 %} (parte {{ part }}){% endif %}</a> {% endfor %}
+      {% if not plan.discounts %}<p class="muted small">Nenhum produto acima da margem.</p>{% endif %}
+    </div>
+  </div>
+  <p class="muted small">Os arquivos ficam disponíveis por 1 dia. Depois de enviar, confira em "Registros" na Shopee se alguma linha falhou.</p>
+</section>
+
+{% if plan.prices %}
+<details class="card fold-card">
+  <summary class="fold-summary"><span class="card-title">Preços que sobem ({{ plan.prices|length }})</span></summary>
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th>Produto</th><th class="num">Hoje</th><th class="num">Novo</th></tr></thead>
+    <tbody>{% for d in plan.prices %}<tr><td>{{ d.row.name }}{% if d.row.variation_name %} <span class="muted small">({{ d.row.variation_name }})</span>{% endif %}</td>
+      <td class="num">{{ d.row.price_cents|brl }}</td><td class="num t-strong">{{ d.new_cents|brl }}</td></tr>{% endfor %}</tbody>
+  </table></div>
+</details>
+{% endif %}
+{% if plan.discounts %}
+<details class="card fold-card">
+  <summary class="fold-summary"><span class="card-title">Descontos ({{ plan.discounts|length }})</span></summary>
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th>Produto</th><th class="num">Preço</th><th class="num">Com desconto</th><th class="num">Desconto</th></tr></thead>
+    <tbody>{% for d in plan.discounts %}<tr><td>{{ d.row.name }}{% if d.row.variation_name %} <span class="muted small">({{ d.row.variation_name }})</span>{% endif %}</td>
+      <td class="num">{{ d.row.price_cents|brl }}</td><td class="num t-strong">{{ d.new_cents|brl }}</td>
+      <td class="num">{{ '%.0f'|format(d.discount_pct) }}%</td></tr>{% endfor %}</tbody>
+  </table></div>
+</details>
+{% endif %}
+{% if plan.skipped %}
+<details class="card fold-card">
+  <summary class="fold-summary"><span class="card-title">Ficaram de fora ({{ plan.skipped|length }})</span></summary>
+  <ul class="ss-reasons">{% for reason, n in plan.skipped_by_reason() %}<li><strong>{{ n }}</strong> · {{ reason }}</li>{% endfor %}</ul>
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th>Produto</th><th>Motivo</th></tr></thead>
+    <tbody>{% for d in plan.skipped %}<tr><td>{{ d.row.name }}{% if d.row.variation_name %} <span class="muted small">({{ d.row.variation_name }})</span>{% endif %}</td>
+      <td class="small">{{ d.reason }}</td></tr>{% endfor %}</tbody>
+  </table></div>
+</details>
+{% endif %}
+{% endif %}
+{% endblock %}

@@ -1550,3 +1550,11 @@ select.is-open { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent
 .person-add { grid-template-columns: auto minmax(0, 1fr); align-items: center; align-content: center;
   border-style: dashed; background: transparent; text-decoration: none; }
 .person-add:hover { border-color: var(--accent); }
+
+/* Precificação → Planilhas da Shopee (08/12/2026). */
+.ss-downloads { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px; margin: 10px 0; }
+.ss-download { display: grid; gap: 8px; align-content: start; padding: 14px; border: 1px solid var(--line);
+  border-radius: var(--radius-lg); background: var(--card-2); }
+.ss-download p { margin: 0; }
+.ss-download .btn { justify-self: start; }
+.ss-reasons { margin: 10px 0; padding-left: 18px; display: grid; gap: 4px; font-size: 13.5px; }

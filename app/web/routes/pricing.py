@@ -9,8 +9,8 @@ aprovação. A tabela de taxas da Shopee/TikTok é editável em /precificacao/ta
 
 import copy
 
-from fastapi import APIRouter, Depends, Form, Request
-from fastapi.responses import RedirectResponse
+from fastapi import APIRouter, Depends, File, Form, Request, UploadFile
+from fastapi.responses import RedirectResponse, Response
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -379,3 +379,93 @@ def price_gap_page(request: Request, db: Session = Depends(get_db), user: User =
 
     return render(request, "price_gaps.html", {"rows": price_gaps(db, demo=not has_real_data(db)),
                                                "gap": PRICE_GAP_PCT}, db=db)
+
+
+# ---------------------------------------------------------------- Planilhas da Shopee
+# A pessoa envia a planilha "Informações de vendas" baixada da Shopee; o painel devolve a de preços
+# (quem está abaixo da margem sobe o passo desta semana) e a de descontos (quem está acima entra com
+# o preço recomendado). Nada é enviado à Shopee: os arquivos ficam por 1 dia numa pasta temporária,
+# só para baixar (ver app/services/shopee_sheets.py).
+
+SHEETS_URL = "/precificacao/shopee-planilhas"
+SHEETS_MAX_AGE = 24 * 3600
+XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+
+
+def _sheets_dir():
+    import tempfile
+    import time
+    from pathlib import Path
+
+    folder = Path(tempfile.gettempdir()) / "gerente-planilhas-shopee"
+    folder.mkdir(exist_ok=True)
+    for old in folder.glob("*.xlsx"):  # limpa os de mais de 1 dia
+        try:
+            if time.time() - old.stat().st_mtime > SHEETS_MAX_AGE:
+                old.unlink()
+        except OSError:
+            pass
+    return folder
+
+
+@router.get("/shopee-planilhas")
+def shopee_sheets_page(request: Request, db: Session = Depends(get_db), user: User = Depends(current_user)):
+    from app.services import price_fix as pf
+
+    return render(request, "shopee_sheets.html", {"target": pf.get_target(db), "weekly_pct": pf.WEEKLY_PCT,
+                                                  "plan": None}, db=db)
+
+
+@router.post("/shopee-planilhas", dependencies=[Depends(verify_csrf)])
+async def shopee_sheets_build(request: Request, arquivo: UploadFile = File(...), desconto_max: str = Form(""),
+                              db: Session = Depends(get_db), user: User = Depends(current_user)):
+    import secrets
+
+    from app.agents.config import has_real_data
+    from app.services import price_fix as pf
+    from app.services import shopee_sheets as ss
+
+    raw = await arquivo.read(ss.MAX_UPLOAD + 1)
+    max_pct = parse_percent(desconto_max) if desconto_max.strip() else None
+    if desconto_max.strip() and (max_pct is None or not 0 < max_pct < 90):
+        flash(request, "Desconto máximo: informe um % entre 1 e 89 (ou deixe em branco).", "erro")
+        return RedirectResponse(SHEETS_URL, status_code=303)
+    try:
+        sheet_rows, _cols = ss.read_sales_sheet(raw)
+        target, ending_90 = pf.get_target(db), pf.get_ending_90(db)
+        rows = pf.build(db, target_pct=target, ending_90=ending_90, demo=not has_real_data(db))
+        plan = ss.decide(sheet_rows, rows, max_discount_pct=max_pct, ending_90=ending_90)
+        token = secrets.token_hex(16)
+        folder = _sheets_dir()
+        if plan.prices:
+            (folder / f"{user.id}-{token}-precos.xlsx").write_bytes(ss.build_price_sheet(raw, plan))
+        for part in range(1, plan.discount_parts + 1):
+            (folder / f"{user.id}-{token}-desconto-{part}.xlsx").write_bytes(ss.build_discount_sheet(plan, part))
+    except (ss.SheetError, ValueError) as exc:
+        message = str(exc) if isinstance(exc, ss.SheetError) else "Não consegui ler a planilha. Baixe de novo na Shopee."
+        flash(request, message, "erro")
+        return RedirectResponse(SHEETS_URL, status_code=303)
+    audit.record(db, actor=f"user:{user.id}", event="precificacao.planilhas_shopee",
+                 details={"linhas": len(sheet_rows), "precos": len(plan.prices), "descontos": len(plan.discounts),
+                          "fora": len(plan.skipped), "desconto_max": max_pct, "margem": target})
+    db.commit()
+    return render(request, "shopee_sheets.html", {"target": target, "weekly_pct": pf.WEEKLY_PCT, "plan": plan,
+                                                  "token": token, "max_pct": max_pct, "limit": ss.DISCOUNT_LIMIT,
+                                                  "file_name": (arquivo.filename or "")[:80]}, db=db)
+
+
+@router.get("/shopee-planilhas/{token}/{kind}")
+def shopee_sheets_download(token: str, kind: str, db: Session = Depends(get_db), user: User = Depends(current_user)):
+    """Baixa um arquivo gerado (só quem gerou; vale 1 dia)."""
+    import re as _re
+
+    from fastapi import HTTPException
+
+    if not _re.fullmatch(r"[0-9a-f]{32}", token) or not _re.fullmatch(r"precos|desconto-\d{1,2}", kind):
+        raise HTTPException(status_code=404)
+    path = _sheets_dir() / f"{user.id}-{token}-{kind}.xlsx"
+    if not path.is_file():
+        raise HTTPException(status_code=404, detail="Arquivo vencido: envie a planilha de novo.")
+    name = "shopee-precos.xlsx" if kind == "precos" else f"shopee-{kind}.xlsx"
+    return Response(path.read_bytes(), media_type=XLSX,
+                    headers={"Content-Disposition": f'attachment; filename="{name}"'})
