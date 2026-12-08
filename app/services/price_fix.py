@@ -526,3 +526,44 @@ def mark_done(db: Session, listing: Listing, target_cents: int, user_id: int) ->
 
 def unmark(db: Session, fix: PriceFix) -> None:
     db.delete(fix)
+
+
+ML_LIST_HEADER = ["O que fazer", "Código do anúncio", "Título", "Variação", "SKU", "Preço hoje",
+                  "Preço novo do anúncio", "Preço com desconto", "Desconto (%)", "Margem hoje (%)",
+                  "Margem no preço final (%)", "Atenção"]
+
+
+def ml_price_list(rows: list[FixRow]) -> list[list]:
+    """Lista do Mercado Livre para corrigir à mão (Editor em massa e Central de promoções) — 08/12/2026.
+
+    Abaixo da margem: sobe o preço do anúncio até o ideal, sem desconto. Acima: o preço do anúncio
+    fica como está (é um preço real) e o desconto leva ao ideal. Nunca sobe o preço para dar desconto
+    (CDC art. 37). Só leitura: nada é enviado ao Mercado Livre.
+    """
+    def pct(value):
+        return round(value, 1) if value is not None else None
+
+    def money(cents):
+        return round(cents / 100, 2) if cents else None
+
+    up, down = [], []
+    for r in rows:
+        if r.listing.channel != Channel.ML or not r.ideal_cents or not r.current_cents or r.margin_pct is None:
+            continue
+        if r.ideal_cents == r.current_cents:
+            continue
+        notes = []
+        if r.suspicious:
+            notes.append("preço ideal mais que o dobro do atual: confira custo e taxas")
+        base = [r.listing.item_id, r.listing.title, r.listing.variation_label or "", r.listing.sku or "",
+                money(r.current_cents)]
+        if r.below:
+            up.append((-r.gap_pct, ["Subir o preço", *base, money(r.ideal_cents), None, None, pct(r.margin_pct),
+                                    pct(r.margin_at(r.ideal_cents)), "; ".join(notes)]))
+        else:
+            off = (r.current_cents - r.ideal_cents) / r.current_cents * 100
+            if off < 5:
+                notes.append("desconto menor que 5%: o Mercado Livre pode não aceitar")
+            down.append((-off, ["Criar desconto", *base, None, money(r.ideal_cents), round(off, 1),
+                                pct(r.margin_pct), pct(r.margin_at(r.ideal_cents)), "; ".join(notes)]))
+    return [row for _key, row in sorted(up, key=lambda t: t[0])] + [row for _key, row in sorted(down, key=lambda t: t[0])]

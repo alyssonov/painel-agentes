@@ -98,6 +98,25 @@ def save_target(request: Request, margem: str = Form(""), final90: str = Form(""
     return RedirectResponse("/precificacao", status_code=303)
 
 
+@router.get("/correcao/lista-ml")
+def ml_price_list_download(db: Session = Depends(get_db), user: User = Depends(current_user)):
+    """Planilha do Mercado Livre para corrigir à mão: quem sobe de preço e quem ganha desconto (só leitura)."""
+    from app.agents.config import has_real_data
+    from app.core.timeutil import local_today
+    from app.services import price_fix as pf
+    from app.services.shopee_sheets import simple_xlsx
+
+    rows = pf.build(db, target_pct=pf.get_target(db), ending_90=pf.get_ending_90(db), demo=not has_real_data(db))
+    data = pf.ml_price_list(rows)
+    audit.record(db, actor=f"user:{user.id}", event="precificacao.lista_ml_baixada", target_type="precificacao",
+                 target_id="lista-ml", details={"linhas": len(data)})
+    db.commit()
+    name = f"mercado-livre-precos-{local_today().isoformat()}.xlsx"
+    return Response(simple_xlsx(pf.ML_LIST_HEADER, data),
+                    media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                    headers={"Content-Disposition": f'attachment; filename="{name}"'})
+
+
 @router.post("/correcao/{listing_id}", dependencies=[Depends(verify_csrf)])
 def check_step(listing_id: int, request: Request, preco: int = Form(0), desfazer: int = Form(0), volta: str = Form(""),
                db: Session = Depends(get_db), user: User = Depends(current_user)):

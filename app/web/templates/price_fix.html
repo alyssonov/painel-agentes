@@ -22,6 +22,7 @@
     <span>Esta semana: <strong>{{ summary.semana_feitos }} de {{ summary.semana_total }}</strong> {{ summary.semana_total|plural_words('preço corrigido') }}</span>
     {% if summary.max_semanas %}<span>O mais demorado chega em <strong>{{ summary.max_semanas|plural('semana') }}</strong></span>{% endif %}
     {% if summary.sem_custo %}<span class="text-warn">{{ summary.sem_custo }} sem custo (não dá para calcular)</span>{% endif %}
+    <a class="btn btn-ghost" href="/precificacao/correcao/lista-ml" title="Planilha para corrigir no Mercado Livre: quem sobe de preço (até o ideal) e quem ganha desconto (até o ideal). Nada é enviado.">Baixar lista do Mercado Livre</a>
   </div>
   {% if summary.semana_total %}<progress class="goal-bar" max="{{ summary.semana_total }}" value="{{ summary.semana_feitos }}"></progress>{% endif %}
 </section>

@@ -397,16 +397,20 @@ def build_discount_sheet(plan: Plan, part: int = 1) -> bytes:
     relato do dono em 08/12/2026.)
     """
     items = plan.discounts[(part - 1) * DISCOUNT_LIMIT: part * DISCOUNT_LIMIT]
-    letters = "ABCDEFGHI"
-    lines = ["<row r=\"1\">" + "".join(_cell(f"{letters[i]}1", h) for i, h in enumerate(DISCOUNT_HEADER)) + "</row>"]
-    for n, d in enumerate(items, start=2):
-        s = d.row
-        values = [s.product_id, s.name, s.parent_sku, s.variation_id,
-                  s.variation_name, s.sku, float(_money(s.price_cents)), float(_money(d.new_cents)), None]
+    rows = [[d.row.product_id, d.row.name, d.row.parent_sku, d.row.variation_id, d.row.variation_name, d.row.sku,
+             float(_money(d.row.price_cents)), float(_money(d.new_cents)), None] for d in items]
+    return simple_xlsx(DISCOUNT_HEADER, rows)
+
+
+def simple_xlsx(header: list[str], rows: list[list]) -> bytes:
+    """Planilha .xlsx mínima (uma aba, textos e números, sem estilos) — abre no Excel e no LibreOffice."""
+    letters = [chr(65 + i) for i in range(len(header))]
+    lines = ["<row r=\"1\">" + "".join(_cell(f"{letters[i]}1", h) for i, h in enumerate(header)) + "</row>"]
+    for n, values in enumerate(rows, start=2):
         lines.append(f'<row r="{n}">' + "".join(_cell(f"{letters[i]}{n}", v) for i, v in enumerate(values)) + "</row>")
     sheet = ('<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
              '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
-             f'<dimension ref="A1:I{len(items) + 1}"/><sheetData>{"".join(lines)}</sheetData></worksheet>')
+             f'<dimension ref="A1:{letters[-1]}{len(rows) + 1}"/><sheetData>{"".join(lines)}</sheetData></worksheet>')
     parts = {
         "[Content_Types].xml": '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
         '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'

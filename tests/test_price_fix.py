@@ -207,3 +207,26 @@ def test_aviso_quando_o_ideal_passa_do_dobro(db):
     listing, p = _ml_setup(db, price=5000, cost=9000)  # custo maior que o preço
     r = pf.build(db, target_pct=20, ending_90=True)[0]
     assert r.suspicious and r.now_calc is not None and r.ideal_calc is not None
+
+
+def test_lista_do_mercado_livre_sobe_ou_desconta(logged_client, db):
+    import io
+    import zipfile
+
+    cheap, _p = _ml_setup(db, price=12000, cost=9000)       # abaixo da margem → sobe o preço
+    p2 = Product(sku="CAP-02", name="Capacete Aberto", cost_cents=3000)
+    db.add(p2)
+    db.flush()
+    db.add(Listing(channel=Channel.ML, external_id="MLB2", item_id="MLB2", title="Capacete Aberto",
+                   price_cents=30000, status="active", product_id=p2.id, synced_at=utcnow()))  # acima → desconto
+    db.commit()
+    rows = pf.ml_price_list(pf.build(db, target_pct=10, ending_90=True))
+    assert [r[0] for r in rows] == ["Subir o preço", "Criar desconto"]
+    up, down = rows
+    assert up[1] == "MLB1" and up[6] > 120 and up[7] is None and up[10] >= 10 - 0.05
+    assert down[1] == "MLB2" and down[6] is None and down[7] < 300 and down[8] > 5 and down[10] >= 10 - 0.05
+    resp = logged_client.get("/precificacao/correcao/lista-ml")
+    assert resp.status_code == 200 and "attachment" in resp.headers["content-disposition"]
+    xml = zipfile.ZipFile(io.BytesIO(resp.content)).read("xl/worksheets/sheet1.xml").decode()
+    assert "Criar desconto" in xml and "MLB1" in xml
+    assert "Baixar lista do Mercado Livre" in logged_client.get("/precificacao").text
