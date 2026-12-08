@@ -524,3 +524,66 @@ def shopee_sheets_download(token: str, kind: str, db: Session = Depends(get_db),
     name = "shopee-precos.xlsx" if kind == "precos" else f"shopee-{kind}.xlsx"
     return Response(path.read_bytes(), media_type=XLSX,
                     headers={"Content-Disposition": f'attachment; filename="{name}"'})
+
+
+# ---------------------------------------------------------------- Planilha do Mercado Livre
+# A pessoa envia a planilha de anúncios baixada do ML (Alterar pelo Excel); o painel devolve o mesmo
+# arquivo só com as linhas cujo preço muda, no preço ideal da Correção de preço. Nada é enviado ao ML
+# (ver app/services/ml_sheet.py). Os arquivos ficam 1 dia na mesma pasta temporária da Shopee.
+
+ML_SHEET_URL = "/precificacao/ml-planilha"
+
+
+@router.get("/ml-planilha")
+def ml_sheet_page(request: Request, db: Session = Depends(get_db), user: User = Depends(current_user)):
+    from app.services import price_fix as pf
+
+    return render(request, "ml_sheet.html", {"target": pf.get_target(db), "ads": pf.get_ads_pct(db),
+                                             "plan": None}, db=db)
+
+
+@router.post("/ml-planilha", dependencies=[Depends(verify_csrf)])
+async def ml_sheet_build(request: Request, arquivo: UploadFile = File(...), baixar: str = Form(""),
+                         db: Session = Depends(get_db), user: User = Depends(current_user)):
+    import secrets
+
+    from app.agents.config import has_real_data
+    from app.services import ml_sheet as ms
+    from app.services import price_fix as pf
+
+    raw = await arquivo.read(ms.MAX_UPLOAD + 1)
+    try:
+        sheet_rows, _cols = ms.read_ml_sheet(raw)
+        target = pf.get_target(db)
+        rows = pf.build(db, target_pct=target, ending_90=pf.get_ending_90(db), demo=not has_real_data(db))
+        plan = ms.decide(sheet_rows, rows, lower=baixar == "1")
+        token = secrets.token_hex(16)
+        if plan.changes:
+            (_sheets_dir() / f"{user.id}-{token}-ml.xlsx").write_bytes(ms.build_ml_sheet(raw, plan))
+    except (ms.SheetError, ValueError) as exc:
+        message = str(exc) if isinstance(exc, ms.SheetError) else f"Não consegui ler a planilha. {ms.HELP}"
+        flash(request, message, "erro")
+        return RedirectResponse(ML_SHEET_URL, status_code=303)
+    audit.record(db, actor=f"user:{user.id}", event="precificacao.planilha_ml",
+                 details={"linhas": len(sheet_rows), "sobem": len(plan.of("sobe")), "descem": len(plan.of("desce")),
+                          "fora": len(plan.of("fora")), "margem": target, "baixar_acima": baixar == "1"})
+    db.commit()
+    return render(request, "ml_sheet.html", {"target": target, "ads": pf.get_ads_pct(db), "plan": plan,
+                                             "token": token, "lower": baixar == "1",
+                                             "file_name": (arquivo.filename or "")[:80]}, db=db)
+
+
+@router.get("/ml-planilha/{token}")
+def ml_sheet_download(token: str, user: User = Depends(current_user)):
+    """Baixa a planilha gerada (só quem gerou; vale 1 dia)."""
+    import re as _re
+
+    from fastapi import HTTPException
+
+    if not _re.fullmatch(r"[0-9a-f]{32}", token):
+        raise HTTPException(status_code=404)
+    path = _sheets_dir() / f"{user.id}-{token}-ml.xlsx"
+    if not path.is_file():
+        raise HTTPException(status_code=404, detail="Arquivo vencido: envie a planilha de novo.")
+    return Response(path.read_bytes(), media_type=XLSX,
+                    headers={"Content-Disposition": 'attachment; filename="mercadolivre-precos.xlsx"'})

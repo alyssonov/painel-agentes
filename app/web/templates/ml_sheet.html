@@ -1,0 +1,74 @@
+{% extends "app_layout.html" %}
+{% block title %}Planilha do ML{% endblock %}
+{% block page_title %}Precificação{% endblock %}
+{% block page_subtitle %}<p class="muted">Preenche a planilha de anúncios do Mercado Livre com o preço ideal.</p><details class="howto"><summary>Como funciona?</summary><div class="howto-body"><p><strong>Preço ideal:</strong> a conta da Correção de preço — margem de {{ ('%g'|format(target)).replace('.', ',') }}% + {{ ('%g'|format(ads)).replace('.', ',') }}% de publicidade + taxa real do ML.</p><p><strong>Abaixo da margem:</strong> o preço sobe para o ideal. <strong>Acima:</strong> fica como está, a não ser que você marque "Baixar ao preço ideal".</p><p>O preço de hoje é o da planilha (o real do ML). Nada é enviado ao Mercado Livre: você baixa o arquivo e sobe lá. O arquivo só leva os anúncios que mudam.</p></div></details>{% endblock %}
+{% block content %}
+{% set pricing_tab = 'ml' %}{% include "partials/pricing_tabs.html" %}
+
+<section class="card sheet-card" aria-labelledby="ml-title">
+  <div class="sheet-head">
+    <div>
+      <h2 id="ml-title" class="card-title">1. Envie a planilha de anúncios do Mercado Livre</h2>
+      <p class="muted small">No ML: Anúncios → Alterar pelo Excel → Preço → baixar. Baixe na hora, para o estoque da planilha estar em dia.</p>
+    </div>
+  </div>
+  <form method="post" action="/precificacao/ml-planilha" enctype="multipart/form-data" class="sheet-form" data-file-form>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <label class="file-drop">
+      <input class="sr-only" type="file" name="arquivo" accept=".xlsx" required data-file-input>
+      <span class="file-drop-icon" aria-hidden="true">⇪</span>
+      <span class="file-drop-text" data-file-name>Escolha a planilha do Mercado Livre (.xlsx)</span>
+      <span class="btn btn-secondary btn-sm">Escolher arquivo</span>
+    </label>
+    <label class="check" title="Quem está acima da margem também vai ao preço ideal (quedas de mais de 50% ficam de fora para conferir o custo).">
+      <input type="checkbox" name="baixar" value="1"{% if lower %} checked{% endif %}> Baixar ao preço ideal quem está acima da margem</label>
+    <button class="btn btn-primary" type="submit" data-file-submit disabled>Preencher</button>
+  </form>
+</section>
+
+{% if plan %}
+<section class="stats" aria-label="Resumo">
+  <article class="card stat tone-warn"><p class="stat-label">Preço sobe</p>
+    <p class="stat-value">{{ plan.of('sobe')|length }}</p><p class="stat-foot">abaixo da margem · vai ao ideal</p></article>
+  <article class="card stat tone-ok"><p class="stat-label">Preço desce</p>
+    <p class="stat-value">{{ plan.of('desce')|length }}</p><p class="stat-foot">{{ 'acima da margem · vai ao ideal' if lower else 'opção desligada' }}</p></article>
+  <article class="card stat"><p class="stat-label">Ficam como estão</p>
+    <p class="stat-value">{{ plan.of('fora')|length }}</p><p class="stat-foot">{{ (plan.decisions|length)|plural('linha') }} na planilha</p></article>
+</section>
+
+<section class="card" aria-labelledby="ml-down">
+  <h2 id="ml-down" class="card-title">2. Baixe e suba no Mercado Livre</h2>
+  {% if plan.changes %}
+  <p><a class="btn btn-primary" href="/precificacao/ml-planilha/{{ token }}">Baixar planilha com os preços ({{ plan.changes|length|plural('anúncio') }})</a></p>
+  <p class="muted small">No ML: Anúncios → Alterar pelo Excel → subir o arquivo. Suba logo: a planilha também leva o estoque da hora do download. O arquivo fica disponível por 1 dia.</p>
+  {% else %}<p class="muted small">Nenhum preço para mudar.</p>{% endif %}
+</section>
+
+{% for kind, title in [('sobe', 'Preços que sobem'), ('desce', 'Preços que descem')] %}{% set items = plan.of(kind) %}
+{% if items %}
+<details class="card fold-card">
+  <summary class="fold-summary"><span class="card-title">{{ title }} ({{ items|length }})</span></summary>
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th>Anúncio</th><th class="num">Hoje</th><th class="num">Novo</th><th class="num">Margem hoje</th><th class="num">Margem nova</th></tr></thead>
+    <tbody>{% for d in items %}<tr><td>{{ d.row.title }} <span class="muted small">{{ d.row.item_id }}</span></td>
+      <td class="num">{{ d.row.price_cents|brl }}</td><td class="num t-strong">{{ d.new_cents|brl }}</td>
+      <td class="num">{{ ('%.1f'|format(d.margin_now)).replace('.', ',') ~ '%' if d.margin_now is not none else '—' }}</td>
+      <td class="num">{{ ('%.1f'|format(d.margin_new)).replace('.', ',') ~ '%' if d.margin_new is not none else '—' }}</td></tr>{% endfor %}</tbody>
+  </table></div>
+</details>
+{% endif %}{% endfor %}
+{% if plan.of('fora') %}
+<details class="card fold-card">
+  <summary class="fold-summary"><span class="card-title">Ficam como estão ({{ plan.of('fora')|length }})</span></summary>
+  <ul class="ss-reasons">{% for reason, n in plan.skipped_by_reason() %}<li><strong>{{ n }}</strong> · {{ reason }}</li>{% endfor %}</ul>
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th>Anúncio</th><th class="num">Hoje</th><th class="num">Ideal</th><th>Motivo</th></tr></thead>
+    <tbody>{% for d in plan.of('fora') %}<tr><td>{{ d.row.title }} <span class="muted small">{{ d.row.item_id }}</span></td>
+      <td class="num">{{ d.row.price_cents|brl if d.row.price_cents else '—' }}</td>
+      <td class="num">{{ d.new_cents|brl if d.new_cents else '—' }}</td>
+      <td class="small">{{ d.reason }}</td></tr>{% endfor %}</tbody>
+  </table></div>
+</details>
+{% endif %}
+{% endif %}
+{% endblock %}
