@@ -196,7 +196,8 @@ def test_correcao_alcanca_anuncio_sem_referencia_e_promocao_vira_aviso(db):
     db.commit()
     rows = {x.ref.item_id: x for x in preview(db, Rule("ideal_exato", 0, True))[0]}
     assert rows["MLB77"].selectable and rows["MLB77"].ref.status is None  # linha criada para o anúncio
-    assert rows["MLB78"].selectable and "estava em promoção no ML: confira" in rows["MLB78"].warnings
+    # O preço do anúncio (lido de hora em hora) substitui o da referência, que é lida a cada 12 h.
+    assert rows["MLB78"].selectable and rows["MLB78"].ref.current_cents == 1500
     assert rows["MLB78"].blocked is None
     # O agente de Preços ignora a linha criada (sem referência do ML).
     assert db.scalar(select(PriceReference).where(PriceReference.item_id == "MLB77")).verdict is None

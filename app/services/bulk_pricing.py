@@ -229,10 +229,12 @@ def _ensure_refs(db: Session, ideal: dict) -> None:
             row = PriceReference(channel=Channel.ML, item_id=item_id, checked_at=utcnow(),
                                  is_demo=demo)
             db.add(row)
-        elif row.status is not None:
-            continue  # tem referência do ML: a leitura periódica cuida dela
-        row.title = fix.listing.title
+        # Preço do anúncio (lido de hora em hora) é o mais atual: a referência do ML só é lida a cada 12 h e
+        # em 08/12/2026 mostrava preços que o ML nunca aplicou (conferido com a planilha do ML do dono).
         row.current_cents = row.listed_cents = fix.listing.price_cents
+        if row.status is not None:
+            continue  # o resto vem da referência do ML
+        row.title = fix.listing.title
         row.has_variations = variations
         row.product_id = fix.listing.product_id if not variations else None
     db.flush()
