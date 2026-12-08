@@ -291,7 +291,7 @@ def test_anuncios_da_shopee_com_preco_estoque_e_compatibilidade(db, shopee_accou
     assert run.status == SyncStatus.OK and run.counts["anuncios"] == 2, run.error
     rows = {r.item_id: r for r in db.scalars(select(Listing).where(Listing.channel == "shopee"))}
     assert (rows["777"].product_id, rows["777"].price_cents, rows["777"].available_quantity, rows["777"].status) == \
-        (p.id, 8990, 12, "active")
+        (p.id, 9990, 12, "active")  # preço do anúncio = original_price (não o com desconto da promoção)
     assert rows["888"].status == "paused" and rows["888"].product_id is None
     # Estoque por lugar (stock_info_v2): armazém da Shopee (Full), com a loja e reservado.
     assert (rows["777"].full_quantity, rows["777"].seller_quantity, rows["777"].reserved_quantity) == (8, 4, 2)

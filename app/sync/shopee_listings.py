@@ -67,7 +67,11 @@ def sync_shopee_listings(db: Session, client: ShopeeClient, account, started) ->
         row.sku = sku
         row.product_id = by_sku.get(sku.lower()) if sku else row.product_id
         row.title = str(item.get("item_name") or row.title or "Anúncio")[:255]
-        row.price_cents = to_cents(price.get("current_price") or price.get("original_price")) or row.price_cents or 0
+        # Preço do anúncio = original_price (o de antes do desconto da promoção); current_price é o preço
+        # com desconto enquanto a promoção está ativa (price_info em v2.product.get_item_base_info /
+        # get_model_list). Com current_price, o painel achava que o preço normal tinha caído na promoção
+        # e a Correção de preço e as Planilhas da Shopee se perdiam (dono, 08/12/2026).
+        row.price_cents = to_cents(price.get("original_price") or price.get("current_price")) or row.price_cents or 0
         row.available_quantity = int(stock or 0)
         row.status = STATUS.get(str(item.get("item_status") or ""), "closed")
         row.fulfillment = bool(item.get("is_fulfillment_by_shopee"))
@@ -170,7 +174,7 @@ def _models(client: ShopeeClient, item_id: str, title: str, item_status: str, by
         row.variation_label = ", ".join(labels)[:120] or None
         row.sku = sku
         row.product_id = by_sku.get(sku.lower()) if sku else row.product_id
-        row.price_cents = to_cents(price.get("current_price") or price.get("original_price")) or 0
+        row.price_cents = to_cents(price.get("original_price") or price.get("current_price")) or 0  # ver acima
         row.available_quantity = int(stock or 0)
         row.status = MODEL_STATUS.get(str(model.get("model_status") or ""), None) or item_status
         row.fulfillment = bool(model.get("is_fulfillment_by_shopee"))
