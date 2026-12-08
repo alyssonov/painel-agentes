@@ -251,10 +251,13 @@ def decide(sheet_rows: list[SheetRow], fix_rows: list, *, max_discount_pct: floa
             d.reason = "Produto sem custo (não dá para calcular)"
         elif not fix.ideal_cents:
             d.reason = "Sem preço recomendado (taxas altas demais para a margem)"
-        elif abs(fix.current_cents - s.price_cents) > 1:
-            d.reason = "Preço na Shopee diferente do lido pelo painel (espere a próxima leitura)"
         elif fix.ideal_cents > s.price_cents and direct:
+            # O preço ideal não depende do preço atual: vale o da planilha (acabou de sair da Shopee),
+            # mesmo que o painel ainda não tenha relido os anúncios (leitura a cada 6 h).
             d.kind, d.new_cents = "preco", fix.ideal_cents
+        elif fix.ideal_cents > s.price_cents and abs(fix.current_cents - s.price_cents) > 1:
+            # Os 3% por semana partem do preço que o painel conhece: aqui precisa estar igual.
+            d.reason = "Preço na Shopee diferente do lido pelo painel (espere a próxima leitura)"
         elif fix.ideal_cents > s.price_cents:
             step = fix.this_week
             if step and step.price_cents > s.price_cents:
