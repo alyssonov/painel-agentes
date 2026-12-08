@@ -152,3 +152,27 @@ def test_regra_desconto_ate_o_ideal(logged_client, db):
                                                                 "acao": str(action.id)})
     db.refresh(action)
     assert action.status == ActionStatus.SIMULATED and r.status_code == 200
+
+
+def test_ideal_exato_desce_e_lista_sem_propostas_do_agente(db):
+    from app.core import actions as gateway
+    from app.core.db import utcnow
+    from app.models import Listing
+    from app.models.enums import Channel
+    from app.services.bulk_pricing import pending_prices
+
+    high = Product(sku="ALTO", name="Alto", cost_cents=1000)
+    db.add(high)
+    db.flush()
+    db.add(Listing(channel=Channel.ML, external_id="MLB8", item_id="MLB8", title="Alto", price_cents=6800,
+                   status="active", product_id=high.id, synced_at=utcnow()))
+    r = ref(item_id="MLB8", title="Alto", product_id=high.id, current_cents=6800)
+    db.add(r)
+    db.commit()
+    assert {x.ref.item_id: x for x in preview(db, Rule("ideal", 0, True))[0]}["MLB8"].blocked
+    row = {x.ref.item_id: x for x in preview(db, Rule("ideal_exato", 0, True))[0]}["MLB8"]
+    assert row.selectable and row.new_cents < 6800
+    gateway.propose(db, agent_slug="precos", type=ActionType.UPDATE_PRICE, channel="ml", target_type="anuncio",
+                    target_id=r.id, payload={"price_cents": 6100, "old_cents": 6800, "item_id": "MLB8"})
+    db.commit()
+    assert pending_prices(db) == []  # a do Agente de Preços não aparece (nem é aprovada) aqui

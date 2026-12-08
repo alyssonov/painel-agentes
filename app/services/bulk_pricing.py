@@ -26,7 +26,8 @@ from app.services.search import matches, terms
 from app.services.store_settings import get_setting
 from app.services.costs import unit_cost
 
-RULES = {"ideal": "Preço ideal da Correção de preço", "desconto": "Desconto até o preço ideal (acima da margem)",
+RULES = {"ideal": "Preço ideal da Correção de preço", "ideal_exato": "Preço ideal exato (sobe ou desce)",
+         "desconto": "Desconto até o preço ideal (acima da margem)",
          "margem": "Preço para uma margem", "reajuste": "Reajuste em %", "referencia": "Ir para a referência do ML"}
 MAX_ROWS = 300
 MAX_DECIDE = 100  # aprovações por vez (cada uma é uma chamada ao Mercado Livre)
@@ -119,7 +120,7 @@ def preview(db: Session, rule: Rule) -> tuple[list[PreviewRow], float]:
     wanted = terms(rule.q)
     refs = [ref for ref in db.scalars(stmt) if matches(
         wanted, ref.title, ref.item_id, products[ref.product_id].sku if ref.product_id in products else None)]
-    ideal = _ideal_by_item(db) if rule.kind in ("ideal", "desconto") else {}
+    ideal = _ideal_by_item(db) if rule.kind in ("ideal", "ideal_exato", "desconto") else {}
     rows = []
     for ref in refs[:MAX_ROWS]:
         product = products.get(ref.product_id) if ref.product_id else None
@@ -137,21 +138,24 @@ def preview(db: Session, rule: Rule) -> tuple[list[PreviewRow], float]:
         new = profit_new = None
         warnings: list[str] = []
         profit_now = _profit(ref, ref.current_cents, cost, tax_pct, rate) if cost else None
-        if not blocked and rule.kind == "ideal":
-            # Mesma conta da Correção de preço (margem desejada + publicidade + taxa real): só sobe
-            # quem está abaixo da margem; quem está acima recebe desconto, não preço menor (08/12/2026).
+        if not blocked and rule.kind in ("ideal", "ideal_exato"):
+            # Mesma conta da Correção de preço (margem desejada + publicidade + taxa real). "ideal" só sobe
+            # quem está abaixo da margem; "ideal_exato" também desce quem está acima (ex.: preço que outra
+            # regra mexeu hoje — sem desconto em cima de aumento do mesmo dia, 08/12/2026).
             fix = ideal.get(ref.item_id)
             if fix is None or not fix.ideal_cents:
                 blocked = "Sem preço ideal na Correção de preço"
-            elif not fix.below:
+            elif rule.kind == "ideal" and not fix.below:
                 blocked = "Já está na margem (acima dela: dê desconto)"
+            elif fix.ideal_cents == ref.current_cents:
+                blocked = "Já está no preço ideal"
             else:
                 new = fix.ideal_cents
                 margin = fix.margin_at(new)
                 profit_new = round(new * margin / 100) if margin is not None else None
                 change = (new - ref.current_cents) / ref.current_cents * 100 if ref.current_cents else 0
-                if change > BIG_CHANGE_PCT:
-                    warnings.append(f"sobe mais de {BIG_CHANGE_PCT:.0f}%")
+                if abs(change) > BIG_CHANGE_PCT:
+                    warnings.append(f"muda mais de {BIG_CHANGE_PCT:.0f}%")
         elif not blocked and rule.kind == "desconto":
             # Acima da margem: o preço do anúncio fica (é real) e o desconto leva ao ideal. Nunca sobe o
             # preço para dar desconto (CDC art. 37). O ML aceita de 5% a 80% de desconto.
@@ -205,6 +209,8 @@ def describe(rule: Rule) -> str:
         return f"desconto até o preço ideal, por {DISCOUNT_DAYS} dias"
     if rule.kind == "ideal":
         return "preço ideal da Correção de preço"
+    if rule.kind == "ideal_exato":
+        return "preço ideal exato da Correção de preço"
     if rule.kind == "margem":
         text = f"preço para {rule.value:g}% de margem"
     elif rule.kind == "reajuste":
@@ -261,7 +267,10 @@ def _propose_discount(db: Session, row: PreviewRow, *, actor: str) -> None:
 
 def pending_prices(db: Session) -> list[tuple[Action, PriceReference | None]]:
     """Mudanças de preço e descontos da precificação em massa aguardando aprovação (ou que falharam)."""
+    # Só as da precificação em massa: as do Agente de Preços (outra conta, segue a concorrência) ficam na
+    # tela dele — aprovadas aqui em lote junto com as outras, baixaram preços por engano em 08/12/2026.
     rows = list(db.scalars(select(Action).where(
+        Action.topic == "massa",
         (Action.type == ActionType.UPDATE_PRICE)
         | ((Action.type == ActionType.PROMOTION) & (Action.target_type == "anuncio")),
         Action.status.in_([ActionStatus.PENDING, ActionStatus.FAILED])).order_by(Action.created_at.desc())))
