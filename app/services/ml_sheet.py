@@ -30,6 +30,7 @@ from dataclasses import dataclass, field
 from defusedxml import ElementTree
 
 from app.models.enums import Channel
+from app.services.search import matches, terms
 from app.services.shopee_sheets import (
     MAX_UPLOAD, NS, ROW_RE, SheetError, _cell_value, _col, _read_part, _rezip, _shared_strings,
 )
@@ -57,6 +58,7 @@ class MlDecision:
     new_cents: int | None = None
     reason: str = ""
     margin_now: float | None = None
+    cost_cents: int | None = None
     margin_new: float | None = None
 
     @property
@@ -150,8 +152,14 @@ def read_ml_sheet(raw: bytes) -> tuple[list[MlRow], dict[str, str]]:
     return rows, columns
 
 
-def decide(sheet_rows: list[MlRow], fix_rows: list, *, lower: bool = False) -> MlPlan:
-    """Uma decisão por linha da planilha (fix_rows = linhas da Correção de preço)."""
+def decide(sheet_rows: list[MlRow], fix_rows: list, *, lower: bool = False, big: bool = False,
+           query: str = "") -> MlPlan:
+    """Uma decisão por linha da planilha (fix_rows = linhas da Correção de preço).
+
+    ``big``: libera as quedas de mais de 50% (a pessoa conferiu o custo — ex.: protetores de escapamento
+    que vendem bem, 08/12/2026). ``query``: só os anúncios com estas palavras (título, MLB ou SKU).
+    """
+    wanted = terms(query)
     by_item = {r.listing.item_id: r for r in fix_rows if r.listing.channel == Channel.ML}
     count: dict[str, int] = {}
     for s in sheet_rows:
@@ -161,6 +169,9 @@ def decide(sheet_rows: list[MlRow], fix_rows: list, *, lower: bool = False) -> M
         d = MlDecision(s, "fora")
         plan.decisions.append(d)
         fix = by_item.get(s.item_id)
+        if wanted and not matches(wanted, s.title, s.item_id, s.sku):
+            d.reason = "Fora da busca"
+            continue
         if count[s.item_id] > 1:
             d.reason = "Anúncio com variações (ajuste no ML)"
             continue
@@ -173,6 +184,7 @@ def decide(sheet_rows: list[MlRow], fix_rows: list, *, lower: bool = False) -> M
         if not fix.ideal_cents:
             d.reason = "Sem custo (nem no Onix nem no Olist)"
             continue
+        d.cost_cents = getattr(fix, "cost_cents", None)
         d.margin_now = fix.margin_at(s.price_cents)
         d.margin_new = fix.margin_at(fix.ideal_cents)
         # Sem venda conferida em 30 dias e sem a referência do ML, a taxa é a % da Tabela de taxas e o frete
@@ -194,7 +206,7 @@ def decide(sheet_rows: list[MlRow], fix_rows: list, *, lower: bool = False) -> M
             # (08/12/2026, antes desta conferência), subir este o devolve ao de antes.
             d.kind, d.new_cents = "mantem", s.price_cents
             d.reason = "Sem venda em 30 dias: taxa e frete estimados, confira na Calculadora"
-        elif (s.price_cents - fix.ideal_cents) / s.price_cents * 100 > MAX_DROP_PCT:
+        elif not big and (s.price_cents - fix.ideal_cents) / s.price_cents * 100 > MAX_DROP_PCT:
             d.reason = f"Cairia mais de {MAX_DROP_PCT:.0f}%: confira o custo"
             d.new_cents = fix.ideal_cents
         else:

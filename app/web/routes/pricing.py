@@ -544,6 +544,7 @@ def ml_sheet_page(request: Request, db: Session = Depends(get_db), user: User = 
 
 @router.post("/ml-planilha", dependencies=[Depends(verify_csrf)])
 async def ml_sheet_build(request: Request, arquivo: UploadFile = File(...), baixar: str = Form(""),
+                         grandes: str = Form(""), busca: str = Form(""),
                          db: Session = Depends(get_db), user: User = Depends(current_user)):
     import secrets
 
@@ -556,7 +557,7 @@ async def ml_sheet_build(request: Request, arquivo: UploadFile = File(...), baix
         sheet_rows, _cols = ms.read_ml_sheet(raw)
         target = pf.get_target(db)
         rows = pf.build(db, target_pct=target, ending_90=pf.get_ending_90(db), demo=not has_real_data(db))
-        plan = ms.decide(sheet_rows, rows, lower=baixar == "1")
+        plan = ms.decide(sheet_rows, rows, lower=baixar == "1", big=grandes == "1", query=busca.strip()[:80])
         token = secrets.token_hex(16)
         if plan.changes:
             (_sheets_dir() / f"{user.id}-{token}-ml.xlsx").write_bytes(ms.build_ml_sheet(raw, plan))
@@ -566,10 +567,12 @@ async def ml_sheet_build(request: Request, arquivo: UploadFile = File(...), baix
         return RedirectResponse(ML_SHEET_URL, status_code=303)
     audit.record(db, actor=f"user:{user.id}", event="precificacao.planilha_ml",
                  details={"linhas": len(sheet_rows), "sobem": len(plan.of("sobe")), "descem": len(plan.of("desce")),
-                          "fora": len(plan.of("fora")), "margem": target, "baixar_acima": baixar == "1"})
+                          "fora": len(plan.of("fora")), "margem": target, "baixar_acima": baixar == "1",
+                          "quedas_grandes": grandes == "1", "busca": busca.strip()[:80]})
     db.commit()
     return render(request, "ml_sheet.html", {"target": target, "ads": pf.get_ads_pct(db), "plan": plan,
-                                             "token": token, "lower": baixar == "1",
+                                             "token": token, "lower": baixar == "1", "big": grandes == "1",
+                                             "busca": busca.strip()[:80],
                                              "file_name": (arquivo.filename or "")[:80]}, db=db)
 
 

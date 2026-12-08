@@ -126,3 +126,10 @@ def test_taxa_estimada_nao_desce():
     assert plan["MLB2"].kind == "mantem" and plan["MLB2"].new_cents == 16612 and "estimados" in plan["MLB2"].reason
     out = _cells(ms.build_ml_sheet(SHEET, ms.decide(rows, fixes, lower=True)))
     assert (out["B8"], out["I8"]) == ("MLB2", "166.12")  # vai com o preço de antes (desfaz a queda)
+
+
+def test_libera_quedas_grandes_so_na_busca():
+    rows, _ = ms.read_ml_sheet(SHEET)
+    plan = {d.row.item_id: d for d in ms.decide(rows, FIXES, lower=True, big=True, query="vela").decisions}
+    assert plan["MLB3"].kind == "desce" and plan["MLB3"].new_cents == 1890
+    assert plan["MLB1"].kind == "fora" and plan["MLB1"].reason == "Fora da busca"

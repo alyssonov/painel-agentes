@@ -22,6 +22,10 @@
     </label>
     <label class="check" title="Quem está acima da margem também vai ao preço ideal (quedas de mais de 50% ficam de fora para conferir o custo).">
       <input type="checkbox" name="baixar" value="1"{% if lower %} checked{% endif %}> Baixar ao preço ideal quem está acima da margem</label>
+    <label class="check" title="Só depois de conferir o custo: quedas de mais de 50% quase sempre são custo errado (ex.: custo de 1 unidade num kit). Anúncios sem venda em 30 dias continuam de fora.">
+      <input type="checkbox" name="grandes" value="1"{% if big %} checked{% endif %}> Liberar quedas de mais de 50%</label>
+    <label class="field field-inline" title="Só os anúncios com estas palavras no título, MLB ou SKU, em qualquer ordem. Vazio = todos.">
+      <span>Só os anúncios com</span><input type="text" name="busca" value="{{ busca or '' }}" placeholder="ex.: protetor escapamento"></label>
     <button class="btn btn-primary" type="submit" data-file-submit disabled>Preencher</button>
   </form>
 </section>
@@ -49,8 +53,9 @@
 <details class="card fold-card">
   <summary class="fold-summary"><span class="card-title">{{ title }} ({{ items|length }})</span></summary>
   <div class="table-wrap"><table class="table">
-    <thead><tr><th>Anúncio</th><th class="num">Hoje</th><th class="num">Novo</th><th class="num">Margem hoje</th><th class="num">Margem nova</th></tr></thead>
+    <thead><tr><th>Anúncio</th><th class="num">Custo</th><th class="num">Hoje</th><th class="num">Novo</th><th class="num">Margem hoje</th><th class="num">Margem nova</th></tr></thead>
     <tbody>{% for d in items %}<tr><td>{{ d.row.title }} <span class="muted small">{{ d.row.item_id }}</span></td>
+      <td class="num">{{ d.cost_cents|brl if d.cost_cents else '—' }}</td>
       <td class="num">{{ d.row.price_cents|brl }}</td><td class="num t-strong">{{ d.new_cents|brl }}</td>
       <td class="num">{{ ('%.1f'|format(d.margin_now)).replace('.', ',') ~ '%' if d.margin_now is not none else '—' }}</td>
       <td class="num">{{ ('%.1f'|format(d.margin_new)).replace('.', ',') ~ '%' if d.margin_new is not none else '—' }}</td></tr>{% endfor %}</tbody>
@@ -62,8 +67,9 @@
   <summary class="fold-summary"><span class="card-title">Ficam como estão ({{ plan.of('fora')|length }})</span></summary>
   <ul class="ss-reasons">{% for reason, n in plan.skipped_by_reason() %}<li><strong>{{ n }}</strong> · {{ reason }}</li>{% endfor %}</ul>
   <div class="table-wrap"><table class="table">
-    <thead><tr><th>Anúncio</th><th class="num">Hoje</th><th class="num">Ideal</th><th>Motivo</th></tr></thead>
+    <thead><tr><th>Anúncio</th><th class="num">Custo</th><th class="num">Hoje</th><th class="num">Ideal</th><th>Motivo</th></tr></thead>
     <tbody>{% for d in plan.of('fora') %}<tr><td>{{ d.row.title or '(variação)' }} <span class="muted small">{{ d.row.item_id }}</span></td>
+      <td class="num">{{ d.cost_cents|brl if d.cost_cents else '—' }}</td>
       <td class="num">{{ d.row.price_cents|brl if d.row.price_cents else '—' }}</td>
       <td class="num">{{ d.new_cents|brl if d.new_cents else '—' }}</td>
       <td class="small">{{ d.reason }}</td></tr>{% endfor %}</tbody>
