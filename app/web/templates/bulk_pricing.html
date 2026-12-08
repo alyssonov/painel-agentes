@@ -20,7 +20,8 @@
 {% if shown %}
 <section class="card" aria-labelledby="prev-title">
   <div class="card-head"><h2 id="prev-title" class="card-title">Prévia — {{ (rows|length)|plural('anúncio') }}, {{ selectable }} podem mudar</h2>
-    <span class="muted small">margem mínima dos agentes: {{ '%.0f'|format(floor) }}%</span></div>
+    {% if rule.kind in ('ideal', 'ideal_exato', 'desconto') %}<span class="muted small">conta da Correção de preço (margem + publicidade)</span>
+    {% else %}<span class="muted small">margem mínima dos agentes: {{ '%.0f'|format(floor) }}%</span>{% endif %}</div>
   {% if rows %}
   <form method="post" action="/precificacao/massa/propor">
     <input type="hidden" name="csrf_token" value="{{ csrf_token }}">

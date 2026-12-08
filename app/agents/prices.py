@@ -132,7 +132,8 @@ def run_prices_agent(session_factory: sessionmaker[Session]):
             tax = float(get_setting(db, "tax_rate_pct") or 0)
             proposed = 0
             for ref in db.scalars(select(PriceReference).where(PriceReference.channel == Channel.ML,
-                                                               PriceReference.is_demo.is_(False))):
+                                                               PriceReference.is_demo.is_(False),
+                                                               PriceReference.status.is_not(None))):
                 product = db.get(Product, ref.product_id) if ref.product_id else None
                 result = analyze(ref, (unit_cost(product, db) or None) if product else None, tax, min_margin)
                 ref.verdict, ref.note, ref.profit_at_suggested_cents = result.verdict, result.note, \

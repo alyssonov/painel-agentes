@@ -176,3 +176,27 @@ def test_ideal_exato_desce_e_lista_sem_propostas_do_agente(db):
                     target_id=r.id, payload={"price_cents": 6100, "old_cents": 6800, "item_id": "MLB8"})
     db.commit()
     assert pending_prices(db) == []  # a do Agente de Preços não aparece (nem é aprovada) aqui
+
+
+def test_correcao_alcanca_anuncio_sem_referencia_e_promocao_vira_aviso(db):
+    from app.core.db import utcnow
+    from app.models import Listing
+    from app.models.enums import Channel
+
+    p = Product(sku="SEMREF", name="Sem ref", cost_cents=1000)
+    db.add(p)
+    db.flush()
+    db.add(Listing(channel=Channel.ML, external_id="MLB77", item_id="MLB77", title="Sem ref", price_cents=1500,
+                   status="active", product_id=p.id, synced_at=utcnow()))
+    db.add(Listing(channel=Channel.ML, external_id="MLB78", item_id="MLB78", title="Promo", price_cents=1500,
+                   status="active", product_id=p.id, synced_at=utcnow()))
+    promo = ref(item_id="MLB78", title="Promo", product_id=p.id, current_cents=1200)
+    promo.listed_cents = 1500
+    db.add(promo)
+    db.commit()
+    rows = {x.ref.item_id: x for x in preview(db, Rule("ideal_exato", 0, True))[0]}
+    assert rows["MLB77"].selectable and rows["MLB77"].ref.status is None  # linha criada para o anúncio
+    assert rows["MLB78"].selectable and "estava em promoção no ML: confira" in rows["MLB78"].warnings
+    assert rows["MLB78"].blocked is None
+    # O agente de Preços ignora a linha criada (sem referência do ML).
+    assert db.scalar(select(PriceReference).where(PriceReference.item_id == "MLB77")).verdict is None

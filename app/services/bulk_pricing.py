@@ -7,7 +7,9 @@ viram Ações "mudar_preco" no ActionGateway: aprovar (uma a uma ou em lote) é 
 envia ao Mercado Livre — e no modo simulação nada é enviado.
 
 Ficam de fora (como no agente): automatização de preços do ML ligada, anúncio
-com variações, anúncio em promoção e produto sem custo.
+com variações, anúncio em promoção e produto sem custo. Nas regras da Correção de
+preço entram todos os anúncios ativos (não só os com referência do ML), e a
+promoção vira aviso (o preço novo substitui).
 """
 
 import math
@@ -117,10 +119,12 @@ def preview(db: Session, rule: Rule) -> tuple[list[PreviewRow], float]:
     pending = {a.target_id for a in db.scalars(select(Action).where(
         Action.type == (ActionType.PROMOTION if rule.kind == "desconto" else ActionType.UPDATE_PRICE),
         Action.target_type == "anuncio", Action.status.in_([ActionStatus.PENDING, ActionStatus.FAILED])))}
+    ideal = _ideal_by_item(db) if rule.kind in ("ideal", "ideal_exato", "desconto") else {}
+    if ideal:
+        _ensure_refs(db, ideal)
     wanted = terms(rule.q)
     refs = [ref for ref in db.scalars(stmt) if matches(
         wanted, ref.title, ref.item_id, products[ref.product_id].sku if ref.product_id in products else None)]
-    ideal = _ideal_by_item(db) if rule.kind in ("ideal", "ideal_exato", "desconto") else {}
     rows = []
     for ref in refs[:MAX_ROWS]:
         product = products.get(ref.product_id) if ref.product_id else None
@@ -130,7 +134,7 @@ def preview(db: Session, rule: Rule) -> tuple[list[PreviewRow], float]:
             blocked = "Automatização de preços do ML ligada"
         elif ref.has_variations:
             blocked = "Anúncio com variações"
-        elif ref.promoted:
+        elif ref.promoted and not ideal:
             blocked = "Em promoção (ajuste no ML)"
         elif not cost:
             blocked = "Sem custo (nem no Onix nem no Olist)"
@@ -153,6 +157,12 @@ def preview(db: Session, rule: Rule) -> tuple[list[PreviewRow], float]:
                 new = fix.ideal_cents
                 margin = fix.margin_at(new)
                 profit_new = round(new * margin / 100) if margin is not None else None
+                now_margin = fix.margin_at(ref.current_cents)
+                profit_now = round(ref.current_cents * now_margin / 100) if now_margin is not None else profit_now
+                if ref.promoted:
+                    # A leitura do ML ainda mostra promoção (pode ser antiga: o dono tirou as promoções à mão
+                    # em 08/12/2026). O preço novo vale para o anúncio; subir o preço tira o desconto.
+                    warnings.append("estava em promoção no ML: confira")
                 change = (new - ref.current_cents) / ref.current_cents * 100 if ref.current_cents else 0
                 if abs(change) > BIG_CHANGE_PCT:
                     warnings.append(f"muda mais de {BIG_CHANGE_PCT:.0f}%")
@@ -166,6 +176,8 @@ def preview(db: Session, rule: Rule) -> tuple[list[PreviewRow], float]:
                 blocked = "Sem preço ideal na Correção de preço"
             elif fix.below:
                 blocked = "Abaixo da margem: suba o preço (sem desconto)"
+            elif ref.promoted:
+                blocked = "Em promoção (ajuste no ML)"
             elif off < 5:
                 blocked = "Desconto menor que 5% (o Mercado Livre não aceita)"
             elif off >= 80:
@@ -193,6 +205,37 @@ def preview(db: Session, rule: Rule) -> tuple[list[PreviewRow], float]:
         rows.append(PreviewRow(ref, product.sku if product else None, cost, new, profit_now, profit_new, blocked,
                                warnings, str(ref.id) in pending))
     return rows, floor_margin
+
+
+def _ensure_refs(db: Session, ideal: dict) -> None:
+    """Garante uma linha para cada anúncio ativo do ML da Correção de preço (08/12/2026).
+
+    A referência oficial de preço do ML só existe para parte dos anúncios (73 de ~240 na loja); sem ela
+    o anúncio não aparecia aqui. A linha criada fica sem ``status`` (o agente de Preços a ignora) e
+    guarda o preço do anúncio; a leitura do ML preenche o resto se o anúncio ganhar referência.
+    """
+    from app.agents.config import has_real_data
+    from app.core.db import utcnow
+    from app.models import Listing
+
+    demo = not has_real_data(db)
+    have = {r.item_id: r for r in db.scalars(select(PriceReference).where(PriceReference.channel == Channel.ML))}
+    for item_id, fix in ideal.items():
+        listings = list(db.scalars(select(Listing).where(Listing.channel == Channel.ML,
+                                                         Listing.item_id == item_id)))
+        variations = len(listings) > 1 or any(li.variation_label for li in listings)
+        row = have.get(item_id)
+        if row is None:
+            row = PriceReference(channel=Channel.ML, item_id=item_id, checked_at=utcnow(),
+                                 is_demo=demo)
+            db.add(row)
+        elif row.status is not None:
+            continue  # tem referência do ML: a leitura periódica cuida dela
+        row.title = fix.listing.title
+        row.current_cents = row.listed_cents = fix.listing.price_cents
+        row.has_variations = variations
+        row.product_id = fix.listing.product_id if not variations else None
+    db.flush()
 
 
 def _ideal_by_item(db: Session) -> dict:

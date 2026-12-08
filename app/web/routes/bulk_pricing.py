@@ -43,6 +43,7 @@ def bulk_page(request: Request, regra: str = "ideal", valor: str = "20", final90
               ver: str = "", db: Session = Depends(get_db), user: User = Depends(current_user)):
     rule, error = _rule(regra, valor, final90, busca)
     rows, floor = preview(db, rule) if ver else ([], None)
+    db.commit()  # as regras da Correção de preço criam a linha dos anúncios sem referência do ML
     return render(request, "bulk_pricing.html", {
         "rule": rule, "rules": RULES, "rows": rows, "floor": floor, "error": error, "shown": bool(ver),
         "valor": valor, "pending": pending_prices(db), "max_decide": MAX_DECIDE,
