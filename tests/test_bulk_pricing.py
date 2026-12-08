@@ -96,3 +96,22 @@ def test_sem_permissao_de_precos(client, db, user):
     login(client, "fin@loja.com")
     assert client.get("/precificacao/massa").status_code == 403
     assert "Preços em massa" not in client.get("/precificacao").text
+
+
+def test_regra_preco_ideal_da_correcao(db):
+    from app.core.db import utcnow
+    from app.models import Listing
+    from app.models.enums import Channel
+
+    low = Product(sku="BAIXO", name="Baixo", cost_cents=6000)
+    high = Product(sku="ALTO", name="Alto", cost_cents=1000)
+    db.add_all([low, high])
+    db.flush()
+    for item, p in (("MLB9", low), ("MLB8", high)):
+        db.add(Listing(channel=Channel.ML, external_id=item, item_id=item, title=p.name, price_cents=6800,
+                       status="active", product_id=p.id, synced_at=utcnow()))
+        db.add(ref(item_id=item, title=p.name, product_id=p.id, current_cents=6800))
+    db.commit()
+    by = {r.ref.item_id: r for r in preview(db, Rule("ideal", 0, True))[0]}
+    assert by["MLB9"].selectable and by["MLB9"].new_cents > 6800 and by["MLB9"].new_cents % 100 == 90
+    assert by["MLB8"].blocked.startswith("Já está na margem") and not by["MLB8"].selectable

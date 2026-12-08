@@ -28,7 +28,7 @@ router = APIRouter(prefix="/precificacao/massa")
 
 
 def _rule(regra: str, valor: str, final90: str, busca: str) -> tuple[Rule, str | None]:
-    kind = regra if regra in RULES else "margem"
+    kind = regra if regra in RULES else "ideal"
     value = parse_percent(valor)
     error = None
     if kind == "margem" and (value is None or not 0 <= value <= 80):
@@ -39,7 +39,7 @@ def _rule(regra: str, valor: str, final90: str, busca: str) -> tuple[Rule, str |
 
 
 @router.get("")
-def bulk_page(request: Request, regra: str = "margem", valor: str = "20", final90: str = "1", busca: str = "",
+def bulk_page(request: Request, regra: str = "ideal", valor: str = "20", final90: str = "1", busca: str = "",
               ver: str = "", db: Session = Depends(get_db), user: User = Depends(current_user)):
     rule, error = _rule(regra, valor, final90, busca)
     rows, floor = preview(db, rule) if ver else ([], None)

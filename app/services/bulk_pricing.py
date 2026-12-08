@@ -26,7 +26,7 @@ from app.services.search import matches, terms
 from app.services.store_settings import get_setting
 from app.services.costs import unit_cost
 
-RULES = {"margem": "Preço para uma margem", "reajuste": "Reajuste em %", "referencia": "Ir para a referência do ML"}
+RULES = {"ideal": "Preço ideal da Correção de preço", "margem": "Preço para uma margem", "reajuste": "Reajuste em %", "referencia": "Ir para a referência do ML"}
 MAX_ROWS = 300
 MAX_DECIDE = 100  # aprovações por vez (cada uma é uma chamada ao Mercado Livre)
 BIG_CHANGE_PCT = 30.0
@@ -34,7 +34,7 @@ BIG_CHANGE_PCT = 30.0
 
 @dataclass
 class Rule:
-    kind: str = "margem"
+    kind: str = "ideal"
     value: float = 20.0  # margem desejada (%) ou reajuste (%)
     ending_90: bool = True
     q: str = ""
@@ -116,6 +116,7 @@ def preview(db: Session, rule: Rule) -> tuple[list[PreviewRow], float]:
     wanted = terms(rule.q)
     refs = [ref for ref in db.scalars(stmt) if matches(
         wanted, ref.title, ref.item_id, products[ref.product_id].sku if ref.product_id in products else None)]
+    ideal = _ideal_by_item(db) if rule.kind == "ideal" else {}
     rows = []
     for ref in refs[:MAX_ROWS]:
         product = products.get(ref.product_id) if ref.product_id else None
@@ -133,7 +134,22 @@ def preview(db: Session, rule: Rule) -> tuple[list[PreviewRow], float]:
         new = profit_new = None
         warnings: list[str] = []
         profit_now = _profit(ref, ref.current_cents, cost, tax_pct, rate) if cost else None
-        if not blocked:
+        if not blocked and rule.kind == "ideal":
+            # Mesma conta da Correção de preço (margem desejada + publicidade + taxa real): só sobe
+            # quem está abaixo da margem; quem está acima recebe desconto, não preço menor (08/12/2026).
+            fix = ideal.get(ref.item_id)
+            if fix is None or not fix.ideal_cents:
+                blocked = "Sem preço ideal na Correção de preço"
+            elif not fix.below:
+                blocked = "Já está na margem (acima dela: dê desconto)"
+            else:
+                new = fix.ideal_cents
+                margin = fix.margin_at(new)
+                profit_new = round(new * margin / 100) if margin is not None else None
+                change = (new - ref.current_cents) / ref.current_cents * 100 if ref.current_cents else 0
+                if change > BIG_CHANGE_PCT:
+                    warnings.append(f"sobe mais de {BIG_CHANGE_PCT:.0f}%")
+        elif not blocked:
             new = _target_price(rule, ref, cost, tax_pct, rate)
             if new is None:
                 blocked = "Margem impossível com as taxas deste anúncio" if rule.kind == "margem" else \
@@ -152,7 +168,18 @@ def preview(db: Session, rule: Rule) -> tuple[list[PreviewRow], float]:
     return rows, floor_margin
 
 
+def _ideal_by_item(db: Session) -> dict:
+    """Linhas da Correção de preço do Mercado Livre, por código do anúncio."""
+    from app.agents.config import has_real_data
+    from app.services import price_fix as pf
+
+    rows = pf.build(db, target_pct=pf.get_target(db), ending_90=pf.get_ending_90(db), demo=not has_real_data(db))
+    return {r.listing.item_id: r for r in rows if r.listing.channel == Channel.ML}
+
+
 def describe(rule: Rule) -> str:
+    if rule.kind == "ideal":
+        return "preço ideal da Correção de preço"
     if rule.kind == "margem":
         text = f"preço para {rule.value:g}% de margem"
     elif rule.kind == "reajuste":
