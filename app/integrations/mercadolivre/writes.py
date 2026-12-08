@@ -175,10 +175,17 @@ class MLWriter:
         if response.status_code != 200:
             raise IntegrationError(f"O Mercado Livre recusou o novo preço: {_error_text(response)}")
         data = response.json() if response.content else {}
-        warnings = data.get("warnings") if isinstance(data, dict) else None
+        if not isinstance(data, dict):
+            data = {}
+        price = data.get("price")
+        if price is not None and round(float(price) * 100) == price_cents:
+            # Preço aplicado: avisos que não são de preço (ex.: "shipping.lost_me1_by_user", modo de envio
+            # que a conta não usa — relato do dono em 08/12/2026) não fazem a mudança falhar.
+            return data
+        warnings = data.get("warnings")
         if warnings:
             raise IntegrationError(f"O Mercado Livre não aplicou o preço: {str(warnings)[:200]}")
-        if isinstance(data, dict) and data.get("price") is not None and round(float(data["price"]) * 100) != price_cents:
+        if price is not None:
             raise IntegrationError("O Mercado Livre respondeu com outro preço; confira o anúncio.")
         return data
 

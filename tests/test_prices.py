@@ -135,6 +135,13 @@ def test_automatizacao_ou_aviso_do_ml_nao_muda(db, ml_env, real_mode):
     action = _proposal(db, ref())
     actions.approve(db, action, actor="user:1")
     assert action.status == ActionStatus.FAILED and "não aplicou" in action.result
+    # Preço aplicado com aviso que não é de preço (modo de envio ME1): deu certo (08/12/2026).
+    respx.put("https://api.mercadolibre.com/items/MLB3").mock(return_value=httpx.Response(200, json={
+        "id": "MLB3", "price": 61.62, "warnings": [
+            {"department": "shipping", "code": "shipping.lost_me1_by_user", "message": "User has not mode me1"}]}))
+    ok = _proposal(db, ref(item_id="MLB3"))
+    actions.approve(db, ok, actor="user:1")
+    assert ok.status == ActionStatus.EXECUTED, ok.result
     blocked = _proposal(db, ref(item_id="MLB2", automated=True))
     actions.approve(db, blocked, actor="user:1")
     assert blocked.status == ActionStatus.FAILED and route.call_count == 1
