@@ -351,16 +351,21 @@ document.addEventListener("click", function (event) {
   });
 })();
 
-// Escolha de arquivo: mostra o nome escolhido e só libera o envio depois.
+// Escolha de arquivo: mostra o nome escolhido e só libera o envio quando os obrigatórios estão escolhidos.
+// Vale para formulários com uma ou mais caixas (.file-drop), cada uma com o seu [data-file-name].
 document.querySelectorAll("[data-file-form]").forEach(function (form) {
-  var input = form.querySelector("[data-file-input]");
-  var name = form.querySelector("[data-file-name]");
   var submit = form.querySelector("[data-file-submit]");
-  input.addEventListener("change", function () {
-    var file = input.files && input.files[0];
-    name.textContent = file ? file.name : "Escolha a planilha (.csv)";
-    input.closest(".file-drop").classList.toggle("has-file", !!file);
-    if (submit) submit.disabled = !file;
+  var inputs = Array.prototype.slice.call(form.querySelectorAll("[data-file-input]"));
+  inputs.forEach(function (input) {
+    var drop = input.closest(".file-drop");
+    var name = drop && drop.querySelector("[data-file-name]");
+    var empty = name ? name.textContent : "";
+    input.addEventListener("change", function () {
+      var file = input.files && input.files[0];
+      if (name) name.textContent = file ? file.name : empty;
+      if (drop) drop.classList.toggle("has-file", !!file);
+      if (submit) submit.disabled = inputs.some(function (i) { return i.required && !(i.files && i.files[0]); });
+    });
   });
 });
 

@@ -457,6 +457,39 @@ async def shopee_sheets_build(request: Request, arquivo: UploadFile = File(...),
                                                   "file_name": (arquivo.filename or "")[:80]}, db=db)
 
 
+@router.post("/shopee-planilhas/conferir", dependencies=[Depends(verify_csrf)])
+async def shopee_sheets_check(request: Request, vendas: UploadFile = File(...), desconto: UploadFile | None = File(None),
+                              db: Session = Depends(get_db), user: User = Depends(current_user)):
+    """Conferir margens: preço normal (planilha de vendas) e com desconto (planilha da promoção)."""
+    from app.agents.config import has_real_data
+    from app.services import price_fix as pf
+    from app.services import shopee_sheets as ss
+
+    try:
+        sheet_rows, _cols = ss.read_sales_sheet(await vendas.read(ss.MAX_UPLOAD + 1))
+        discount_raw = await desconto.read(ss.MAX_UPLOAD + 1) if desconto is not None and desconto.filename else b""
+        discounts = ss.read_discount_sheet(discount_raw) if discount_raw else {}
+    except ss.SheetError as exc:
+        flash(request, str(exc), "erro")
+        return RedirectResponse(SHEETS_URL, status_code=303)
+    except ValueError:
+        flash(request, "Não consegui ler a planilha. Baixe de novo na Shopee.", "erro")
+        return RedirectResponse(SHEETS_URL, status_code=303)
+    target, ending_90 = pf.get_target(db), pf.get_ending_90(db)
+    rows = pf.build(db, target_pct=target, ending_90=ending_90, demo=not has_real_data(db))
+    checks = ss.check_margins(sheet_rows, discounts, rows)
+    done = [c for c in checks if c.margin_pct is not None]
+    below = [c for c in done if c.margin_pct < target - 0.05]  # 0,05 ponto de folga para arredondamento
+    audit.record(db, actor=f"user:{user.id}", event="precificacao.margens_shopee_conferidas",
+                 details={"linhas": len(checks), "com_desconto": sum(1 for c in checks if c.discount_cents),
+                          "abaixo": len(below), "margem": target})
+    db.commit()
+    return render(request, "shopee_sheets.html", {
+        "target": target, "weekly_pct": pf.WEEKLY_PCT, "plan": None, "checks": checks, "check_below": below,
+        "check_done": done, "check_discounts": sum(1 for c in checks if c.discount_cents),
+        "check_skipped": [c for c in checks if c.margin_pct is None]}, db=db)
+
+
 @router.get("/shopee-planilhas/{token}/{kind}")
 def shopee_sheets_download(token: str, kind: str, db: Session = Depends(get_db), user: User = Depends(current_user)):
     """Baixa um arquivo gerado (só quem gerou; vale 1 dia)."""

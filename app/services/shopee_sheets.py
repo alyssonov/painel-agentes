@@ -116,15 +116,19 @@ def _read_part(z: zipfile.ZipFile, name: str) -> bytes:
     return z.read(name)
 
 
-def _open(raw: bytes) -> zipfile.ZipFile:
+SALES_HELP = "Baixe de novo em Meus Produtos → Editar em Massa → Informações de vendas."
+DISCOUNT_HELP = ("Baixe de novo em Central de Marketing → Desconto → a promoção → Editar Descontos em Massa → "
+                 "Baixar informações do produto.")
+
+
+def _open(raw: bytes, help_text: str = SALES_HELP) -> zipfile.ZipFile:
     if len(raw) > MAX_UPLOAD:
         raise SheetError("Arquivo grande demais (a Shopee gera planilhas de até 5 MB).")
     try:
         z = zipfile.ZipFile(io.BytesIO(raw))
         z.getinfo("xl/worksheets/sheet1.xml")
     except (zipfile.BadZipFile, KeyError):
-        raise SheetError("Não parece a planilha .xlsx da Shopee. Baixe de novo em Meus Produtos → "
-                         "Editar em Massa → Informações de vendas.") from None
+        raise SheetError(f"Não parece a planilha .xlsx da Shopee. {help_text}") from None
     return z
 
 
@@ -189,6 +193,37 @@ def read_sales_sheet(raw: bytes) -> tuple[list[SheetRow], dict[str, str]]:
     return rows, columns
 
 
+def read_discount_sheet(raw: bytes) -> dict[tuple[str, str], int]:
+    """Preços de desconto da promoção ("Baixar informações do produto"): (produto, variação) → centavos.
+
+    Acha o cabeçalho pelos nomes ("ID do produto", "ID de variação", "Preço de desconto"), em qualquer
+    linha; linhas sem preço de desconto ficam de fora.
+    """
+    z = _open(raw, DISCOUNT_HELP)
+    strings = _shared_strings(z)
+    root = ElementTree.fromstring(_read_part(z, "xl/worksheets/sheet1.xml"))
+    data = root.find(f"{NS}sheetData")
+    cols: dict[str, str] = {}
+    prices: dict[tuple[str, str], int] = {}
+    for row in data.findall(f"{NS}row") if data is not None else []:
+        values = {_col(c.get("r", "A")): _cell_value(c, strings).strip() for c in row.findall(f"{NS}c")}
+        if not cols:
+            names = {v.lower(): col for col, v in values.items()}
+            pid = names.get("id do produto")
+            vid = next((col for name, col in names.items() if name.startswith("id de variação")), None)
+            price = next((col for name, col in names.items() if name.startswith("preço de desconto")), None)
+            if pid and vid and price:
+                cols = {"pid": pid, "vid": vid, "price": price}
+            continue
+        product = values.get(cols["pid"], "")
+        cents = _parse_price(values.get(cols["price"], ""))
+        if product.isdigit() and cents:
+            prices[(product, values.get(cols["vid"], "") or "0")] = cents
+    if not cols:
+        raise SheetError(f"Não achei as colunas \"ID do produto\", \"ID de variação\" e \"Preço de desconto\". {DISCOUNT_HELP}")
+    return prices
+
+
 # ---------------------------------------------------------------- regra
 
 
@@ -243,6 +278,46 @@ def decide(sheet_rows: list[SheetRow], fix_rows: list, *, max_discount_pct: floa
         else:
             d.reason = "Já está no preço recomendado"
     return plan
+
+
+@dataclass
+class MarginCheck:
+    row: SheetRow
+    price_cents: int | None           # preço normal na Shopee (planilha de vendas)
+    discount_cents: int | None        # preço com desconto na promoção (se estiver nela)
+    margin_pct: float | None          # margem no preço final (com desconto, quando tiver)
+    reason: str = ""                  # por que não deu para calcular
+
+    @property
+    def final_cents(self) -> int | None:
+        return self.discount_cents or self.price_cents
+
+
+def check_margins(sheet_rows: list[SheetRow], discounts: dict[tuple[str, str], int], fix_rows: list,
+                  ) -> list[MarginCheck]:
+    """Margem de cada produto no preço que o cliente paga hoje (desconto, quando houver), com a mesma
+    conta da Correção de preço (custo, taxa da Shopee na faixa do preço, imposto, outros e publicidade).
+    Ordem: menor margem primeiro; sem cálculo no fim."""
+    from app.models.enums import Channel
+
+    by_external = {r.listing.external_id: r for r in fix_rows if r.listing.channel == Channel.SHOPEE}
+    out = []
+    for s in sheet_rows:
+        fix = by_external.get(f"{s.product_id}-{s.variation_id}") or by_external.get(s.product_id)
+        disc = discounts.get((s.product_id, s.variation_id)) or discounts.get((s.product_id, "0"))
+        item = MarginCheck(s, s.price_cents, disc, None)
+        final = item.final_cents
+        if fix is None:
+            item.reason = "Anúncio não encontrado no painel"
+        elif not final:
+            item.reason = "Sem preço na planilha"
+        elif fix.margin_at(final) is None:
+            item.reason = "Produto sem custo"
+        else:
+            item.margin_pct = fix.margin_at(final)
+        out.append(item)
+    out.sort(key=lambda c: (c.margin_pct is None, c.margin_pct if c.margin_pct is not None else 0))
+    return out
 
 
 # ---------------------------------------------------------------- escrita

@@ -150,3 +150,50 @@ def test_pagina_envia_e_baixa(logged_client, db):
     bad = logged_client.post("/precificacao/shopee-planilhas", data={"csrf_token": csrf_from(page.text)},
                              files={"arquivo": ("x.xlsx", b"lixo", "application/octet-stream")}, follow_redirects=True)
     assert "Informações de vendas" in bad.text
+
+
+def _discount_xlsx(rows: list[tuple]) -> bytes:
+    """Imita o "Baixar informações do produto" da promoção (mesmas colunas do modelo de desconto)."""
+    plan = ss.Plan([ss.Decision(ss.SheetRow(0, pid, vid, "x", "", "", "", 100), "desconto", cents)
+                    for pid, vid, cents in rows])
+    return ss.build_discount_sheet(plan)
+
+
+def test_conferir_margens_no_preco_final():
+    rows, _ = ss.read_sales_sheet(SHEET)
+    discounts = ss.read_discount_sheet(_discount_xlsx([("200", "901", 2590)]))
+    assert discounts == {("200", "901"): 2590}
+    fixes = [NS(listing=NS(external_id="100", channel=Channel.SHOPEE), margin_at=lambda p: p / 1000),
+             NS(listing=NS(external_id="200-901", channel=Channel.SHOPEE), margin_at=lambda p: p / 100 - 20),
+             NS(listing=NS(external_id="200-902", channel=Channel.SHOPEE), margin_at=lambda p: None)]
+    checks = ss.check_margins(rows, discounts, fixes)
+    by_id = {(c.row.product_id, c.row.variation_id): c for c in checks}
+    assert by_id[("200", "901")].final_cents == 2590 and round(by_id[("200", "901")].margin_pct, 2) == 5.9  # com desconto
+    assert by_id[("100", "900")].margin_pct == 5.0                                                 # preço normal
+    assert by_id[("200", "902")].reason == "Produto sem custo" and by_id[("300", "903")].reason.startswith("Anúncio")
+    assert [round(c.margin_pct, 2) for c in checks[:2]] == [5.0, 5.9] and checks[-1].margin_pct is None    # menor primeiro
+    try:
+        ss.read_discount_sheet(SHEET)
+        raise AssertionError("deveria recusar")
+    except ss.SheetError as exc:
+        assert "Preço de desconto" in str(exc)
+
+
+def test_pagina_conferir_margens(logged_client, db):
+    p = Product(sku="GUI", name="Guidão", cost_cents=4000)
+    db.add(p)
+    db.flush()
+    db.add(Listing(channel=Channel.SHOPEE, external_id="100", item_id="100", title="Guidão", price_cents=5000,
+                   status="active", product_id=p.id, synced_at=utcnow()))
+    db.commit()
+    page = logged_client.get("/precificacao/shopee-planilhas")
+    assert "Conferir margens" in page.text
+    r = logged_client.post("/precificacao/shopee-planilhas/conferir", data={"csrf_token": csrf_from(page.text)},
+                           files={"vendas": ("vendas.xlsx", SHEET, "application/octet-stream"),
+                                  "desconto": ("promo.xlsx", _discount_xlsx([("100", "900", 4590)]), "application/octet-stream")})
+    assert r.status_code == 200 and "Margem de cada produto" in r.text and "· abaixo" in r.text  # custo alto: abaixo
+    assert "R$ 45,90" in r.text
+    assert db.query(AuditLog).filter_by(event="precificacao.margens_shopee_conferidas").count() == 1
+    only_sales = logged_client.post("/precificacao/shopee-planilhas/conferir", data={"csrf_token": csrf_from(page.text)},
+                                    files={"vendas": ("vendas.xlsx", SHEET, "application/octet-stream")})
+    assert only_sales.status_code == 200 and "Margem de cada produto" in only_sales.text

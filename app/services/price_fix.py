@@ -208,6 +208,13 @@ class FixRow:
     table_fee_pct: float | None = None  # o que a tabela daria nas mesmas vendas (% do preço)
     zone_warning: Zone | None = None  # o preço de hoje está numa zona ruim da Shopee
     ideal_at_ceiling: bool = False    # o ideal virou o teto de uma faixa (rende mais que acima dela)
+    inputs: tuple | None = None       # (Costs, canal com as taxas) — para a margem em outro preço
+
+    def margin_at(self, price_cents: int) -> float | None:
+        """Margem (%) se o anúncio for vendido por ``price_cents`` (mesma conta da tela)."""
+        if not self.inputs or not price_cents:
+            return None
+        return evaluate(self.inputs[0], self.inputs[1], price_cents).margin_pct
 
     @property
     def suspicious(self) -> bool:
@@ -442,6 +449,7 @@ def build(db: Session, *, target_pct: float, ending_90: bool, demo: bool = False
         row = FixRow(main, product, price, cost, margin, ideal, units, revenue, qty, estimated)
         row.fee_sales, row.real_fee_pct, row.table_fee_pct = len(lines), real_pct, table_pct
         row.now_calc = evaluate(costs, pchannel, price)
+        row.inputs = (costs, pchannel)
         row.ideal_calc = evaluate(costs, pchannel, ideal) if ideal else None
         row.ideal_at_ceiling = at_ceiling
         row.zone_warning = _zone_of(price, zones)

@@ -91,4 +91,50 @@
 </details>
 {% endif %}
 {% endif %}
+<section class="card sheet-card" aria-labelledby="sc-title">
+  <div class="sheet-head"><div>
+    <h2 id="sc-title" class="card-title">Conferir margens</h2>
+    <p class="muted small">Envie a "Informações de vendas" (baixada depois da correção) e, se tiver promoção, a planilha dela (Desconto → a promoção → Editar Descontos em Massa → Baixar informações do produto).</p>
+  </div></div>
+  <form method="post" action="/precificacao/shopee-planilhas/conferir" enctype="multipart/form-data" class="sheet-form" data-file-form>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <label class="file-drop">
+      <input class="sr-only" type="file" name="vendas" accept=".xlsx" required data-file-input>
+      <span class="file-drop-icon" aria-hidden="true">⇪</span>
+      <span class="file-drop-text" data-file-name>Informações de vendas (.xlsx)</span>
+      <span class="btn btn-secondary btn-sm">Escolher arquivo</span>
+    </label>
+    <label class="file-drop">
+      <input class="sr-only" type="file" name="desconto" accept=".xlsx" data-file-input>
+      <span class="file-drop-icon" aria-hidden="true">⇪</span>
+      <span class="file-drop-text" data-file-name>Planilha da promoção (opcional)</span>
+      <span class="btn btn-secondary btn-sm">Escolher arquivo</span>
+    </label>
+    <button class="btn btn-primary" type="submit" data-file-submit disabled>Conferir</button>
+  </form>
+</section>
+
+{% if checks %}
+<section class="stats" aria-label="Resultado da conferência">
+  <article class="card stat {{ 'tone-warn' if check_below else 'tone-ok' }}"><p class="stat-label">Abaixo de {{ ('%g'|format(target)).replace('.', ',') }}%</p>
+    <p class="stat-value">{{ check_below|length }}</p><p class="stat-foot">{% if check_below %}veja a lista abaixo{% else %}todos na margem ou acima{% endif %}</p></article>
+  <article class="card stat"><p class="stat-label">Conferidos</p>
+    <p class="stat-value">{{ check_done|length }}</p><p class="stat-foot">{{ check_discounts|plural('produto') }} com desconto</p></article>
+  <article class="card stat"><p class="stat-label">Sem cálculo</p>
+    <p class="stat-value">{{ check_skipped|length }}</p><p class="stat-foot">sem custo ou fora do painel</p></article>
+</section>
+<section class="card" aria-labelledby="sc-list">
+  <h2 id="sc-list" class="card-title">Margem de cada produto (menor primeiro)</h2>
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th>Produto</th><th class="num">Preço</th><th class="num">Com desconto</th><th class="num">Margem</th></tr></thead>
+    <tbody>{% for c in checks %}<tr>
+      <td>{{ c.row.name }}{% if c.row.variation_name %} <span class="muted small">({{ c.row.variation_name }})</span>{% endif %}</td>
+      <td class="num">{{ c.price_cents|brl if c.price_cents else '—' }}</td>
+      <td class="num">{{ c.discount_cents|brl if c.discount_cents else '—' }}</td>
+      <td class="num">{% if c.margin_pct is none %}<span class="muted small">{{ c.reason }}</span>
+        {% elif c.margin_pct < target - 0.05 %}<strong class="text-warn">{{ '%.1f'|format(c.margin_pct)|replace('.', ',') }}% · abaixo</strong>
+        {% else %}{{ '%.1f'|format(c.margin_pct)|replace('.', ',') }}%{% endif %}</td></tr>{% endfor %}</tbody>
+  </table></div>
+</section>
+{% endif %}
 {% endblock %}
