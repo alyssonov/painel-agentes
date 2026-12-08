@@ -122,7 +122,7 @@ def test_planilha_de_descontos_no_modelo_da_shopee():
     assert [cells[f"{c}1"] for c in "ABCDEFGHI"] == ss.DISCOUNT_HEADER
     assert (cells["A2"], cells["D2"], cells["E2"], cells["G2"], cells["H2"]) == ("200", "901", "2 unidades", "30.0", "25.9")
     no_variation = ss.decide(rows, [_fix("100", 5000, 4490)])
-    assert _cells(ss.build_discount_sheet(no_variation))["D2"] == "0"  # sem variação: ID de variação 0
+    assert _cells(ss.build_discount_sheet(no_variation))["D2"] == "900"  # sem variação: o ID da planilha (não 0)
 
 
 def test_pagina_envia_e_baixa(logged_client, db):

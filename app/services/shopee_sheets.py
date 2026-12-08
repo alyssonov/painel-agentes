@@ -304,15 +304,16 @@ def _cell(ref: str, value) -> str:
 def build_discount_sheet(plan: Plan, part: int = 1) -> bytes:
     """Planilha no modelo "Editar Descontos em Massa" (até 1.000 produtos por parte).
 
-    ID de variação: o da planilha quando o produto tem variação; "0" quando não tem (o produto
-    de variação única da Shopee).
+    ID de variação: sempre o "Variante Identificador" da planilha de vendas — a Shopee dá um a todo
+    produto, mesmo sem variação. (Com "0" nos sem variação, a Shopee só aceitou os com variação —
+    relato do dono em 08/12/2026.)
     """
     items = plan.discounts[(part - 1) * DISCOUNT_LIMIT: part * DISCOUNT_LIMIT]
     letters = "ABCDEFGHI"
     lines = ["<row r=\"1\">" + "".join(_cell(f"{letters[i]}1", h) for i, h in enumerate(DISCOUNT_HEADER)) + "</row>"]
     for n, d in enumerate(items, start=2):
         s = d.row
-        values = [s.product_id, s.name, s.parent_sku, s.variation_id if s.variation_name else "0",
+        values = [s.product_id, s.name, s.parent_sku, s.variation_id,
                   s.variation_name, s.sku, float(_money(s.price_cents)), float(_money(d.new_cents)), None]
         lines.append(f'<row r="{n}">' + "".join(_cell(f"{letters[i]}{n}", v) for i, v in enumerate(values)) + "</row>")
     sheet = ('<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
