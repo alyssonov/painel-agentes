@@ -205,7 +205,7 @@ automáticas, nada manual).
   envia o "Informações de vendas" baixado da Shopee; o painel devolve a planilha de **preços** (abaixo
   da margem: passo desta semana da Correção de preço, só as linhas que mudam, estoque intacto) e a de
   **descontos** (acima da margem: preço de desconto = recomendado; desconto máximo opcional; até 1.000
-  por arquivo). Nada é enviado à Shopee. Não inventar "preço cheio" para dar desconto (CDC art. 37).
+  por arquivo; esgotados ficam de fora — a Shopee recusa). Nada é enviado à Shopee. Não inventar "preço cheio" para dar desconto (CDC art. 37).
 - Menu lateral em **grupos** (`NAV_GROUPS` em `app/web/templating.py`): Visão
   geral; Operação (Pedidos, Produtos, Anúncios, Estoque, Compras, Tarefas, Precificação); Atendimento
   (Perguntas, Pós-venda, Reputação); Financeiro (Lucro real, Recebimentos, DRE do mês, Caixa previsto,

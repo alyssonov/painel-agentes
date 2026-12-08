@@ -77,7 +77,7 @@ def test_le_a_planilha_da_shopee():
     rows, cols = ss.read_sales_sheet(SHEET)
     assert cols["price"] == "G" and len(rows) == 4
     assert (rows[1].product_id, rows[1].variation_id, rows[1].variation_name, rows[1].price_cents) == ("200", "901", "2 unidades", 3000)
-    assert rows[0].row_number == 7
+    assert rows[0].row_number == 7 and rows[0].stock == 7 and rows[2].stock == 0
     try:
         ss.read_sales_sheet(b"nao e xlsx")
         raise AssertionError("deveria recusar")
@@ -100,6 +100,8 @@ def test_decide_sobe_desconta_e_deixa_de_fora():
     # Preço diferente do lido pelo painel, ou já subiu nesta semana: fica de fora.
     other = ss.decide(rows, [_fix("100", 4900, 5590, step=5050), _fix("200-901", 3000, 2590)])
     assert other.prices == [] and "diferente do lido" in other.skipped[0].reason
+    sold_out = ss.decide(rows, [_fix("200-902", 4000, 3590)])  # estoque 0 na planilha: sem desconto
+    assert sold_out.discounts == [] and "Sem estoque" in sold_out.skipped[2].reason
     done = ss.decide(rows, [_fix("100", 5000, 5590, done=True)])
     assert done.prices == [] and "Já subiu esta semana" in done.skipped[0].reason
 

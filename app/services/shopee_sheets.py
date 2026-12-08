@@ -43,7 +43,8 @@ DISCOUNT_HEADER = ["ID do produto", "Nome do Produto. (Opcional)", "Nº de Ref. 
                    "Preço original (opcional)", "Preço de desconto", "Limite de compra (Opcional)"]
 # Nomes da linha 3 do modelo "Informações de vendas" → campo.
 COLUMNS = {"ID do Produto": "product_id", "Nome do Produto": "name", "Variante Identificador": "variation_id",
-           "Nome": "variation_name", "SKU de referência": "parent_sku", "SKU": "sku", "Preço": "price"}
+           "Nome": "variation_name", "SKU de referência": "parent_sku", "SKU": "sku", "Preço": "price",
+           "Estoque do Vendedor": "stock"}
 
 
 class SheetError(ValueError):
@@ -60,6 +61,7 @@ class SheetRow:
     parent_sku: str
     sku: str
     price_cents: int | None
+    stock: int | None = None  # "Estoque do Vendedor" na hora do download (None = não veio)
 
 
 @dataclass
@@ -179,7 +181,8 @@ def read_sales_sheet(raw: bytes) -> tuple[list[SheetRow], dict[str, str]]:
             continue  # linhas de instrução
         get = lambda key: values.get(columns.get(key, ""), "")  # noqa: E731
         rows.append(SheetRow(int(row.get("r")), pid, get("variation_id"), get("name"), get("variation_name"),
-                             get("parent_sku"), get("sku"), _parse_price(get("price"))))
+                             get("parent_sku"), get("sku"), _parse_price(get("price")),
+                             int(get("stock")) if get("stock").isdigit() else None))
     if not columns:
         raise SheetError("Não achei as colunas \"ID do Produto\", \"Variante Identificador\" e \"Preço\". Use o "
                          "modelo \"Informações de vendas\" de Meus Produtos → Editar em Massa.")
@@ -221,6 +224,9 @@ def decide(sheet_rows: list[SheetRow], fix_rows: list, *, max_discount_pct: floa
                 d.reason = "Já subiu esta semana (o próximo passo é na semana que vem)"
             else:
                 d.reason = "Próximo passo de preço só na semana que vem"
+        elif fix.ideal_cents < s.price_cents and s.stock == 0:
+            # A Shopee recusa desconto em produto esgotado ("Esgotado" no relatório, 08/12/2026).
+            d.reason = "Sem estoque na Shopee (a Shopee não aceita desconto em produto esgotado)"
         elif fix.ideal_cents < s.price_cents:
             new = fix.ideal_cents
             if max_discount_pct:
