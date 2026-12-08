@@ -7,7 +7,8 @@ envia aqui. O painel devolve O MESMO arquivo só com as linhas que mudam e, nela
 - **Abaixo da margem** (margem desejada + publicidade, a conta da Correção de preço): o preço sobe
   para o ideal.
 - **Acima da margem:** fica como está — a não ser que a pessoa marque "Baixar ao preço ideal".
-- **Ficam de fora** (com o motivo na tela): anúncio com variações, sem custo/sem preço ideal,
+- **Ficam de fora** (com o motivo na tela): anúncio com variações, sem custo/sem preço ideal, queda
+  de quem não tem venda em 30 dias nem referência do ML (taxa e frete estimados),
   ideal mais que o dobro do preço de hoje ou queda de mais de 50% (quase sempre custo errado, ex.:
   custo de 1 unidade num kit de 10 — conferir antes).
 
@@ -52,7 +53,7 @@ class MlRow:
 @dataclass
 class MlDecision:
     row: MlRow
-    kind: str                     # "sobe", "desce" ou "fora"
+    kind: str                     # "sobe", "desce", "mantem" (vai no arquivo com o preço de hoje) ou "fora"
     new_cents: int | None = None
     reason: str = ""
     margin_now: float | None = None
@@ -74,7 +75,7 @@ class MlPlan:
 
     @property
     def changes(self) -> list[MlDecision]:
-        return [d for d in self.decisions if d.kind in ("sobe", "desce")]
+        return [d for d in self.decisions if d.kind in ("sobe", "desce", "mantem")]
 
     def skipped_by_reason(self) -> list[tuple[str, int]]:
         counts: dict[str, int] = {}
@@ -139,8 +140,11 @@ def read_ml_sheet(raw: bytes) -> tuple[list[MlRow], dict[str, str]]:
         item = values.get(columns["ITEM_ID"], "")
         if not re.fullmatch(r"MLB\d+", item):
             continue  # títulos e instruções
-        rows.append(MlRow(int(row.get("r")), item, values.get(columns.get("SKU", ""), ""),
-                          values.get(columns.get("TITLE", ""), ""), _price(values.get(columns["PRICE"], ""))))
+        title = values.get(columns.get("TITLE", ""), "")
+        if _price(title) is not None or title == "0.0":
+            title = ""  # linhas de variação: o título é uma fórmula do ML (valor guardado "0.0")
+        rows.append(MlRow(int(row.get("r")), item, values.get(columns.get("SKU", ""), ""), title,
+                          _price(values.get(columns["PRICE"], ""))))
     if not columns:
         raise SheetError(f"Não achei as colunas ITEM_ID e PRICE na aba \"Anúncios\". {HELP}")
     return rows, columns
@@ -171,8 +175,12 @@ def decide(sheet_rows: list[MlRow], fix_rows: list, *, lower: bool = False) -> M
             continue
         d.margin_now = fix.margin_at(s.price_cents)
         d.margin_new = fix.margin_at(fix.ideal_cents)
+        # Sem venda conferida em 30 dias e sem a referência do ML, a taxa é a % da Tabela de taxas e o frete
+        # fica de fora — desde 02/03/2026 o ML cobra frete do vendedor também abaixo de R$ 79 (Coleta,
+        # Agência, Full). O ideal sai baixo demais: não baixar o preço desses sem conferir (08/12/2026).
+        estimated = bool(getattr(fix, "estimated_fee", False))
         if fix.ideal_cents == s.price_cents:
-            d.reason = "Já está no preço ideal"
+            d.reason = "Já está no preço ideal" + (" (taxa estimada: confira na Calculadora)" if estimated else "")
         elif fix.ideal_cents > 2 * s.price_cents:
             d.reason = "Preço ideal mais que o dobro do de hoje: confira o custo"
             d.new_cents = fix.ideal_cents
@@ -181,6 +189,11 @@ def decide(sheet_rows: list[MlRow], fix_rows: list, *, lower: bool = False) -> M
         elif not lower:
             d.reason = "Acima da margem (fica como está)"
             d.new_cents = fix.ideal_cents
+        elif estimated:
+            # Vai no arquivo com o preço da própria planilha: se um arquivo anterior já baixou o preço
+            # (08/12/2026, antes desta conferência), subir este o devolve ao de antes.
+            d.kind, d.new_cents = "mantem", s.price_cents
+            d.reason = "Sem venda em 30 dias: taxa e frete estimados, confira na Calculadora"
         elif (s.price_cents - fix.ideal_cents) / s.price_cents * 100 > MAX_DROP_PCT:
             d.reason = f"Cairia mais de {MAX_DROP_PCT:.0f}%: confira o custo"
             d.new_cents = fix.ideal_cents

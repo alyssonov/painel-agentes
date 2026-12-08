@@ -115,3 +115,14 @@ def test_pagina_envia_e_baixa(logged_client, db):
     bad = logged_client.post("/precificacao/ml-planilha", data={"csrf_token": csrf_from(page.text)},
                              files={"arquivo": ("x.xlsx", b"lixo", "application/octet-stream")}, follow_redirects=True)
     assert "Alterar pelo Excel" in bad.text
+
+
+def test_taxa_estimada_nao_desce():
+    rows, _ = ms.read_ml_sheet(SHEET)
+    fixes = [_fix("MLB1", 4590), NS(listing=NS(item_id="MLB2", channel=Channel.ML), ideal_cents=13090,
+                                    estimated_fee=True, margin_at=lambda p: 10.0)]
+    plan = {d.row.item_id: d for d in ms.decide(rows, fixes, lower=True).decisions}
+    assert plan["MLB1"].kind == "sobe"
+    assert plan["MLB2"].kind == "mantem" and plan["MLB2"].new_cents == 16612 and "estimados" in plan["MLB2"].reason
+    out = _cells(ms.build_ml_sheet(SHEET, ms.decide(rows, fixes, lower=True)))
+    assert (out["B8"], out["I8"]) == ("MLB2", "166.12")  # vai com o preço de antes (desfaz a queda)

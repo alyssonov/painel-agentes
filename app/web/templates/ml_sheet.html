@@ -31,7 +31,7 @@
   <article class="card stat tone-warn"><p class="stat-label">Preço sobe</p>
     <p class="stat-value">{{ plan.of('sobe')|length }}</p><p class="stat-foot">abaixo da margem · vai ao ideal</p></article>
   <article class="card stat tone-ok"><p class="stat-label">Preço desce</p>
-    <p class="stat-value">{{ plan.of('desce')|length }}</p><p class="stat-foot">{{ 'acima da margem · vai ao ideal' if lower else 'opção desligada' }}</p></article>
+    <p class="stat-value">{{ plan.of('desce')|length }}</p><p class="stat-foot">{{ 'acima da margem · vai ao ideal' if lower else 'opção desligada' }}{% if plan.of('mantem') %} · {{ plan.of('mantem')|length }} sem venda ficam no preço de hoje{% endif %}</p></article>
   <article class="card stat"><p class="stat-label">Ficam como estão</p>
     <p class="stat-value">{{ plan.of('fora')|length }}</p><p class="stat-foot">{{ (plan.decisions|length)|plural('linha') }} na planilha</p></article>
 </section>
@@ -44,7 +44,7 @@
   {% else %}<p class="muted small">Nenhum preço para mudar.</p>{% endif %}
 </section>
 
-{% for kind, title in [('sobe', 'Preços que sobem'), ('desce', 'Preços que descem')] %}{% set items = plan.of(kind) %}
+{% for kind, title in [('sobe', 'Preços que sobem'), ('desce', 'Preços que descem'), ('mantem', 'Ficam no preço de hoje — sem venda em 30 dias, frete estimado')] %}{% set items = plan.of(kind) %}
 {% if items %}
 <details class="card fold-card">
   <summary class="fold-summary"><span class="card-title">{{ title }} ({{ items|length }})</span></summary>
@@ -63,7 +63,7 @@
   <ul class="ss-reasons">{% for reason, n in plan.skipped_by_reason() %}<li><strong>{{ n }}</strong> · {{ reason }}</li>{% endfor %}</ul>
   <div class="table-wrap"><table class="table">
     <thead><tr><th>Anúncio</th><th class="num">Hoje</th><th class="num">Ideal</th><th>Motivo</th></tr></thead>
-    <tbody>{% for d in plan.of('fora') %}<tr><td>{{ d.row.title }} <span class="muted small">{{ d.row.item_id }}</span></td>
+    <tbody>{% for d in plan.of('fora') %}<tr><td>{{ d.row.title or '(variação)' }} <span class="muted small">{{ d.row.item_id }}</span></td>
       <td class="num">{{ d.row.price_cents|brl if d.row.price_cents else '—' }}</td>
       <td class="num">{{ d.new_cents|brl if d.new_cents else '—' }}</td>
       <td class="small">{{ d.reason }}</td></tr>{% endfor %}</tbody>
