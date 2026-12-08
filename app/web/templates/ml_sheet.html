@@ -20,8 +20,13 @@
       <span class="file-drop-text" data-file-name>Escolha a planilha do Mercado Livre (.xlsx)</span>
       <span class="btn btn-secondary btn-sm">Escolher arquivo</span>
     </label>
-    <label class="check" title="Quem está acima da margem também vai ao preço ideal (quedas de mais de 50% ficam de fora para conferir o custo).">
-      <input type="checkbox" name="baixar" value="1"{% if lower %} checked{% endif %}> Baixar ao preço ideal quem está acima da margem</label>
+    <fieldset class="radio-group">
+      <legend class="small">Quem está acima da margem</legend>
+      {% set acima = acima or 'fica' %}
+      <label class="check"><input type="radio" name="acima" value="fica"{% if acima == 'fica' %} checked{% endif %}> Fica como está</label>
+      <label class="check" title="O anúncio volta ao preço da planilha (o que já era praticado) e depois recebe o desconto até o preço ideal em Preços em massa."><input type="radio" name="acima" value="desconto"{% if acima == 'desconto' %} checked{% endif %}> Preço de antes + desconto até o ideal</label>
+      <label class="check" title="O preço do anúncio desce até o ideal, sem promoção."><input type="radio" name="acima" value="desce"{% if acima == 'desce' %} checked{% endif %}> Baixar o preço ao ideal</label>
+    </fieldset>
     <label class="check" title="Só depois de conferir o custo: quedas de mais de 50% quase sempre são custo errado (ex.: custo de 1 unidade num kit). Anúncios sem venda em 30 dias continuam de fora.">
       <input type="checkbox" name="grandes" value="1"{% if big %} checked{% endif %}> Liberar quedas de mais de 50%</label>
     <label class="field field-inline" title="Só os anúncios com estas palavras no título, MLB ou SKU, em qualquer ordem. Vazio = todos.">
@@ -35,7 +40,7 @@
   <article class="card stat tone-warn"><p class="stat-label">Preço sobe</p>
     <p class="stat-value">{{ plan.of('sobe')|length }}</p><p class="stat-foot">abaixo da margem · vai ao ideal</p></article>
   <article class="card stat tone-ok"><p class="stat-label">Preço desce</p>
-    <p class="stat-value">{{ plan.of('desce')|length }}</p><p class="stat-foot">{{ 'acima da margem · vai ao ideal' if lower else 'opção desligada' }}{% if plan.of('mantem') %} · {{ plan.of('mantem')|length }} sem venda ficam no preço de hoje{% endif %}</p></article>
+    <p class="stat-value">{{ plan.of('desce')|length }}</p><p class="stat-foot">{{ 'acima da margem · vai ao ideal' if acima == 'desce' else 'opção desligada' }}{% if plan.of('mantem') %} · {{ plan.of('mantem')|length }} ficam no preço da planilha{% endif %}</p></article>
   <article class="card stat"><p class="stat-label">Ficam como estão</p>
     <p class="stat-value">{{ plan.of('fora')|length }}</p><p class="stat-foot">{{ (plan.decisions|length)|plural('linha') }} na planilha</p></article>
 </section>
@@ -48,13 +53,13 @@
   {% else %}<p class="muted small">Nenhum preço para mudar.</p>{% endif %}
 </section>
 
-{% for kind, title in [('sobe', 'Preços que sobem'), ('desce', 'Preços que descem'), ('mantem', 'Ficam no preço de hoje — sem venda em 30 dias, frete estimado')] %}{% set items = plan.of(kind) %}
+{% for kind, title in [('sobe', 'Preços que sobem'), ('desce', 'Preços que descem'), ('mantem', 'Ficam no preço da planilha')] %}{% set items = plan.of(kind) %}
 {% if items %}
 <details class="card fold-card">
   <summary class="fold-summary"><span class="card-title">{{ title }} ({{ items|length }})</span></summary>
   <div class="table-wrap"><table class="table">
     <thead><tr><th>Anúncio</th><th class="num">Custo</th><th class="num">Hoje</th><th class="num">Novo</th><th class="num">Margem hoje</th><th class="num">Margem nova</th></tr></thead>
-    <tbody>{% for d in items %}<tr><td>{{ d.row.title }} <span class="muted small">{{ d.row.item_id }}</span></td>
+    <tbody>{% for d in items %}<tr><td>{{ d.row.title }} <span class="muted small">{{ d.row.item_id }}</span>{% if d.reason %}<br><span class="muted small">{{ d.reason }}</span>{% endif %}</td>
       <td class="num">{{ d.cost_cents|brl if d.cost_cents else '—' }}</td>
       <td class="num">{{ d.row.price_cents|brl }}</td><td class="num t-strong">{{ d.new_cents|brl }}</td>
       <td class="num">{{ ('%.1f'|format(d.margin_now)).replace('.', ',') ~ '%' if d.margin_now is not none else '—' }}</td>

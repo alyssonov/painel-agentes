@@ -103,7 +103,7 @@ def test_pagina_envia_e_baixa(logged_client, db):
                    status="active", product_id=p.id, synced_at=utcnow()))
     db.commit()
     page = logged_client.get("/precificacao/ml-planilha")
-    assert "Planilha do ML" in page.text and 'name="baixar"' in page.text
+    assert "Planilha do ML" in page.text and 'name="acima"' in page.text
     r = logged_client.post("/precificacao/ml-planilha", data={"csrf_token": csrf_from(page.text)},
                            files={"arquivo": ("anuncios.xlsx", SHEET, "application/octet-stream")})
     assert r.status_code == 200 and "Preço sobe" in r.text and "Ficam como estão" in r.text
@@ -133,3 +133,11 @@ def test_libera_quedas_grandes_so_na_busca():
     plan = {d.row.item_id: d for d in ms.decide(rows, FIXES, lower=True, big=True, query="vela").decisions}
     assert plan["MLB3"].kind == "desce" and plan["MLB3"].new_cents == 1890
     assert plan["MLB1"].kind == "fora" and plan["MLB1"].reason == "Fora da busca"
+
+
+def test_preco_de_antes_para_desconto():
+    rows, _ = ms.read_ml_sheet(SHEET)
+    plan = {d.row.item_id: d for d in ms.decide(rows, FIXES, restore=True).decisions}
+    assert plan["MLB1"].kind == "sobe"  # abaixo da margem: sobe, sem desconto
+    assert plan["MLB2"].kind == "mantem" and plan["MLB2"].new_cents == 16612  # volta ao preço da planilha
+    assert plan["MLB3"].kind == "mantem"  # sem trava de 50%: o preço não cai

@@ -153,11 +153,15 @@ def read_ml_sheet(raw: bytes) -> tuple[list[MlRow], dict[str, str]]:
 
 
 def decide(sheet_rows: list[MlRow], fix_rows: list, *, lower: bool = False, big: bool = False,
-           query: str = "") -> MlPlan:
+           query: str = "", restore: bool = False) -> MlPlan:
     """Uma decisão por linha da planilha (fix_rows = linhas da Correção de preço).
 
     ``big``: libera as quedas de mais de 50% (a pessoa conferiu o custo — ex.: protetores de escapamento
     que vendem bem, 08/12/2026). ``query``: só os anúncios com estas palavras (título, MLB ou SKU).
+    ``restore``: quem está acima da margem vai no arquivo com o preço da própria planilha — o preço que
+    já era praticado — para depois receber o desconto individual até o ideal (Preços em massa, regra
+    "Desconto até o preço ideal"). Pedido do dono em 08/12/2026: a margem de 10% vale NA PROMOÇÃO.
+    O "de" é o preço real de antes, não um preço inventado (CDC art. 37).
     """
     wanted = terms(query)
     by_item = {r.listing.item_id: r for r in fix_rows if r.listing.channel == Channel.ML}
@@ -198,13 +202,16 @@ def decide(sheet_rows: list[MlRow], fix_rows: list, *, lower: bool = False, big:
             d.new_cents = fix.ideal_cents
         elif fix.ideal_cents > s.price_cents:
             d.kind, d.new_cents = "sobe", fix.ideal_cents
+        elif restore:
+            d.kind, d.new_cents, d.margin_new = "mantem", s.price_cents, d.margin_now
+            d.reason = "Preço de antes (o desconto até o ideal vem depois)"
         elif not lower:
             d.reason = "Acima da margem (fica como está)"
             d.new_cents = fix.ideal_cents
         elif estimated:
             # Vai no arquivo com o preço da própria planilha: se um arquivo anterior já baixou o preço
             # (08/12/2026, antes desta conferência), subir este o devolve ao de antes.
-            d.kind, d.new_cents = "mantem", s.price_cents
+            d.kind, d.new_cents, d.margin_new = "mantem", s.price_cents, d.margin_now
             d.reason = "Sem venda em 30 dias: taxa e frete estimados, confira na Calculadora"
         elif not big and (s.price_cents - fix.ideal_cents) / s.price_cents * 100 > MAX_DROP_PCT:
             d.reason = f"Cairia mais de {MAX_DROP_PCT:.0f}%: confira o custo"

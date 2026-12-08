@@ -1558,3 +1558,7 @@ select.is-open { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent
 .ss-download p { margin: 0; }
 .ss-download .btn { justify-self: start; }
 .ss-reasons { margin: 10px 0; padding-left: 18px; display: grid; gap: 4px; font-size: 13.5px; }
+
+/* Planilha do ML: escolha do que fazer com quem está acima da margem (08/12/2026). */
+.radio-group { border: 0; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; }
+.radio-group legend { color: var(--muted); padding: 0; margin-right: 6px; float: left; }

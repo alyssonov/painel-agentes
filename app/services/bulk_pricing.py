@@ -177,6 +177,10 @@ def preview(db: Session, rule: Rule) -> tuple[list[PreviewRow], float]:
                 blocked = "Sem preço ideal na Correção de preço"
             elif fix.below:
                 blocked = "Abaixo da margem: suba o preço (sem desconto)"
+            elif fix.estimated_fee:
+                # Sem venda em 30 dias nem referência do ML, o frete fica fora da conta (desde 03/2026 o ML
+                # cobra frete também abaixo de R$ 79) e o ideal sai baixo demais (08/12/2026).
+                blocked = "Sem venda em 30 dias: taxa e frete estimados (confira na Calculadora)"
             elif ref.promoted:
                 blocked = "Em promoção (ajuste no ML)"
             elif off < 5:
