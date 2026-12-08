@@ -177,18 +177,34 @@ class MLWriter:
         data = response.json() if response.content else {}
         if not isinstance(data, dict):
             data = {}
-        price = data.get("price")
-        if price is not None and round(float(price) * 100) == price_cents:
-            # Preço aplicado: avisos que não são de preço (ex.: "shipping.lost_me1_by_user", modo de envio
-            # que a conta não usa — relato do dono em 08/12/2026) não fazem a mudança falhar.
+        # O campo "price" da resposta de /items não prova nada: o ML respondeu com o preço novo sem gravá-lo
+        # (relato do dono em 08/12/2026, com aviso "shipping.lost_me1_by_user"), e a doc. "Preços de
+        # produtos" (atualizada em 14/10/2026, colada pelo dono em 08/12/2026) diz que esse campo será
+        # descontinuado. Confere no preço "standard" de GET /items/{id}/prices.
+        standard = self._standard_price_cents(item_id)
+        if standard == price_cents:
             return data
         warnings = data.get("warnings")
-        if warnings:
-            now = f" (o anúncio ficou em R$ {float(price):.2f})".replace(".", ",") if price is not None else ""
-            raise IntegrationError(f"O Mercado Livre não aplicou o preço{now}: {str(warnings)[:300]}")
-        if price is not None:
-            raise IntegrationError("O Mercado Livre respondeu com outro preço; confira o anúncio.")
-        return data
+        now = f" O anúncio continua em R$ {standard / 100:.2f}.".replace(".", ",", 1) if standard else ""
+        detail = f" Aviso do ML: {str(warnings)[:300]}" if warnings else ""
+        raise IntegrationError(f"O Mercado Livre não aplicou o preço.{now}{detail}")
+
+    def _standard_price_cents(self, item_id: str) -> int | None:
+        """Preço "standard" (sem promoção) do anúncio, lido de GET /items/{id}/prices (só leitura)."""
+        url = ITEM_URL.format(item=item_id) + "/prices"
+        try:
+            response = self._http.get(url, headers={"Authorization": f"Bearer {self._tokens.get_token()}",
+                                                    "Accept": "application/json"})
+        except httpx.HTTPError as exc:
+            raise IntegrationError("Não deu para confirmar o preço no Mercado Livre. Confira o anúncio.") from exc
+        if response.status_code != 200:
+            raise IntegrationError("Não deu para confirmar o preço no Mercado Livre. Confira o anúncio.")
+        prices = (response.json() or {}).get("prices") or []
+        standard = [p for p in prices if p.get("type") == "standard" and p.get("amount") is not None]
+        plain = [p for p in standard if not (p.get("conditions") or {}).get("context_restrictions")
+                 or "channel_marketplace" in p["conditions"]["context_restrictions"]]
+        chosen = (plain or standard)[:1]
+        return round(float(chosen[0]["amount"]) * 100) if chosen else None
 
     def update_description(self, item_id: str, text: str) -> None:
         """Troca a descrição do anúncio (texto simples)."""

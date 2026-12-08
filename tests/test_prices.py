@@ -119,6 +119,8 @@ def test_modo_real_muda_o_preco_pelo_gateway(db, ml_env, real_mode):
     setup_real(db)
     route = respx.put("https://api.mercadolibre.com/items/MLB1").mock(
         return_value=httpx.Response(200, json={"id": "MLB1", "price": 61.62}))
+    respx.get("https://api.mercadolibre.com/items/MLB1/prices").mock(return_value=httpx.Response(200, json={
+        "id": "MLB1", "prices": [{"type": "standard", "amount": 61.62, "conditions": {"context_restrictions": []}}]}))
     action = _proposal(db, ref())
     actions.approve(db, action, actor="user:1")
     db.commit()
@@ -132,16 +134,21 @@ def test_automatizacao_ou_aviso_do_ml_nao_muda(db, ml_env, real_mode):
     setup_real(db)
     route = respx.put("https://api.mercadolibre.com/items/MLB1").mock(return_value=httpx.Response(
         200, json={"id": "MLB1", "price": 68, "warnings": [{"message": "price not updated"}]}))
+    respx.get("https://api.mercadolibre.com/items/MLB1/prices").mock(return_value=httpx.Response(200, json={
+        "id": "MLB1", "prices": [{"type": "standard", "amount": 68, "conditions": {"context_restrictions": []}}]}))
     action = _proposal(db, ref())
     actions.approve(db, action, actor="user:1")
     assert action.status == ActionStatus.FAILED and "não aplicou" in action.result
-    # Preço aplicado com aviso que não é de preço (modo de envio ME1): deu certo (08/12/2026).
+    # O ML responde com o preço novo, mas o preço "standard" continua o antigo: falha (08/12/2026).
     respx.put("https://api.mercadolibre.com/items/MLB3").mock(return_value=httpx.Response(200, json={
         "id": "MLB3", "price": 61.62, "warnings": [
             {"department": "shipping", "code": "shipping.lost_me1_by_user", "message": "User has not mode me1"}]}))
-    ok = _proposal(db, ref(item_id="MLB3"))
-    actions.approve(db, ok, actor="user:1")
-    assert ok.status == ActionStatus.EXECUTED, ok.result
+    respx.get("https://api.mercadolibre.com/items/MLB3/prices").mock(return_value=httpx.Response(200, json={
+        "id": "MLB3", "prices": [{"type": "standard", "amount": 68, "conditions": {"context_restrictions": []}},
+                                 {"type": "promotion", "amount": 61.62}]}))
+    stale = _proposal(db, ref(item_id="MLB3"))
+    actions.approve(db, stale, actor="user:1")
+    assert stale.status == ActionStatus.FAILED and "continua em R$ 68,00" in stale.result, stale.result
     blocked = _proposal(db, ref(item_id="MLB2", automated=True))
     actions.approve(db, blocked, actor="user:1")
     assert blocked.status == ActionStatus.FAILED and route.call_count == 1
