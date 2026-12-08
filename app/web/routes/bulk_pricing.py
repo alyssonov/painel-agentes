@@ -78,7 +78,8 @@ async def decide(request: Request, db: Session = Depends(get_db), user: User = D
         flash(request, "Marque as mudanças e escolha aprovar ou descartar.", "erro")
         return RedirectResponse("/precificacao/massa#pendentes", status_code=303)
     done = failed = 0
-    for action in db.query(Action).filter(Action.id.in_(ids), Action.type == ActionType.UPDATE_PRICE):
+    for action in db.query(Action).filter(Action.id.in_(ids), (Action.type == ActionType.UPDATE_PRICE)
+                                          | ((Action.type == ActionType.PROMOTION) & (Action.target_type == "anuncio"))):
         try:
             if decision == "aprovar":
                 actions.approve(db, action, actor=f"user:{user.id}")

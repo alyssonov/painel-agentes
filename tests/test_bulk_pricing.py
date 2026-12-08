@@ -115,3 +115,40 @@ def test_regra_preco_ideal_da_correcao(db):
     by = {r.ref.item_id: r for r in preview(db, Rule("ideal", 0, True))[0]}
     assert by["MLB9"].selectable and by["MLB9"].new_cents > 6800 and by["MLB9"].new_cents % 100 == 90
     assert by["MLB8"].blocked.startswith("Já está na margem") and not by["MLB8"].selectable
+
+
+def test_regra_desconto_ate_o_ideal(logged_client, db):
+    from app.core.db import utcnow
+    from app.models import Listing
+    from app.models.enums import Channel
+
+    high = Product(sku="ALTO", name="Alto", cost_cents=1000)
+    low = Product(sku="BAIXO", name="Baixo", cost_cents=6000)
+    db.add_all([high, low])
+    db.flush()
+    refs = {}
+    for item, p in (("MLB8", high), ("MLB9", low)):
+        db.add(Listing(channel=Channel.ML, external_id=item, item_id=item, title=p.name, price_cents=6800,
+                       status="active", product_id=p.id, synced_at=utcnow()))
+        refs[item] = ref(item_id=item, title=p.name, product_id=p.id, current_cents=6800)
+        db.add(refs[item])
+    db.commit()
+    by = {r.ref.item_id: r for r in preview(db, Rule("desconto", 0, True))[0]}
+    assert by["MLB8"].selectable and by["MLB8"].new_cents < 6800 and by["MLB8"].margin_new >= 9.9
+    assert by["MLB9"].blocked.startswith("Abaixo da margem")
+    page = logged_client.get("/precificacao/massa?regra=desconto&ver=1")
+    assert "Preço com desconto" in page.text
+    token = csrf_from(page.text)
+    logged_client.post("/precificacao/massa/propor", data={"csrf_token": token, "regra": "desconto", "valor": "0",
+                                                           "final90": "1", "ref": str(refs["MLB8"].id)})
+    action = db.scalar(select(Action).where(Action.type == ActionType.PROMOTION))
+    assert action.payload["promotion_type"] == "PRICE_DISCOUNT" and action.payload["price_cents"] == by["MLB8"].new_cents
+    from datetime import date
+    days = (date.fromisoformat(action.payload["finish"]) - date.fromisoformat(action.payload["start"])).days
+    assert days == 13
+    html = logged_client.get("/precificacao/massa").text
+    assert "badge-info\">Desconto</span>" in html and "Desconto individual até" in html
+    r = logged_client.post("/precificacao/massa/decidir", data={"csrf_token": token, "decisao": "aprovar",
+                                                                "acao": str(action.id)})
+    db.refresh(action)
+    assert action.status == ActionStatus.SIMULATED and r.status_code == 200

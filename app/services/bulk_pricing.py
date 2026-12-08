@@ -26,10 +26,12 @@ from app.services.search import matches, terms
 from app.services.store_settings import get_setting
 from app.services.costs import unit_cost
 
-RULES = {"ideal": "Preço ideal da Correção de preço", "margem": "Preço para uma margem", "reajuste": "Reajuste em %", "referencia": "Ir para a referência do ML"}
+RULES = {"ideal": "Preço ideal da Correção de preço", "desconto": "Desconto até o preço ideal (acima da margem)",
+         "margem": "Preço para uma margem", "reajuste": "Reajuste em %", "referencia": "Ir para a referência do ML"}
 MAX_ROWS = 300
 MAX_DECIDE = 100  # aprovações por vez (cada uma é uma chamada ao Mercado Livre)
 BIG_CHANGE_PCT = 30.0
+DISCOUNT_DAYS = 14  # prazo máximo do desconto individual do ML (doc. "Desconto individual", 08/12/2026)
 
 
 @dataclass
@@ -112,11 +114,12 @@ def preview(db: Session, rule: Rule) -> tuple[list[PreviewRow], float]:
     stmt = select(PriceReference).where(PriceReference.channel == Channel.ML).order_by(PriceReference.title)
     products = {p.id: p for p in db.scalars(select(Product))}
     pending = {a.target_id for a in db.scalars(select(Action).where(
-        Action.type == ActionType.UPDATE_PRICE, Action.status.in_([ActionStatus.PENDING, ActionStatus.FAILED])))}
+        Action.type == (ActionType.PROMOTION if rule.kind == "desconto" else ActionType.UPDATE_PRICE),
+        Action.target_type == "anuncio", Action.status.in_([ActionStatus.PENDING, ActionStatus.FAILED])))}
     wanted = terms(rule.q)
     refs = [ref for ref in db.scalars(stmt) if matches(
         wanted, ref.title, ref.item_id, products[ref.product_id].sku if ref.product_id in products else None)]
-    ideal = _ideal_by_item(db) if rule.kind == "ideal" else {}
+    ideal = _ideal_by_item(db) if rule.kind in ("ideal", "desconto") else {}
     rows = []
     for ref in refs[:MAX_ROWS]:
         product = products.get(ref.product_id) if ref.product_id else None
@@ -149,6 +152,26 @@ def preview(db: Session, rule: Rule) -> tuple[list[PreviewRow], float]:
                 change = (new - ref.current_cents) / ref.current_cents * 100 if ref.current_cents else 0
                 if change > BIG_CHANGE_PCT:
                     warnings.append(f"sobe mais de {BIG_CHANGE_PCT:.0f}%")
+        elif not blocked and rule.kind == "desconto":
+            # Acima da margem: o preço do anúncio fica (é real) e o desconto leva ao ideal. Nunca sobe o
+            # preço para dar desconto (CDC art. 37). O ML aceita de 5% a 80% de desconto.
+            fix = ideal.get(ref.item_id)
+            off = ((ref.current_cents - fix.ideal_cents) / ref.current_cents * 100
+                   if fix and fix.ideal_cents and ref.current_cents else 0)
+            if fix is None or not fix.ideal_cents:
+                blocked = "Sem preço ideal na Correção de preço"
+            elif fix.below:
+                blocked = "Abaixo da margem: suba o preço (sem desconto)"
+            elif off < 5:
+                blocked = "Desconto menor que 5% (o Mercado Livre não aceita)"
+            elif off >= 80:
+                blocked = "Desconto de 80% ou mais (o Mercado Livre não aceita)"
+            else:
+                new = fix.ideal_cents
+                margin = fix.margin_at(new)
+                profit_new = round(new * margin / 100) if margin is not None else None
+                if off > 50:
+                    warnings.append("desconto acima de 50%")
         elif not blocked:
             new = _target_price(rule, ref, cost, tax_pct, rate)
             if new is None:
@@ -178,6 +201,8 @@ def _ideal_by_item(db: Session) -> dict:
 
 
 def describe(rule: Rule) -> str:
+    if rule.kind == "desconto":
+        return f"desconto até o preço ideal, por {DISCOUNT_DAYS} dias"
     if rule.kind == "ideal":
         return "preço ideal da Correção de preço"
     if rule.kind == "margem":
@@ -196,6 +221,10 @@ def propose_selected(db: Session, rule: Rule, ref_ids: set[int], *, actor: str) 
     for row in rows:
         if row.ref.id not in ref_ids or not row.selectable:
             continue
+        if rule.kind == "desconto":
+            _propose_discount(db, row, actor=actor)
+            created += 1
+            continue
         for old in db.scalars(select(Action).where(
                 Action.type == ActionType.UPDATE_PRICE, Action.target_id == str(row.ref.id),
                 Action.status.in_([ActionStatus.PENDING, ActionStatus.FAILED]))):
@@ -209,10 +238,33 @@ def propose_selected(db: Session, rule: Rule, ref_ids: set[int], *, actor: str) 
     return created
 
 
+def _propose_discount(db: Session, row: PreviewRow, *, actor: str) -> None:
+    """Desconto individual (PRICE_DISCOUNT) de hoje até 13 dias depois (14 dias, o máximo do ML)."""
+    from datetime import timedelta
+
+    from app.core.timeutil import local_today
+
+    for old in db.scalars(select(Action).where(
+            Action.type == ActionType.PROMOTION, Action.target_type == "anuncio",
+            Action.target_id == str(row.ref.id), Action.status.in_([ActionStatus.PENDING, ActionStatus.FAILED]))):
+        actions.reject(db, old, actor=actor, reason="Substituída pela precificação em massa")
+    start = local_today()
+    finish = start + timedelta(days=DISCOUNT_DAYS - 1)
+    actions.propose(db, agent_slug=None, type=ActionType.PROMOTION, channel=Channel.ML, target_type="anuncio",
+                    target_id=row.ref.id,
+                    payload={"op": "entrar", "promotion_type": "PRICE_DISCOUNT", "promotion_id": None,
+                             "item_id": row.ref.item_id, "price_cents": row.new_cents,
+                             "old_cents": row.ref.current_cents, "start": start.isoformat(),
+                             "finish": finish.isoformat()},
+                    topic="massa", reason=f"Desconto individual até {finish.strftime('%d/%m')} (preço ideal).")
+
+
 def pending_prices(db: Session) -> list[tuple[Action, PriceReference | None]]:
-    rows = list(db.scalars(select(Action).where(Action.type == ActionType.UPDATE_PRICE,
-                                                Action.status.in_([ActionStatus.PENDING, ActionStatus.FAILED]))
-                           .order_by(Action.created_at.desc())))
+    """Mudanças de preço e descontos da precificação em massa aguardando aprovação (ou que falharam)."""
+    rows = list(db.scalars(select(Action).where(
+        (Action.type == ActionType.UPDATE_PRICE)
+        | ((Action.type == ActionType.PROMOTION) & (Action.target_type == "anuncio")),
+        Action.status.in_([ActionStatus.PENDING, ActionStatus.FAILED])).order_by(Action.created_at.desc())))
     refs = {r.id: r for r in db.scalars(select(PriceReference).where(
         PriceReference.id.in_([int(a.target_id) for a in rows if a.target_id.isdigit()])))}
     return [(a, refs.get(int(a.target_id)) if a.target_id.isdigit() else None) for a in rows]

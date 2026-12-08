@@ -207,7 +207,7 @@ automáticas, nada manual).
   preço ideal" — pedido do dono em 08/12/2026; só as linhas que mudam, estoque intacto) e a de
   **descontos** (acima da margem: preço de desconto = recomendado; desconto máximo opcional; até 1.000
   por arquivo; esgotados ficam de fora — a Shopee recusa). "Conferir margens": envia a de vendas e a da
-  promoção e vê a margem de cada produto no preço final (`check_margins`). Nada é enviado à Shopee. Não inventar "preço cheio" para dar desconto (CDC art. 37). Mercado Livre: "Baixar lista do Mercado Livre" na Correção de preço (`ml_price_list`) — abaixo da margem sobe o preço; acima, desconto até o ideal; para corrigir à mão no ML.
+  promoção e vê a margem de cada produto no preço final (`check_margins`). Nada é enviado à Shopee. Não inventar "preço cheio" para dar desconto (CDC art. 37). Mercado Livre: "Baixar lista do Mercado Livre" na Correção de preço (`ml_price_list`) — abaixo da margem sobe o preço; acima, desconto até o ideal; para corrigir à mão no ML. Automático (com aprovação): Precificação → Preços em massa, regras "Preço ideal da Correção de preço" (sobe) e "Desconto até o preço ideal" (desconto individual PRICE_DISCOUNT, 14 dias — o máximo do ML; subir o preço apaga o desconto, então sobe primeiro).
 - Menu lateral em **grupos** (`NAV_GROUPS` em `app/web/templating.py`): Visão
   geral; Operação (Pedidos, Produtos, Anúncios, Estoque, Compras, Tarefas, Precificação); Atendimento
   (Perguntas, Pós-venda, Reputação); Financeiro (Lucro real, Recebimentos, DRE do mês, Caixa previsto,

@@ -31,7 +31,7 @@
       <span class="muted small">Os com aviso (prejuízo, abaixo da margem mínima, mudança grande) vêm desmarcados.</span></div>
     <div class="table-wrap">
       <table class="table">
-        <thead><tr><th></th><th>Anúncio</th><th class="num">Preço atual</th><th class="num">Preço novo</th><th class="num">Lucro atual</th><th class="num">Lucro novo</th><th>Avisos</th></tr></thead>
+        <thead><tr><th></th><th>Anúncio</th><th class="num">Preço atual</th><th class="num">{{ 'Preço com desconto' if rule.kind == 'desconto' else 'Preço novo' }}</th><th class="num">Lucro atual</th><th class="num">Lucro novo</th><th>Avisos</th></tr></thead>
         <tbody>
         {% for r in rows %}
           <tr>
@@ -58,7 +58,7 @@
 {% endif %}
 
 <section class="card" id="pendentes" aria-labelledby="pend-title">
-  <h2 id="pend-title" class="card-title">Mudanças de preço aguardando aprovação ({{ pending|length }})</h2>
+  <h2 id="pend-title" class="card-title">Mudanças de preço e descontos aguardando aprovação ({{ pending|length }})</h2>
   {% if pending %}
   <form method="post" action="/precificacao/massa/decidir">
     <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
@@ -75,7 +75,7 @@
               {% if a.status == 'falhou' %}<br><span class="text-danger small">Não deu certo: {{ a.result }}</span>{% endif %}</td>
             <td class="num">{{ a.payload.get('old_cents', 0)|brl }}</td>
             <td class="num t-strong">{{ a.payload.get('price_cents', 0)|brl }}</td>
-            <td class="small">{{ 'Precificação em massa' if a.topic == 'massa' else 'Agente de Preços' }}<br><span class="muted">{{ a.reason or '' }}</span></td>
+            <td class="small">{% if a.type == 'promocao_ml' %}<span class="badge badge-info">Desconto</span> {% endif %}{{ 'Precificação em massa' if a.topic == 'massa' else 'Agente de Preços' }}<br><span class="muted">{{ a.reason or '' }}</span></td>
           </tr>
         {% endfor %}
         </tbody>

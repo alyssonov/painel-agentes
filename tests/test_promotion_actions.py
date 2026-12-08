@@ -104,3 +104,28 @@ def test_co_participacao_entra_sem_preco_e_outros_tipos_nao(logged_client, db):
     db.commit()
     r = logged_client.post(f"/precificacao/promocoes/{item.id}/propor", data={"csrf_token": token, "op": "entrar"})
     assert "ainda não altera" in r.text
+
+
+@respx.mock
+def test_desconto_individual_de_verdade(db, ml_env, monkeypatch):  # noqa: F811
+    monkeypatch.setenv("DRY_RUN", "false")
+    get_settings.cache_clear()
+    connect_ml(db)
+    post = respx.post(f"{SP}/MLB5").mock(return_value=httpx.Response(201, json={"price": 70, "original_price": 100}))
+    payload = {"op": "entrar", "promotion_type": "PRICE_DISCOUNT", "promotion_id": None, "item_id": "MLB5",
+               "price_cents": 7090, "old_cents": 10000, "start": "2026-12-08", "finish": "2026-12-21"}
+    action = actions.propose(db, agent_slug=None, type=ActionType.PROMOTION, channel="ml", target_type="anuncio",
+                             target_id=5, payload=payload)
+    actions.approve(db, action, actor="user:1")
+    assert action.status == ActionStatus.EXECUTED and "até 21/12" in action.result, action.result
+    assert json.loads(post.calls[0].request.content) == {
+        "deal_price": 70.9, "start_date": "2026-12-08T00:00:00", "finish_date": "2026-12-21T00:00:00",
+        "promotion_type": "PRICE_DISCOUNT"}
+    assert post.calls[0].request.url.params["app_version"] == "v2"
+    post.mock(return_value=httpx.Response(400, json={"error": "error_credibility_price",
+                                                     "message": "The price is not credible."}))
+    again = actions.propose(db, agent_slug=None, type=ActionType.PROMOTION, channel="ml", target_type="anuncio",
+                            target_id=5, payload=payload)
+    actions.approve(db, again, actor="user:1")
+    assert again.status == ActionStatus.FAILED and "pequeno demais" in again.result
+    get_settings.cache_clear()

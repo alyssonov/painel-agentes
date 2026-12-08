@@ -116,6 +116,8 @@ def _execute_promotion(db: Session, action: Action) -> str:
 
     p = action.payload
     kind = p.get("promotion_type")
+    if kind == "PRICE_DISCOUNT":
+        return _execute_price_discount(db, action)
     if kind not in ("DEAL", "MARKETPLACE_CAMPAIGN"):
         raise IntegrationError("O painel só entra ou sai de campanhas tradicionais e com co-participação.")
     if kind == "MARKETPLACE_CAMPAIGN" and p["op"] == "sair" and not p.get("offer_id"):
@@ -143,6 +145,21 @@ def _execute_promotion(db: Session, action: Action) -> str:
         return (f"Anúncio colocado na campanha por {format_brl(int(p['price_cents']))}." if p.get("price_cents")
                 else "Anúncio colocado na campanha.")
     return "Anúncio tirado da campanha."
+
+
+def _execute_price_discount(db: Session, action: Action) -> str:
+    """Cria o desconto individual do anúncio no Mercado Livre (vale até 14 dias)."""
+    from datetime import date
+
+    from app.core.money import format_brl
+    from app.integrations.mercadolivre.auth import MLTokenProvider
+    from app.integrations.mercadolivre.writes import MLWriter
+
+    p = action.payload
+    with MLWriter(MLTokenProvider(get_sessionmaker())) as writer:
+        writer.create_price_discount(p["item_id"], int(p["price_cents"]), p["start"], p["finish"])
+    finish = date.fromisoformat(p["finish"]).strftime("%d/%m")
+    return f"Desconto criado: {format_brl(int(p['price_cents']))} até {finish}."
 
 
 def _execute_boost(db: Session, action: Action) -> str:

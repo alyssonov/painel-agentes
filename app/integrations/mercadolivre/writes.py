@@ -53,6 +53,14 @@ em 03/12/2026: https://developers.mercadolivre.com.br/pt-br/campanha-com-co-part
   POST /seller-promotions/items/{item}?app_version=v2 {"promotion_id", "promotion_type"} — SEM preço
   (o desconto é o da campanha; o ML paga meli_percent). Para sair: DELETE com promotion_type,
   promotion_id e offer_id. O preço não se muda dentro da campanha (sai, muda, entra de novo).
+Desconto individual (PRICE_DISCOUNT) — doc. "Desconto individual" (atualizada em 09/06/2026), texto
+colado pelo usuário em 08/12/2026: https://developers.mercadolivre.com.br/pt_br/desconto-individual
+  POST /seller-promotions/items/{item}?app_version=v2 {"deal_price", "start_date", "finish_date",
+  "promotion_type": "PRICE_DISCOUNT"} (top_deal_price opcional — não usamos). Desconto de 5% a 80%;
+  prazo máximo de 14 dias (datas inteiras: começa 00:00 e termina 23:59:59); subir o preço do anúncio
+  remove o desconto; exige reputação verde, anúncio ativo, novo e com exposição paga. Erro
+  error_credibility_price = desconto pequeno demais para o ML. Remover: DELETE com
+  promotion_type=PRICE_DISCOUNT&app_version=v2.
 """
 
 import httpx
@@ -237,6 +245,21 @@ class MLWriter:
             if "CREDIBILITY" in response.text:
                 raise IntegrationError("O Mercado Livre não aceitou o preço: fora da faixa de desconto da campanha.")
             raise IntegrationError(f"O Mercado Livre não colocou na campanha: {_error_text(response)}")
+        return response.json() if response.content else {}
+
+    def create_price_discount(self, item_id: str, price_cents: int, start: str, finish: str) -> dict:
+        """Cria o desconto individual (PRICE_DISCOUNT) do anúncio; datas no formato AAAA-MM-DD."""
+        body = {"deal_price": round(price_cents / 100, 2), "start_date": f"{start}T00:00:00",
+                "finish_date": f"{finish}T00:00:00", "promotion_type": "PRICE_DISCOUNT"}
+        response = self._compat_call("POST", PROMOTION_ITEM_URL.format(item=item_id) + "?app_version=v2", body)
+        if response.status_code not in (200, 201):
+            text = response.text.lower()
+            if "credibility" in text:
+                raise IntegrationError("O Mercado Livre achou o desconto pequeno demais (preço \"não crível\"). "
+                                       "Esse anúncio fica sem desconto.")
+            if "not_in_range" in text:
+                raise IntegrationError("O Mercado Livre só aceita desconto entre 5% e 80%.")
+            raise IntegrationError(f"O Mercado Livre não criou o desconto: {_error_text(response)}")
         return response.json() if response.content else {}
 
     def join_co_funded(self, item_id: str, promotion_id: str) -> dict:
