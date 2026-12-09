@@ -50,6 +50,11 @@
   {% if plan.changes %}
   <p><a class="btn btn-primary" href="/precificacao/ml-planilha/{{ token }}">Baixar planilha com os preços ({{ plan.changes|length|plural('anúncio') }})</a></p>
   <p class="muted small">No ML: Anúncios → Alterar pelo Excel → subir o arquivo. Suba logo: a planilha também leva o estoque da hora do download. O arquivo fica disponível por 1 dia.</p>
+  <form method="post" action="/precificacao/ml-planilha/{{ token }}/propor">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <button class="btn" type="submit">Ou mandar direto pelo painel (com aprovação)</button>
+  </form>
+  <p class="muted small">Para quando o Excel do ML não aplica os preços: cria uma mudança por anúncio em Preços em massa; ao aprovar, o painel envia ao ML e confere se ficou. Não mexe no estoque.</p>
   {% else %}<p class="muted small">Nenhum preço para mudar.</p>{% endif %}
 </section>
 

@@ -106,7 +106,7 @@ ROUTE_RULES: list[tuple[str, str, str | None]] = [
     ("*", r"^/precificacao/taxas$", STORE),
     ("*", r"^/precificacao/massa(/|$)", PRICES),
     ("POST", r"^/precificacao/impostos(/usar|/custos)?$", STORE),
-    ("*", r"^/precificacao(/calculadora|/sugestoes|/diferenca|/promocoes|/impostos|/concorrentes(/\d+/remover)?|/catalogo|/correcao/.*|/shopee-planilhas(/[0-9a-f]{32}/[a-z0-9-]+|/conferir)?|/ml-planilha(/[0-9a-f]{32})?)?$", PRICING),
+    ("*", r"^/precificacao(/calculadora|/sugestoes|/diferenca|/promocoes|/impostos|/concorrentes(/\d+/remover)?|/catalogo|/correcao/.*|/shopee-planilhas(/[0-9a-f]{32}/[a-z0-9-]+|/conferir)?|/ml-planilha(/[0-9a-f]{32}(/propor)?)?)?$", PRICING),
     ("POST", r"^/margem/frete$", STORE),
     ("*", r"^/margem(/|$)", FINANCE),
     ("*", r"^/publicidade(/|$)", FINANCE),

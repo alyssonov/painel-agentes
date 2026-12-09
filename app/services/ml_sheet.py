@@ -260,3 +260,49 @@ def _price_row(block: str, old: int, new: int, price_col: str, cents: int) -> st
         return block[:found.start()] + cell + block[found.end():]
     return block.replace("</row>", cell + "</row>")
 
+
+
+def propose_prices(db, targets: dict[str, int], *, actor: str) -> tuple[int, int]:
+    """Cria mudanças de preço para aprovação (Preços em massa) a partir da planilha (09/12/2026).
+
+    Para quando o "Alterar pelo Excel" do ML não aplica os preços: cada anúncio vira uma proposta
+    UPDATE_PRICE que passa pelo ActionGateway (aprovação + conferência no ML). Só entra quem tem preço
+    diferente do de hoje (lido de hora em hora). Devolve (criadas, já no preço).
+    """
+    from sqlalchemy import select
+
+    from app.core import actions
+    from app.core.db import utcnow
+    from app.models import Action, Listing, PriceReference
+    from app.models.enums import ActionStatus, ActionType, Channel
+
+    listings: dict[str, list] = {}
+    for listing in db.scalars(select(Listing).where(Listing.channel == Channel.ML, Listing.status == "active")):
+        listings.setdefault(listing.item_id, []).append(listing)
+    refs = {r.item_id: r for r in db.scalars(select(PriceReference).where(PriceReference.channel == Channel.ML))}
+    created = same = 0
+    for item_id, price in targets.items():
+        group = listings.get(item_id)
+        if not group or len(group) > 1 or group[0].variation_label or not price:
+            continue
+        main = group[0]
+        if main.price_cents == price:
+            same += 1
+            continue
+        ref = refs.get(item_id)
+        if ref is None:
+            ref = PriceReference(channel=Channel.ML, item_id=item_id, checked_at=utcnow(), title=main.title,
+                                 product_id=main.product_id, is_demo=False)
+            db.add(ref)
+            db.flush()
+        ref.current_cents = ref.listed_cents = main.price_cents
+        for old in db.scalars(select(Action).where(
+                Action.type == ActionType.UPDATE_PRICE, Action.target_id == str(ref.id),
+                Action.status.in_([ActionStatus.PENDING, ActionStatus.FAILED]))):
+            actions.reject(db, old, actor=actor, reason="Substituída pela planilha do ML")
+        actions.propose(db, agent_slug=None, type=ActionType.UPDATE_PRICE, channel=Channel.ML,
+                        target_type="anuncio", target_id=ref.id,
+                        payload={"price_cents": price, "old_cents": main.price_cents, "item_id": item_id},
+                        topic="massa", reason="Planilha do ML: preço da planilha, enviado direto pelo painel.")
+        created += 1
+    return created, same

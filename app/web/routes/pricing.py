@@ -16,6 +16,7 @@ from sqlalchemy.orm import Session
 
 from app.core import audit
 from app.core.db import get_db
+from app.core.text import plural
 from app.models.user import User
 from app.services.marketplace_fees import CHECKED, ORDER, SOURCES, load_fees, save_fees
 from app.services.pricing_calc import parse_money, parse_percent
@@ -562,7 +563,11 @@ async def ml_sheet_build(request: Request, arquivo: UploadFile = File(...), acim
                          query=busca.strip()[:80])
         token = secrets.token_hex(16)
         if plan.changes:
+            import json
+
             (_sheets_dir() / f"{user.id}-{token}-ml.xlsx").write_bytes(ms.build_ml_sheet(raw, plan))
+            (_sheets_dir() / f"{user.id}-{token}-ml.json").write_text(json.dumps(
+                {d.row.item_id: d.new_cents for d in plan.changes if d.new_cents}))
     except (ms.SheetError, ValueError) as exc:
         message = str(exc) if isinstance(exc, ms.SheetError) else f"Não consegui ler a planilha. {ms.HELP}"
         flash(request, message, "erro")
@@ -576,6 +581,33 @@ async def ml_sheet_build(request: Request, arquivo: UploadFile = File(...), acim
                                              "token": token, "acima": acima, "big": grandes == "1",
                                              "busca": busca.strip()[:80],
                                              "file_name": (arquivo.filename or "")[:80]}, db=db)
+
+
+@router.post("/ml-planilha/{token}/propor", dependencies=[Depends(verify_csrf)])
+def ml_sheet_propose(request: Request, token: str, db: Session = Depends(get_db),
+                     user: User = Depends(current_user)):
+    """Cria as mudanças de preço da planilha para aprovação em Preços em massa (sem o Excel do ML)."""
+    import json
+    import re as _re
+
+    from fastapi import HTTPException
+
+    from app.services import ml_sheet as ms
+
+    if not _re.fullmatch(r"[0-9a-f]{32}", token):
+        raise HTTPException(status_code=404)
+    path = _sheets_dir() / f"{user.id}-{token}-ml.json"
+    if not path.is_file():
+        flash(request, "Arquivo vencido: envie a planilha de novo.", "erro")
+        return RedirectResponse(ML_SHEET_URL, status_code=303)
+    targets = {str(k): int(v) for k, v in json.loads(path.read_text()).items()}
+    created, same = ms.propose_prices(db, targets, actor=f"user:{user.id}")
+    audit.record(db, actor=f"user:{user.id}", event="precificacao.planilha_ml_propor",
+                 details={"criadas": created, "ja_no_preco": same})
+    db.commit()
+    flash(request, f"{plural(created, 'mudança')} de preço para aprovar logo abaixo"
+                   + (f" ({plural(same, 'anúncio')} já no preço da planilha)." if same else "."))
+    return RedirectResponse("/precificacao/massa", status_code=303)
 
 
 @router.get("/ml-planilha/{token}")

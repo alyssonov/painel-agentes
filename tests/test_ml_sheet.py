@@ -111,6 +111,10 @@ def test_pagina_envia_e_baixa(logged_client, db):
     sheet = logged_client.get(link)
     assert sheet.status_code == 200 and _cells(sheet.content)["B7"] == "MLB1"
     assert db.query(AuditLog).filter_by(event="precificacao.planilha_ml").count() == 1
+    assert 'action="' + link + '/propor"' in r.text
+    sent = logged_client.post(link + "/propor", data={"csrf_token": csrf_from(page.text)}, follow_redirects=True)
+    assert sent.status_code == 200 and "para aprovar" in sent.text
+    assert db.query(AuditLog).filter_by(event="precificacao.planilha_ml_propor").count() == 1
     assert logged_client.get("/precificacao/ml-planilha/" + "0" * 32).status_code == 404
     bad = logged_client.post("/precificacao/ml-planilha", data={"csrf_token": csrf_from(page.text)},
                              files={"arquivo": ("x.xlsx", b"lixo", "application/octet-stream")}, follow_redirects=True)
@@ -141,3 +145,24 @@ def test_preco_de_antes_para_desconto():
     assert plan["MLB1"].kind == "sobe"  # abaixo da margem: sobe, sem desconto
     assert plan["MLB2"].kind == "mantem" and plan["MLB2"].new_cents == 16612  # volta ao preço da planilha
     assert plan["MLB3"].kind == "mantem"  # sem trava de 50%: o preço não cai
+
+
+def test_manda_direto_pelo_painel_cria_propostas(logged_client, db):
+    from app.core.db import utcnow
+    from app.models import Action, Listing
+    from app.models.enums import ActionType, Channel
+    from app.services.ml_sheet import propose_prices
+
+    db.add(Listing(channel=Channel.ML, external_id="MLB50", item_id="MLB50", title="Kit", price_cents=14390,
+                   status="active", synced_at=utcnow()))
+    db.add(Listing(channel=Channel.ML, external_id="MLB51", item_id="MLB51", title="Igual", price_cents=5000,
+                   status="active", synced_at=utcnow()))
+    db.commit()
+    assert propose_prices(db, {"MLB50": 20000, "MLB51": 5000, "MLB99": 1000}, actor="user:1") == (1, 1)
+    db.commit()
+    action = db.query(Action).filter(Action.type == ActionType.UPDATE_PRICE, Action.topic == "massa").one()
+    assert action.topic == "massa" and action.payload["price_cents"] == 20000 and action.payload["old_cents"] == 14390
+    # De novo: troca a proposta antiga, não duplica.
+    propose_prices(db, {"MLB50": 20000}, actor="user:1")
+    db.commit()
+    assert db.query(Action).filter(Action.topic == "massa", Action.status == "aguardando").count() == 1
