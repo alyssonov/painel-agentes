@@ -100,6 +100,7 @@ def test_sem_permissao_de_precos(client, db, user):
 
 def test_regra_preco_ideal_da_correcao(db):
     from app.core.db import utcnow
+    from app.core.db import utcnow
     from app.models import Listing
     from app.models.enums import Channel
 
@@ -118,6 +119,7 @@ def test_regra_preco_ideal_da_correcao(db):
 
 
 def test_regra_desconto_ate_o_ideal(logged_client, db):
+    from app.core.db import utcnow
     from app.core.db import utcnow
     from app.models import Listing
     from app.models.enums import Channel
@@ -157,6 +159,7 @@ def test_regra_desconto_ate_o_ideal(logged_client, db):
 def test_ideal_exato_desce_e_lista_sem_propostas_do_agente(db):
     from app.core import actions as gateway
     from app.core.db import utcnow
+    from app.core.db import utcnow
     from app.models import Listing
     from app.models.enums import Channel
     from app.services.bulk_pricing import pending_prices
@@ -180,6 +183,7 @@ def test_ideal_exato_desce_e_lista_sem_propostas_do_agente(db):
 
 def test_correcao_alcanca_anuncio_sem_referencia_e_promocao_vira_aviso(db):
     from app.core.db import utcnow
+    from app.core.db import utcnow
     from app.models import Listing
     from app.models.enums import Channel
 
@@ -201,3 +205,19 @@ def test_correcao_alcanca_anuncio_sem_referencia_e_promocao_vira_aviso(db):
     assert rows["MLB78"].blocked is None
     # O agente de Preços ignora a linha criada (sem referência do ML).
     assert db.scalar(select(PriceReference).where(PriceReference.item_id == "MLB77")).verdict is None
+
+
+def test_previa_esconde_anuncio_encerrado_e_referencia_sem_titulo(db):
+    from app.core.db import utcnow
+    from app.models import Listing
+    from app.models.enums import Channel
+    _setup(db)
+    db.add(ref(item_id="MLB90", title="", product_id=None))  # referência sem anúncio nem título
+    db.add(ref(item_id="MLB91", title="Encerrado", product_id=None))
+    db.add(Listing(channel=Channel.ML, external_id="MLB91", item_id="MLB91", title="Encerrado",
+                   price_cents=1000, status="closed", synced_at=utcnow()))
+    db.add(Listing(channel=Channel.ML, external_id="MLB1", item_id="MLB1", title="Caneca térmica",
+                   price_cents=1000, status="active", synced_at=utcnow()))
+    db.commit()
+    items = {r.ref.item_id for r in preview(db, Rule("margem", 20, True))[0]}
+    assert "MLB1" in items and "MLB90" not in items and "MLB91" not in items

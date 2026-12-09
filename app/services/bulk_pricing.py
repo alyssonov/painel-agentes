@@ -20,7 +20,7 @@ from sqlalchemy.orm import Session
 
 from app.agents.config import agent_rules
 from app.core import actions
-from app.models import Action, Agent, PriceReference, Product
+from app.models import Action, Agent, Listing, PriceReference, Product
 from app.models.enums import ActionStatus, ActionType, Channel
 from app.services.marketplace_fees import load_fees
 from app.services.pricing_calc import round_up_price
@@ -123,7 +123,12 @@ def preview(db: Session, rule: Rule) -> tuple[list[PreviewRow], float]:
     if ideal:
         _ensure_refs(db, ideal)
     wanted = terms(rule.q)
-    refs = [ref for ref in db.scalars(stmt) if matches(
+    # Só anúncios ativos: referência de anúncio encerrado ou pausado (ex.: sem título, "sem custo") não entra
+    # na prévia (pedido do dono em 09/12/2026).
+    status = {}
+    for item_id, st in db.execute(select(Listing.item_id, Listing.status).where(Listing.channel == Channel.ML)):
+        status[item_id] = status.get(item_id, False) or st == "active"
+    refs = [ref for ref in db.scalars(stmt) if status.get(ref.item_id, bool(ref.title)) and matches(
         wanted, ref.title, ref.item_id, products[ref.product_id].sku if ref.product_id in products else None)]
     rows = []
     for ref in refs[:MAX_ROWS]:
