@@ -2,7 +2,7 @@
 
 from datetime import datetime
 
-from sqlalchemy import BigInteger, DateTime, ForeignKey, String, UniqueConstraint
+from sqlalchemy import BigInteger, DateTime, Float, ForeignKey, String, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.db import Base, TimestampMixin
@@ -29,6 +29,13 @@ class PriceReference(CompanyScoped, TimestampMixin, Base):
     selling_fee_cents: Mapped[int] = mapped_column(BigInteger, default=0)
     shipping_fee_cents: Mapped[int] = mapped_column(BigInteger, default=0)
     compared: Mapped[int] = mapped_column(default=0)
+    # Custos reais do anúncio, lidos do ML (09/12/2026): tarifa de venda (Custos por vender) e frete pago
+    # pela loja (shipping_options/free), no preço do anúncio na hora da leitura (costs_price_cents).
+    fee_pct: Mapped[float | None] = mapped_column(Float, nullable=True)
+    fee_fixed_cents: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
+    ship_cost_cents: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
+    costs_price_cents: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
+    costs_checked_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
     automated: Mapped[bool] = mapped_column(default=False)  # automatização de preços do ML ligada
     has_variations: Mapped[bool] = mapped_column(default=False)
     # Conclusão do agente (texto simples para o painel) e lucro estimado no preço sugerido.

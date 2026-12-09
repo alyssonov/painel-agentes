@@ -215,6 +215,12 @@ def install(router: respx.Router) -> dict[str, respx.Route]:
         "visits_window": router.get(url__regex=re.escape(BASE_URL) + r"/items/(?P<iid>\w+)/visits/time_window").mock(
             side_effect=lambda r, iid: httpx.Response(200, json={"item_id": iid, "total_visits": VISITS_30.get(iid, 0),
                                                                  "last": 30, "unit": "day", "results": []})),
+        # Custos por anúncio: tarifa de 12% e frete de R$ 20,00 pagos pela loja.
+        "listing_prices": router.get(f"{BASE_URL}/sites/MLB/listing_prices").mock(return_value=httpx.Response(
+            200, json=[{"listing_type_id": "gold_special", "sale_fee_amount": 8.39,
+                        "sale_fee_details": {"percentage_fee": 12, "fixed_fee": 0}}])),
+        "free_shipping": router.get(url__regex=re.escape(BASE_URL) + r"/users/\d+/shipping_options/free").mock(
+            return_value=httpx.Response(200, json={"coverage": {"all_country": {"list_cost": 20.0, "currency_id": "BRL"}}})),
         "orders": router.get(f"{BASE_URL}/orders/search").mock(return_value=httpx.Response(200, json={
             "results": ORDERS, "paging": {"total": len(ORDERS), "offset": 0, "limit": 50}})),
     }

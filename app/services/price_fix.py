@@ -279,6 +279,10 @@ def _channels(db: Session):
         if listing.channel == Channel.SHOPEE:
             return shopee, False
         ref = refs.get(listing.item_id)
+        if ref and ref.fee_pct is not None and ref.ship_cost_cents is not None:
+            # Tarifa e frete reais do anúncio, lidos do ML (sync_listing_costs, 09/12/2026).
+            return PriceChannel("Mercado Livre", flat_fee(ref.fee_pct, ref.fee_fixed_cents or 0),
+                                shipping_cents=ref.ship_cost_cents), False
         if ref and ref.selling_fee_cents and ref.suggested_cents:
             pct = ref.selling_fee_cents / ref.suggested_cents * 100
             return PriceChannel("Mercado Livre", flat_fee(pct), shipping_cents=ref.shipping_fee_cents or 0), False

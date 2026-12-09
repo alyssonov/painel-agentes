@@ -198,6 +198,10 @@ def preview(db: Session, rule: Rule) -> tuple[list[PreviewRow], float]:
                 profit_new = round(new * margin / 100) if margin is not None else None
                 if off > 50:
                     warnings.append("desconto acima de 50%")
+                if ref.costs_price_cents and ref.costs_price_cents >= 7900 > new:
+                    # Taxa e frete foram lidos no preço de hoje (R$ 79 ou mais); abaixo disso o ML cobra
+                    # diferente. Vem desmarcado para conferir na Calculadora (09/12/2026).
+                    warnings.append("fica abaixo de R$ 79: confira a taxa na Calculadora")
         elif not blocked:
             new = _target_price(rule, ref, cost, tax_pct, rate)
             if new is None:

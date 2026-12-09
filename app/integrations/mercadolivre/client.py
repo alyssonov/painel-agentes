@@ -202,7 +202,7 @@ class MLClient(ReadOnlyApiClient):
         """GET /items?ids=... — anúncios com estoque, preço, SKU e variações (lotes de 20)."""
         items: list[dict] = []
         attrs = ("id,title,price,available_quantity,status,permalink,seller_custom_field,attributes,variations,shipping,"
-                 "catalog_listing,inventory_id,category_id,thumbnail,secure_thumbnail")
+                 "catalog_listing,inventory_id,category_id,thumbnail,secure_thumbnail,listing_type_id")
         for start in range(0, len(item_ids), ITEMS_BATCH):
             batch = item_ids[start:start + ITEMS_BATCH]
             try:
@@ -386,6 +386,17 @@ class MLClient(ReadOnlyApiClient):
                 return (match or data)[0]
             data = data[0]
         return data if isinstance(data, dict) else None
+
+    # --- Custo do frete pago pela loja ---------------------------------------------------
+    # Documentação oficial consultada (via busca) em 09/12/2026:
+    #   https://developers.mercadolivre.com.br/pt-br/custos-de-envio
+    #   https://developers.mercadolivre.com.br/pt-br/mercado-envios-custos-e-cotacoes
+    #   GET /users/{id}/shipping_options/free?item_id=... → coverage.all_country.list_cost =
+    #   frete que o ML cobra da loja por aquele anúncio (com item_id o ML usa o contexto do anúncio).
+
+    def get_free_shipping_cost(self, user_id: int | str, item_id: str) -> dict | None:
+        """GET /users/{id}/shipping_options/free — custo do frete do anúncio para a loja."""
+        return self._get(f"/users/{user_id}/shipping_options/free", {"item_id": item_id})
 
     # --- Mercado Ads (Product Ads) -----------------------------------------------------
 
