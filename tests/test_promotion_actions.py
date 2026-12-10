@@ -127,5 +127,5 @@ def test_desconto_individual_de_verdade(db, ml_env, monkeypatch):  # noqa: F811
     again = actions.propose(db, agent_slug=None, type=ActionType.PROMOTION, channel="ml", target_type="anuncio",
                             target_id=5, payload=payload)
     actions.approve(db, again, actor="user:1")
-    assert again.status == ActionStatus.FAILED and "pequeno demais" in again.result
+    assert again.status == ActionStatus.FAILED and "não crível" in again.result
     get_settings.cache_clear()

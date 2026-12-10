@@ -279,8 +279,11 @@ class MLWriter:
         if response.status_code not in (200, 201):
             text = response.text.lower()
             if "credibility" in text:
-                raise IntegrationError("O Mercado Livre achou o desconto pequeno demais (preço \"não crível\"). "
-                                       "Esse anúncio fica sem desconto.")
+                # Na prática (10/12/2026): o ML compara com o histórico do anúncio. Se o preço com desconto
+                # não fica abaixo do menor preço recente (ex.: preço baixado dias antes), ele recusa.
+                raise IntegrationError("O Mercado Livre não aceitou o desconto (preço \"não crível\"): o preço com "
+                                       "desconto precisa ficar abaixo do menor preço que o anúncio teve nos últimos "
+                                       "dias. Esse anúncio fica sem desconto por enquanto.")
             if "not_in_range" in text:
                 raise IntegrationError("O Mercado Livre só aceita desconto entre 5% e 80%.")
             raise IntegrationError(f"O Mercado Livre não criou o desconto: {_error_text(response)}")
