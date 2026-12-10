@@ -155,6 +155,17 @@ def test_regra_desconto_ate_o_ideal(logged_client, db):
     db.refresh(action)
     assert action.status == ActionStatus.SIMULATED and r.status_code == 200
 
+    # Desconto recusado pelo ML → vira mudança do preço do anúncio para o mesmo preço final.
+    action.status = ActionStatus.FAILED
+    db.commit()
+    logged_client.post("/precificacao/massa/decidir", data={"csrf_token": token, "decisao": "preco",
+                                                            "acao": str(action.id)})
+    db.refresh(action)
+    swap = db.scalar(select(Action).where(Action.type == ActionType.UPDATE_PRICE, Action.topic == "massa"))
+    assert action.status == ActionStatus.REJECTED
+    assert swap.status == ActionStatus.PENDING and swap.payload["price_cents"] == by["MLB8"].new_cents
+    assert swap.payload["old_cents"] == 6800
+
 
 def test_ideal_exato_desce_e_lista_sem_propostas_do_agente(db):
     from app.core import actions as gateway
