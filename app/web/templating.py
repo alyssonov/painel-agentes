@@ -18,9 +18,24 @@ from app.services.dashboard import integrations
 TEMPLATES_DIR = Path(__file__).parent / "templates"
 templates = Jinja2Templates(directory=TEMPLATES_DIR)
 templates.env.filters["brl"] = format_brl
-# Versão dos arquivos de estilo/JS: muda a cada vez que o painel liga (inclusive
-# depois de uma atualização automática), então o navegador nunca usa CSS/JS antigo.
-templates.env.globals["asset_v"] = str(int(time.time()))
+# Versão dos arquivos de estilo/JS (o "?v=" dos links): é a data da última mudança em
+# static/css e static/js. Assim o navegador pega o CSS/JS novo assim que o arquivo muda,
+# mesmo que o painel não tenha sido reiniciado (ex.: só o CSS mudou no git pull).
+_STATIC_DIR = Path(__file__).parent / "static"
+
+
+class _AssetVersion:
+    """Vira texto na hora de montar a página (lê só a data dos arquivos)."""
+
+    def __str__(self) -> str:
+        files = [*_STATIC_DIR.glob("css/*.css"), *_STATIC_DIR.glob("js/*.js")]
+        try:
+            return str(int(max(f.stat().st_mtime for f in files)))
+        except (OSError, ValueError):
+            return str(int(time.time()))
+
+
+templates.env.globals["asset_v"] = _AssetVersion()
 templates.env.filters["pct"] = format_pct
 # Singular ou plural pela quantidade: {{ n|plural("pedido") }} → "1 pedido" / "3 pedidos".
 from app.core.text import plural as _plural, plural_words as _plural_words  # noqa: E402
