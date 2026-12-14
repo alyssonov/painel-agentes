@@ -91,3 +91,85 @@ body, .stat-value, .num { font-family: "Inter", system-ui, -apple-system, sans-s
 .mh-rule { display: none; }
 .mh-label { font-size: 20px; font-weight: 700; letter-spacing: -.02em; text-transform: none; color: var(--ink); }
 .month-head { justify-content: space-between; }
+
+/* ===== Visão geral no formato da prévia (14/12/2026, 3ª rodada) ===== */
+/* Topo: Dia / Semana / Mês em cima do título; busca à direita. */
+.vn-period { margin-bottom: 14px; }
+.vn-period .seg { text-decoration: none; display: inline-flex; align-items: center; }
+.vn-search { display: flex; align-items: center; gap: 8px; height: 34px; padding: 0 12px; margin-right: 8px;
+  background: var(--vn-seg); border: 1px solid var(--vn-seg-line); border-radius: 10px; color: var(--muted); }
+.vn-search .icon { width: 15px; height: 15px; flex: none; }
+.vn-search input { width: 200px; border: 0; background: transparent; color: var(--ink); font: inherit; font-size: 13px; outline: none; padding: 0; }
+.vn-search:focus-within { border-color: var(--accent); }
+.page-title { font-size: 36px; }
+
+/* Grade da página: hoje; gráfico + avisos; meta + mais vendidos + marketplace; o resto embaixo. */
+.vn-ov { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: var(--gap); align-items: stretch; }
+.vn-ov > *, .vn-ov .goals-card > *, .vn-ov .overview-grid > *, .vn-ov .overview-single > * { grid-column: 1 / -1; margin: 0; }
+.vn-ov .goals-card, .vn-ov .overview-grid, .vn-ov .overview-single { display: contents; }
+.vn-ov #hoje { order: 1; }
+.vn-ov .task-reminder { order: 2; }
+.vn-ov #horas { order: 3; grid-column: span 8; }
+.vn-ov #atencao { order: 4; grid-column: span 4; }
+.vn-ov #meta { order: 5; grid-column: span 4; }
+.vn-ov #vendas > section { order: 6; grid-column: span 4; }
+.vn-ov #marketplaces { order: 7; grid-column: span 4; display: flex; flex-direction: column; justify-content: flex-start; }
+.vn-ov #marketplaces .mk-total { margin-top: auto; }
+.vn-ov .month-head { order: 8; }
+.vn-ov #mes { order: 9; }
+.vn-ov #faturamento { order: 10; grid-column: span 8; }
+.vn-ov #equilibrio, .vn-ov .goals-card > .goal-empty:not(#meta) { order: 10; grid-column: span 4; }
+.vn-ov > section:last-child { order: 11; }
+/* Sem a meta (ou sem o ponto de equilíbrio), quem fica ocupa a linha toda. */
+.vn-ov:not(:has(#meta)) #vendas > section, .vn-ov:not(:has(#meta)) #marketplaces { grid-column: span 6; }
+.vn-ov:not(:has(#equilibrio, .goals-card > .goal-empty:not(#meta))) #faturamento { grid-column: 1 / -1; }
+.vn-ov #vendas { display: contents; }
+
+/* Cartões de hoje: a variação diz com o que compara; com ela, some a linha "ontem neste horário". */
+.vn-ov #hoje .stat .delta::after { content: " em relação a ontem"; font-weight: 500; }
+.vn-ov #mes .stat .delta::after { content: " em relação ao mês passado"; font-weight: 500; }
+.vn-ov #hoje .stat:has(.delta) .stat-foot:not(.warn) { display: none; }
+
+/* Gráfico de comparação: título + legenda em cima, gráfico ocupando o cartão (sem a lista de números;
+   o período vem do Dia / Semana / Mês do topo). */
+.vn-ov #horas { display: flex; flex-direction: column; }
+.vn-ov #horas .card-head { align-items: center; }
+.vn-ov #horas .hour-value, .vn-ov #horas .hour-nums { display: none; }
+.vn-ov #horas .segmented[aria-label="Comparar por"] { display: none; }
+.vn-ov #horas .hour-body { display: block; flex: 1; }
+.vn-ov #horas .hour-chart { height: 190px; }
+.vn-ov #horas .hour-tools { gap: 12px; }
+
+/* Avisos ao lado do gráfico. */
+.vn-ov #atencao { display: flex; flex-direction: column; }
+.vn-ov #atencao .attention-title { font-size: 17px; }
+.vn-ov #atencao .attention-empty { margin-top: 8px; }
+
+/* Linha de três: meta, mais vendidos e marketplace (o período vem do topo). */
+.vn-ov #meta, .vn-ov #vendas > section, .vn-ov #marketplaces { padding: 20px 22px; }
+.vn-ov #meta .card-title, .vn-ov #vendas .card-title, .vn-ov #marketplaces .card-title { font-size: 17px; font-weight: 600; }
+.vn-ov #meta .goal-ring { width: 96px; height: 96px; }
+.vn-ov #vendas .hour-tools .segmented[aria-label="Período"],
+.vn-ov #marketplaces .segmented { display: none; }
+.vn-ov #vendas .card-head { flex-wrap: wrap; }
+.vn-ov .top-list { margin: 0; padding: 0; }
+.vn-ov .top-row { padding: 10px 0; border-top: 1px solid var(--line); gap: 10px; }
+.vn-ov .top-row:first-child { border-top: 0; }
+.vn-ov .top-row:nth-child(n+6) { display: none; }
+.vn-ov .top-bar, .vn-ov .top-share { display: none; }
+.vn-ov .top-name { font-size: 14px; font-weight: 500; margin: 0; }
+.vn-ov .top-pos { color: var(--muted); font-weight: 500; min-width: 14px; }
+.vn-ov .rank-move { font-size: 11px; }
+.vn-ov .top-units { font-size: 14px; font-weight: 600; text-align: right; }
+.vn-ov #marketplaces .mk-list { gap: 0; flex: 0 0 auto; justify-content: flex-start; margin-top: 6px; }
+.vn-ov .mk-row { padding: 12px 0; border-top: 1px solid var(--line); }
+.vn-ov .mk-row:first-child { border-top: 0; }
+.vn-ov .mk-row .chip { background: none; border: 0; padding: 0; color: var(--ink); font-size: 14px; font-weight: 500; }
+.vn-ov .mk-value { font-weight: 700; }
+.vn-ov .mk-meta { grid-column: 1 / -1; font-size: 12px; color: var(--muted); }
+
+@media (max-width: 1100px) {
+  .vn-ov #horas, .vn-ov #atencao, .vn-ov #faturamento, .vn-ov #equilibrio { grid-column: 1 / -1; }
+  .vn-ov #meta, .vn-ov #vendas > section, .vn-ov #marketplaces { grid-column: 1 / -1; }
+  .vn-search input { width: 120px; }
+}

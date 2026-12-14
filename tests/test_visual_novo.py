@@ -28,3 +28,15 @@ def test_nao_volta_para_outro_site(logged_client):
 def test_precisa_do_codigo_de_seguranca(logged_client):
     r = logged_client.post("/visual", data={"voltar": "/"}, follow_redirects=False)
     assert r.status_code in (400, 403)
+
+
+def test_saudacao_e_data_do_visual_novo():
+    """Cabeçalho do visual novo: saudação pela hora da loja e a data por extenso."""
+    from datetime import datetime
+
+    from app.services.overview_extras import greeting
+
+    assert greeting(datetime(2026, 12, 14, 9, 0)) == ("Bom dia", "Segunda-feira, 14 de dezembro")
+    assert greeting(datetime(2026, 12, 14, 15, 0))[0] == "Boa tarde"
+    assert greeting(datetime(2026, 12, 19, 22, 30)) == ("Boa noite", "Sábado, 19 de dezembro")
+    assert greeting(datetime(2026, 12, 14, 3, 0))[0] == "Boa noite"
