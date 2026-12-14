@@ -1,7 +1,0 @@
-/* Página de teste temporária: confere se o navegador aceita as fontes dos números. */
-@import url("/static/css/app.css");
-body { padding: 24px; }
-.amostra p { font-size: 34px; margin: 8px 0; }
-.w4 { font-weight: 400; } .w6 { font-weight: 600; } .w7 { font-weight: 700; } .w8 { font-weight: 800; }
-#res { font-family: Consolas, monospace; font-size: 15px; white-space: pre-line; margin: 12px 0; }
-.tab { font-variant-numeric: tabular-nums; }
