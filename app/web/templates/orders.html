@@ -3,6 +3,7 @@
 {% block page_title %}Pedidos{% endblock %}
 {% block page_subtitle %}<p class="muted">Pedidos do Mercado Livre, da Shopee e dos outros canais, com a situação do envio. Só leitura.</p>{% endblock %}
 {% block content %}
+{% from "_delta.html" import tone, delta_pill, is_flat %}
 
 <form class="card hist-filters" method="get" action="/pedidos" role="search">
   <label class="field"><span>Buscar</span>
@@ -19,25 +20,24 @@
 </form>
 
 {# 4 cards do período escolhido × o mesmo tanto de tempo logo antes (sugestão 7, 04/12/2026). #}
-{% macro delta_pill(value) %}{% if value is not none %}<span class="delta {{ 'up' if value >= 0 else 'down' }}">{{ '↗' if value >= 0 else '↘' }} {{ value|abs|pct(0) }}</span>{% endif %}{% endmacro %}
 {% set c = cards %}
 <section class="stats" aria-label="Resumo do período">
   {% set d = c.delta(c.orders, c.prev_orders) %}
-  <article class="card stat {{ 'tone-info' if d is none else ('tone-ok' if d >= 0 else 'tone-bad') }}">
+  <article class="card stat {{ tone(d) }}">
     <div class="stat-top"><span class="stat-icon" aria-hidden="true"><svg class="icon"><use href="#i-receipt"/></svg></span>{{ delta_pill(d) }}</div>
     <p class="stat-label">Pedidos</p>
     <p class="stat-value">{{ c.orders }}</p>
     <p class="stat-foot">{{ c.before_label }}: {{ c.prev_orders|plural('pedido') }}</p>
   </article>
   {% set d = c.delta(c.revenue, c.prev_revenue) %}
-  <article class="card stat {{ 'tone-info' if d is none else ('tone-ok' if d >= 0 else 'tone-bad') }}">
+  <article class="card stat {{ tone(d) }}">
     <div class="stat-top"><span class="stat-icon" aria-hidden="true"><svg class="icon"><use href="#i-cart"/></svg></span>{{ delta_pill(d) }}</div>
     <p class="stat-label">Faturamento</p>
     <p class="stat-value">{{ c.revenue|brl }}</p>
     <p class="stat-foot">{{ c.before_label }}: {{ c.prev_revenue|brl }}</p>
   </article>
   {% set d = c.delta(c.ticket, c.prev_ticket) %}
-  <article class="card stat {{ 'tone-info' if d is none else ('tone-ok' if d >= 0 else 'tone-bad') }}">
+  <article class="card stat {{ tone(d) }}">
     <div class="stat-top"><span class="stat-icon" aria-hidden="true"><svg class="icon"><use href="#i-tag"/></svg></span>{{ delta_pill(d) }}</div>
     <p class="stat-label">Ticket médio</p>
     <p class="stat-value">{{ c.ticket|brl if c.ticket else '—' }}</p>

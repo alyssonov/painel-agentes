@@ -1,0 +1,5 @@
+{# Variação contra o período anterior (cards com faixa colorida). Variação que arredonda
+   para 0% fica neutra: cinza-azulado e seta reta (pedido do dono, 14/12/2026, opção A). #}
+{% macro is_flat(diff, nd=0) %}{{ 'sim' if diff is not none and (diff|round(nd))|abs == 0 }}{% endmacro %}
+{% macro tone(diff, nd=0) %}{% if diff is none %}tone-info{% elif is_flat(diff, nd) %}tone-flat{% elif diff > 0 %}tone-ok{% else %}tone-bad{% endif %}{% endmacro %}
+{% macro delta_pill(value, nd=0, tip=none) %}{% if value is not none %}{% set flat = is_flat(value, nd) %}<span class="delta {{ 'flat' if flat else ('up' if value > 0 else 'down') }}"{% if tip %} data-tip="{{ tip }}"{% endif %}>{{ '→' if flat else ('↗' if value > 0 else '↘') }} {{ value|abs|pct(nd) }}</span>{% endif %}{% endmacro %}
