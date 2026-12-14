@@ -66,3 +66,28 @@ body, .stat-value, .num { font-family: "Inter", system-ui, -apple-system, sans-s
 .stat-value { order: 2; margin-top: 2px; }
 .stat .delta { order: 3; align-self: flex-start; background: none !important; padding: 0; font-size: 13px; font-weight: 600; border-radius: 0; }
 .stat-foot, .stat > :not(.stat-top):not(.stat-label):not(.stat-value) { order: 4; }
+/* Mais perto da prévia (14/12/2026, 2ª rodada) */
+/* Variação sempre como texto colorido, sem etiqueta com fundo */
+.delta { background: none !important; padding: 0; border-radius: 0; font-weight: 600; }
+/* Sem faixas coloridas no topo dos quadros */
+.goal-pane::after, .kcol::after, .tv-stat::after, .agent-card::after { display: none; }
+/* "O que pede atenção hoje" em lista: quadradinho colorido, texto e seta */
+.attention { padding: 18px 22px; border-radius: 16px; }
+.attention-title { font-size: 17px; font-weight: 600; }
+.attention-title .icon { display: none; }
+.attention-list { display: block; }
+.attention-item { background: none; border: 0; border-top: 1px solid var(--line); border-radius: 0; padding: 11px 0; align-items: center; }
+.attention-item:first-child { border-top: 0; }
+.sev-pill { width: 28px; height: 28px; padding: 0; border-radius: 8px; font-size: 0; display: grid; place-items: center;
+  background: var(--info-bar) !important; color: var(--on-accent) !important; }
+.sev-pill::before { content: "i"; font-size: 14px; font-weight: 700; letter-spacing: 0; text-transform: none; }
+.sev-critico .sev-pill { background: var(--danger-bar) !important; }
+.sev-critico .sev-pill::before { content: "!"; }
+.sev-atencao .sev-pill { background: var(--warn-bar) !important; }
+.sev-atencao .sev-pill::before { content: "!"; }
+.attention-text { font-weight: 500; }
+/* Títulos de quadro e de seção como na prévia */
+.hour-label-title { font-size: 17px; font-weight: 600; color: var(--ink); margin-bottom: 4px; }
+.mh-rule { display: none; }
+.mh-label { font-size: 20px; font-weight: 700; letter-spacing: -.02em; text-transform: none; color: var(--ink); }
+.month-head { justify-content: space-between; }
