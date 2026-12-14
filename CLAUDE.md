@@ -196,7 +196,7 @@ automáticas, nada manual).
   reforçar a identidade) — não criar outro tema. Fundo `--bg #0A101C`, cards
   `--card #111A2B` com borda `--line`, destaque azul `--accent #3B82F6`, cantos
   12px (cards) / 8px (botões), **um espaço só entre blocos e cartões** (`--gap`, 18px — sem margem
-  própria nos blocos da página; decisão de 04/12/2026), fontes **Work Sans** nas palavras e **Archivo** só nos algarismos (decisão do dono em 14/12/2026, prévia 115; arquivos em `app/web/static/fonts/`, licença OFL, família "Numeros" com `unicode-range` 0–9 — não trocar sem pedido do dono). Todas as
+  própria nos blocos da página; decisão de 04/12/2026), fontes **Work Sans** nas palavras e **Archivo** só nos algarismos, com o 3 da **Outfit** (decisão do dono em 14/12/2026, prévia 115; arquivos em `app/web/static/fonts/`, licença OFL, família "Numeros" com `unicode-range` 0–9 — não trocar sem pedido do dono). Todas as
   cores são variáveis em `:root` no `app/web/static/css/app.css` — **nunca usar
   cor fixa** fora delas (impressão é a exceção: preto no branco).
 - Precificação: calculadora "Saia do Prejuízo" (do dono), em
