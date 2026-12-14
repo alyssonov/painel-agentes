@@ -22,18 +22,19 @@
    o navegador usa a Archivo neles e a Work Sans em todo o resto. */
 /* Números: Archivo com o 3 de parte de cima reta (em ponta), feito a partir da própria
    Archivo — mesmo tamanho e espessura dos outros (pedido do dono em 14/12/2026).
-   Um arquivo por espessura (numeros-v*.woff2, licença OFL): é o arquivo da Archivo do Google
-   com só o desenho do 3 trocado (o Windows recusava os arquivos montados do zero). */
+   Um arquivo por espessura (numeros-t*.woff2, licença OFL): é o arquivo da Archivo do Google
+   com só o desenho do 3 trocado — o normal e o de largura fixa (three.tf), que é o
+   usado onde há tabular-nums (ex.: valores dos cards). */
 @font-face { font-family: "Numeros"; font-style: normal; font-weight: 100 449; font-display: swap;
-  src: url("../fonts/numeros-v400.woff2") format("woff2"); unicode-range: U+0030-0039; }
+  src: url("../fonts/numeros-t400.woff2") format("woff2"); unicode-range: U+0030-0039; }
 @font-face { font-family: "Numeros"; font-style: normal; font-weight: 450 549; font-display: swap;
-  src: url("../fonts/numeros-v500.woff2") format("woff2"); unicode-range: U+0030-0039; }
+  src: url("../fonts/numeros-t500.woff2") format("woff2"); unicode-range: U+0030-0039; }
 @font-face { font-family: "Numeros"; font-style: normal; font-weight: 550 649; font-display: swap;
-  src: url("../fonts/numeros-v600.woff2") format("woff2"); unicode-range: U+0030-0039; }
+  src: url("../fonts/numeros-t600.woff2") format("woff2"); unicode-range: U+0030-0039; }
 @font-face { font-family: "Numeros"; font-style: normal; font-weight: 650 749; font-display: swap;
-  src: url("../fonts/numeros-v700.woff2") format("woff2"); unicode-range: U+0030-0039; }
+  src: url("../fonts/numeros-t700.woff2") format("woff2"); unicode-range: U+0030-0039; }
 @font-face { font-family: "Numeros"; font-style: normal; font-weight: 750 900; font-display: swap;
-  src: url("../fonts/numeros-v800.woff2") format("woff2"); unicode-range: U+0030-0039; }
+  src: url("../fonts/numeros-t800.woff2") format("woff2"); unicode-range: U+0030-0039; }
 @font-face { font-family: "Work Sans"; font-style: normal; font-weight: 100 900; font-display: swap;
   src: url("../fonts/work-sans-latin.woff2") format("woff2");
   unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
