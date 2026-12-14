@@ -20,22 +20,22 @@
    próprio painel (static/fonts, licença SIL OFL 1.1 — ver OFL-*.txt), sem
    depender da internet. A família "Numeros" cobre só os algarismos (unicode-range):
    o navegador usa a Archivo neles e a Work Sans em todo o resto. */
-/* Números: Archivo com o 3 de parte de cima reta (em ponta), feito a partir da própria
-   Archivo — mesmo tamanho e espessura dos outros (pedido do dono em 14/12/2026).
-   Um arquivo por espessura (numeros-s*.woff2, licença OFL): é o arquivo da Archivo do Google
+/* Números: Archivo com o 3 de parte de cima reta (em ponta): o 3 da Sora (opção 6 do
+   dono, 14/12/2026), ajustado à altura e à espessura dos outros números da Archivo.
+   Um arquivo por espessura (numeros-u*.woff2, licença OFL): é o arquivo da Archivo do Google
    com só o desenho do 3 trocado e sem os algarismos de largura fixa (o tabular-nums
    não muda nada nos números: o 1 com pé e o 3 redondo dessa versão não aparecem).
    A vírgula vem da Red Hat Display (opção 13 do dono, 14/12/2026), no mesmo arquivo. */
 @font-face { font-family: "Numeros"; font-style: normal; font-weight: 100 449; font-display: swap;
-  src: url("../fonts/numeros-s400.woff2") format("woff2"); unicode-range: U+002C, U+0030-0039; }
+  src: url("../fonts/numeros-u400.woff2") format("woff2"); unicode-range: U+002C, U+0030-0039; }
 @font-face { font-family: "Numeros"; font-style: normal; font-weight: 450 549; font-display: swap;
-  src: url("../fonts/numeros-s500.woff2") format("woff2"); unicode-range: U+002C, U+0030-0039; }
+  src: url("../fonts/numeros-u500.woff2") format("woff2"); unicode-range: U+002C, U+0030-0039; }
 @font-face { font-family: "Numeros"; font-style: normal; font-weight: 550 649; font-display: swap;
-  src: url("../fonts/numeros-s600.woff2") format("woff2"); unicode-range: U+002C, U+0030-0039; }
+  src: url("../fonts/numeros-u600.woff2") format("woff2"); unicode-range: U+002C, U+0030-0039; }
 @font-face { font-family: "Numeros"; font-style: normal; font-weight: 650 749; font-display: swap;
-  src: url("../fonts/numeros-s700.woff2") format("woff2"); unicode-range: U+002C, U+0030-0039; }
+  src: url("../fonts/numeros-u700.woff2") format("woff2"); unicode-range: U+002C, U+0030-0039; }
 @font-face { font-family: "Numeros"; font-style: normal; font-weight: 750 900; font-display: swap;
-  src: url("../fonts/numeros-s800.woff2") format("woff2"); unicode-range: U+002C, U+0030-0039; }
+  src: url("../fonts/numeros-u800.woff2") format("woff2"); unicode-range: U+002C, U+0030-0039; }
 @font-face { font-family: "Work Sans"; font-style: normal; font-weight: 100 900; font-display: swap;
   src: url("../fonts/work-sans-latin.woff2") format("woff2");
   unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
