@@ -56,3 +56,13 @@ body, .stat-value, .num { font-family: "Inter", system-ui, -apple-system, sans-s
 .stat-value { font-weight: 700; }
 .delta { border-radius: 999px; }
 .seg.is-active, .subtab.is-active { background: var(--vn-seg); box-shadow: 0 0 0 1px var(--vn-seg-line); }
+/* Cartões de números iguais à prévia (14/12/2026): sem ícone e sem faixa colorida;
+   nome, valor, variação logo abaixo do valor (texto colorido, sem fundo) e o "ontem". */
+.stat { gap: 4px; padding: 18px 20px; }
+.stat::after { display: none; }
+.stat-icon { display: none; }
+.stat-top { display: contents; }
+.stat-label { order: 1; font-size: 13px; font-weight: 500; }
+.stat-value { order: 2; margin-top: 2px; }
+.stat .delta { order: 3; align-self: flex-start; background: none !important; padding: 0; font-size: 13px; font-weight: 600; border-radius: 0; }
+.stat-foot, .stat > :not(.stat-top):not(.stat-label):not(.stat-value) { order: 4; }
