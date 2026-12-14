@@ -3,11 +3,11 @@
   const out = [navigator.userAgent];
   for (const w of [400, 500, 600, 700, 800]) {
     try {
-      const f = new FontFace("Teste" + w, "url(/static/fonts/numeros-t" + w + ".woff2)");
+      const f = new FontFace("Teste" + w, "url(/static/fonts/numeros-p" + w + ".woff2)");
       await f.load();
-      out.push("numeros-t" + w + ": ACEITA");
+      out.push("numeros-p" + w + ": ACEITA");
     } catch (e) {
-      out.push("numeros-t" + w + ": RECUSADA (" + e + ")");
+      out.push("numeros-p" + w + ": RECUSADA (" + e + ")");
     }
   }
   try {
