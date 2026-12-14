@@ -12,19 +12,29 @@
      azul = informação/em andamento. Texto colorido com contraste ≥ 4,5:1.
    - Cantos: 12px nos cards, 8px em botões/campos, 999px só em selos (pílulas).
    - Números com algarismos de largura fixa (tabular-nums).
-   - Fontes: Work Sans nas palavras e Archivo nos algarismos (o 3 da Outfit) — 14/12/2026.
+   - Fontes: Work Sans nas palavras e Archivo nos algarismos (o 3 com a parte de cima reta) — 14/12/2026.
    ============================================================================= */
 
 /* --- Fontes (decisão do dono em 14/12/2026, prévia 115) ---------------------
-   Palavras em Work Sans e números (só os algarismos 0–9) em Archivo, menos o 3, que é da Outfit. Arquivos no
+   Palavras em Work Sans e números (só os algarismos 0–9) em Archivo (o 3 com a parte de cima reta). Arquivos no
    próprio painel (static/fonts, licença SIL OFL 1.1 — ver OFL-*.txt), sem
    depender da internet. A família "Numeros" cobre só os algarismos (unicode-range):
    o navegador usa a Archivo neles e a Work Sans em todo o resto. */
 @font-face { font-family: "Numeros"; font-style: normal; font-weight: 100 900; font-display: swap;
   src: url("../fonts/archivo-latin.woff2") format("woff2"); unicode-range: U+0030-0032, U+0034-0039; }
-/* O 3 vem da Outfit (parte de cima reta, em ponta) — escolha do dono em 14/12/2026. */
-@font-face { font-family: "Numeros"; font-style: normal; font-weight: 100 900; font-display: swap;
-  src: url("../fonts/outfit-latin.woff2") format("woff2"); unicode-range: U+0033; }
+/* O 3 é o da própria Archivo com a parte de cima reta (em ponta) — pedido do dono em
+   14/12/2026: mesmo tamanho e espessura dos outros números. Um arquivo por espessura
+   (archivo-3-*.woff2, só o 3), feito a partir da Archivo (licença OFL). */
+@font-face { font-family: "Numeros"; font-style: normal; font-weight: 100 449; font-display: swap;
+  src: url("../fonts/archivo-3-400.woff2") format("woff2"); unicode-range: U+0033; }
+@font-face { font-family: "Numeros"; font-style: normal; font-weight: 450 549; font-display: swap;
+  src: url("../fonts/archivo-3-500.woff2") format("woff2"); unicode-range: U+0033; }
+@font-face { font-family: "Numeros"; font-style: normal; font-weight: 550 649; font-display: swap;
+  src: url("../fonts/archivo-3-600.woff2") format("woff2"); unicode-range: U+0033; }
+@font-face { font-family: "Numeros"; font-style: normal; font-weight: 650 749; font-display: swap;
+  src: url("../fonts/archivo-3-700.woff2") format("woff2"); unicode-range: U+0033; }
+@font-face { font-family: "Numeros"; font-style: normal; font-weight: 750 900; font-display: swap;
+  src: url("../fonts/archivo-3-800.woff2") format("woff2"); unicode-range: U+0033; }
 @font-face { font-family: "Work Sans"; font-style: normal; font-weight: 100 900; font-display: swap;
   src: url("../fonts/work-sans-latin.woff2") format("woff2");
   unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
