@@ -75,6 +75,9 @@
   --info: #60A5FA; --info-soft: rgba(96, 165, 250, .14);
   --neutral-soft: rgba(148, 163, 184, .12);
   --ok-bar: #22C55E; --warn-bar: #F59E0B; --danger-bar: #EF4444; --info-bar: #3B82F6; --neutral-bar: #5B6E8F; /* variação de 0%: cinza-azulado (opção A, 14/12/2026) */
+  /* Visual novo em teste (visual-novo.css, 14/12/2026) */
+  --vn-group: #6B8EC2; --vn-active-bg: rgba(59, 130, 246, .18); --vn-active-ink: #93C5FD;
+  --vn-seg: #162238; --vn-seg-line: #223049; --vn-shadow: rgba(0, 0, 0, .35);
   --ml: #F2D600; --ml-ink: #3D3500; --shopee: #EE4D2D;
   --shadow: 0 1px 0 rgba(255, 255, 255, .02), 0 8px 24px rgba(0, 0, 0, .25);
   --focus: 0 0 0 3px rgba(59, 130, 246, .45);

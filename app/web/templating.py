@@ -178,6 +178,8 @@ def render(request: Request, template: str, context: dict[str, Any] | None = Non
         "integrations": accounts,
         "flash": request.session.pop("flash", None),
         "assistant_suggestions": ASSISTANT_SUGGESTIONS,
+        # Visual novo em teste (formato Apple): só para quem ligou no topo.
+        "visual_novo": bool(request.session.get("visual_novo")),
     }
     base.update(context or {})
     return templates.TemplateResponse(request, template, base, status_code=status_code)

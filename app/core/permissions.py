@@ -95,6 +95,7 @@ def permissions_of(role: str, custom: list[str] | None) -> frozenset[str]:
 
 ROUTE_RULES: list[tuple[str, str, str | None]] = [
     ("POST", r"^/logout$", None),
+    ("POST", r"^/visual$", None),  # visual novo em teste: só muda a sessão de quem clicou
     ("*", r"^/equipe(/|$)", TEAM),
     ("POST", r"^/meta$", STORE),
     ("POST", r"^/envios/conferir/codigo$", PRODUCTS),
