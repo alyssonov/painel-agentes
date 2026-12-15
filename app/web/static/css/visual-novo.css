@@ -215,3 +215,11 @@ body, .stat-value, .num { font-family: "Inter", system-ui, -apple-system, sans-s
 .vn-ov #marketplaces .mk-value { text-align: right; font-size: 14px; }
 .vn-ov #marketplaces .mk-row .abc-bar { grid-column: 2; width: 140px; height: 4px; }
 .vn-ov #marketplaces .mk-meta, .vn-ov #marketplaces .mk-total { display: none; }
+
+/* Mais vendidos: nome comprido corta com "…" e as unidades ficam sempre à direita (foto do dono, 15/12/2026). */
+.vn-ov #vendas > section { min-width: 0; overflow: hidden; }
+.vn-ov .top-row { min-width: 0; }
+.vn-ov .top-main { min-width: 0; flex: 1 1 0; }
+.vn-ov .top-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.vn-ov .top-name .top-link { display: inline; }
+.vn-ov .top-units { flex: none; white-space: nowrap; }
