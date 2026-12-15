@@ -10,4 +10,4 @@ def test_modo_tv_mostra_os_envios_sem_valores_nem_clientes(logged_client, db):
     assert "asst-fab" not in html and 'class="sidebar"' not in html  # tela cheia, sem menu
     part = logged_client.get("/tv/parcial").text
     assert "já saíram" in part and "<html" not in part
-    assert 'href="/tv"' in logged_client.get("/").text
+    assert 'href="/tv"' in logged_client.get("/pedidos").text  # o atalho saiu da Visão geral em 15/12/2026

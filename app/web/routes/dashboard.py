@@ -33,7 +33,6 @@ def overview(request: Request, db: Session = Depends(get_db), user: User = Depen
     ov = dashboard.overview(db)
     month = month_summary(db)
     today, now = local_today(), utcnow()
-    columns = dashboard.kanban(db)
     goal = goal_view(get_goal(db), month.current.revenue, today, now)
     break_even = break_even_view(db, today) if user.can("ver_financeiro") else None
     # Filtros da página: comparar (dia/semana/mês), medida do gráfico, período e medida do ranking.
@@ -76,9 +75,6 @@ def overview(request: Request, db: Session = Depends(get_db), user: User = Depen
         "rev_ranges": RANGES,
         "rev_months": month_options(db, today),
         "q": q,
-        "columns": columns,
-        "channel": "",
-        "channel_filters": CHANNEL_FILTERS,
     }, db=db)
 
 

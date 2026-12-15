@@ -13,10 +13,10 @@ def test_visao_geral_mostra_simulacao(logged_client):
     html = logged_client.get("/").text
     assert "sim-chip" not in html  # etiqueta do topo removida (decisão do dono, 03/12/2026)
     for texto in ("Faturamento hoje", "Margem média hoje", "Pedidos hoje", "Ticket médio hoje",
-                  "O que pede atenção", "Pedidos de hoje", "Vendas da semana",
-                  "Mais vendidos",
-                  "Em aberto", "Embalado", "Enviado", "Com problema"):
+                  "O que pede atenção", "Vendas da semana", "Mais vendidos"):
         assert texto in html
+    # "Pedidos de hoje" saiu da Visão geral (pedido do dono, 15/12/2026); continua no modo TV.
+    assert 'aria-labelledby="orders-title"' not in html
     assert "Agentes agora" not in html  # prévia de 04/12/2026 ("Faturamento do mês" voltou a pedido do dono)
 
 
@@ -97,7 +97,7 @@ def test_cards_de_hoje_sem_textos_extras(logged_client):
 
 def test_cartoes_do_quadro_enxutos(logged_client):
     """Cartão do quadro: marketplace, produto, valor e unidades; o motivo só em "Com problema"."""
-    html = logged_client.get("/").text
+    html = logged_client.get("/parciais/pedidos").text  # o quadro segue no modo TV e nesta parcial
     quadro = html.split('id="kanban"')[1]
     assert "unidade" in quadro and "Imprimir etiqueta<" not in quadro and "Venda com prejuízo" not in quadro
     for col in quadro.split('class="kcol kcol-')[1:]:

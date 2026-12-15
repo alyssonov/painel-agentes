@@ -110,3 +110,11 @@ def test_faixa_dos_agentes(db):
     assert strip[1].summary == "1 item esperando aprovação"
     assert strip[2].summary == "3 perguntas respondidas"
     db.rollback()
+
+
+def test_meta_e_ponto_de_equilibrio_no_mesmo_quadro(logged_client):
+    html = logged_client.get("/").text
+    assert 'class="ov-grid"' in html
+    i = html.index('id="meta"')
+    assert "goal-combo" in html[i - 80:i]
+    assert html.count('class="card goal-pane') == 1

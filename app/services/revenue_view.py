@@ -48,6 +48,9 @@ class RevenueView:
         return (self.total - self.compare_total) / self.compare_total * 100
 
 
+# O quadro ocupa a largura toda da Visão geral (15/12/2026): barras mais largas, números no tamanho certo.
+CHART_WIDTH = 1400
+
 def month_name(key: str) -> str:
     y, m = int(key[:4]), int(key[5:7])
     return f"{MONTHS[m - 1].capitalize()} de {y}"
@@ -81,7 +84,7 @@ def revenue_view(db: Session, tax_rate_pct: float, *, demo: bool, mode: str = "3
     if mode != "mes":
         days = int(mode)
         points = range_points(db, today.fromordinal(today.toordinal() - days + 1), today, tax_rate_pct, demo=demo)
-        return RevenueView(mode, f"Faturamento — últimos {days} dias", bar_chart(points, "revenue", height=height),
+        return RevenueView(mode, f"Faturamento — últimos {days} dias", bar_chart(points, "revenue", width=CHART_WIDTH, height=height),
                            sum(p.revenue for p in points), days=len(points))
     first = _parse_month(month) or today.replace(day=1)
     if first > today:
@@ -90,7 +93,7 @@ def revenue_view(db: Session, tax_rate_pct: float, *, demo: bool, mode: str = "3
     n = calendar.monthrange(first.year, first.month)[1]
     last = min(first.replace(day=n), today)
     points = range_points(db, first, last, tax_rate_pct, demo=demo)
-    view = RevenueView("mes", f"Faturamento — {month_name(key).lower()}", bar_chart(points, "revenue"),
+    view = RevenueView("mes", f"Faturamento — {month_name(key).lower()}", bar_chart(points, "revenue", width=CHART_WIDTH),
                        sum(p.revenue for p in points), month=key, days=len(points))
     other_first = _parse_month(compare)
     if other_first and other_first != first and other_first <= today:
@@ -99,7 +102,7 @@ def revenue_view(db: Session, tax_rate_pct: float, *, demo: bool, mode: str = "3
         other: list[DayPoint] = range_points(db, other_first, other_last, tax_rate_pct, demo=demo)
         okey = f"{other_first:%Y-%m}"
         label = MONTHS[other_first.month - 1][:3]
-        view.chart = bar_chart(points, "revenue", height=height, compare=other, compare_label=label,
+        view.chart = bar_chart(points, "revenue", width=CHART_WIDTH, height=height, compare=other, compare_label=label,
                                day_labels=True, slots=n)
         view.compare, view.compare_title = okey, month_name(okey)
         if last < first.replace(day=n):  # mês escolhido ainda não acabou: compara até o mesmo dia
@@ -108,5 +111,5 @@ def revenue_view(db: Session, tax_rate_pct: float, *, demo: bool, mode: str = "3
         else:
             view.compare_total = sum(p.revenue for p in other)
     else:
-        view.chart = bar_chart(points, "revenue", height=height, day_labels=True, slots=n)
+        view.chart = bar_chart(points, "revenue", width=CHART_WIDTH, height=height, day_labels=True, slots=n)
     return view

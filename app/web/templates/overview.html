@@ -8,7 +8,8 @@
 <p class="apple-hero">Hoje você vendeu <strong>{{ ov.revenue_today_cents|brl }}</strong> em {{ ov.orders_today|plural('pedido') }}{% if d is not none and (d|round)|abs >= 1 %} — <span class="{{ 'text-ok' if d > 0 else 'text-danger' }}">{{ d|abs|round|int }}% {{ 'a mais' if d > 0 else 'a menos' }} que ontem</span> neste horário{% endif %}.</p>
 {% else %}<p class="muted">Seu gerente está cuidando de tudo.</p>{% endif %}{% endblock %}
 {% block content %}
-{% if modo_apple %}<div class="apple-ov">{% endif %}
+{# Ordem da página em grade (pedido do dono, 15/12/2026): Vendas | Atenção; Mais vendidos | Por marketplace | Meta. #}
+<div class="ov-grid{% if modo_apple %} apple-ov{% endif %}">
 {% from "_delta.html" import tone, delta_pill, is_flat %}
 
 
@@ -216,13 +217,15 @@
     <p class="stat-foot">{% if p.ticket %}mês passado: {{ p.ticket|brl }}{% else %}valor médio por pedido{% endif %}</p>
   </article>
 </section>
-{# Meta do mês e ponto de equilíbrio num cartão só, lado a lado (layout de 03/12/2026). #}
+{# Meta do mês e ponto de equilíbrio no MESMO quadro, um embaixo do outro (pedido do dono, 15/12/2026). #}
 {% set be = break_even %}
 {% set be_hint = can('ver_financeiro') and show_break_even_hint %}
 {% if goal or be or be_hint or can('configurar_loja') %}
 <section class="goals-card" id="metas" data-auto aria-label="Meta e ponto de equilíbrio">
+  {% set meta_cls = ('goal-ok' if goal.on_track or goal.done else 'goal-warn') if goal else ('goal-ok' if be and be.on_track else ('goal-warn' if be else '')) %}
+  <div class="card goal-pane goal-combo {{ meta_cls }}" id="meta">
   {% if goal %}
-  <div class="card goal-pane {{ 'goal-ok' if goal.on_track or goal.done else 'goal-warn' }}" id="meta">
+  <div class="goal-part">
     <div class="goal-head">
       <h2 class="card-title">Meta do mês: {{ goal.goal|brl }}</h2>
     </div>
@@ -247,7 +250,7 @@
     {% endif %}
   </div>
   {% elif can('configurar_loja') %}
-  <div class="card goal-pane goal-empty" id="meta">
+  <div class="goal-part goal-empty">
     <h2 class="card-title">Meta do mês</h2>
     <p class="goal-more">Defina quanto quer faturar por mês e acompanhe aqui, com a previsão no ritmo atual.</p>
     <form method="post" action="/meta" class="inline-form">
@@ -259,7 +262,7 @@
   </div>
   {% endif %}
   {% if be %}
-  <div class="card goal-pane {{ 'goal-ok' if be.on_track else 'goal-warn' }}" id="equilibrio">
+  <div class="goal-part" id="equilibrio">
     <div class="goal-head">
       <h2 class="card-title">Ponto de equilíbrio{% if be.target %}: {{ be.target|brl }}{% endif %}</h2>
     </div>
@@ -279,9 +282,10 @@
     <p class="small"><a class="link" href="/financeiro/dre">Ver o DRE do mês →</a></p>
   </div>
   {% elif be_hint %}
-  <div class="card goal-pane goal-empty"><h2 class="card-title">Ponto de equilíbrio</h2>
+  <div class="goal-part goal-empty"><h2 class="card-title">Ponto de equilíbrio</h2>
     <p class="goal-more">Lance as despesas fixas (aluguel, salários…) em <a class="link" href="/financeiro/despesas">Despesas</a> para ver aqui quanto falta vender para pagá-las.</p></div>
   {% endif %}
+  </div>
 </section>
 {% endif %}
 
@@ -401,14 +405,6 @@
 </section>
 {% endif %}
 
-<section class="card" aria-labelledby="orders-title">
-  <div class="card-head">
-    <h2 id="orders-title" class="card-title">{{ 'Envios de hoje' if ov.dispatch else 'Pedidos de hoje' }}</h2>
-    <a class="link small" href="/tv" target="_blank" rel="noopener">Abrir no modo TV ↗</a>
-    {% if ov.dispatch %}<span class="muted small">{{ ov.dispatch.to_ship }} para enviar hoje{% if ov.dispatch.late %} · <span class="text-danger">{{ ov.dispatch.late|plural('atrasado') }}</span>{% endif %} · pelo prazo de despacho do Mercado Livre e da Shopee</span>{% endif %}
-  </div>
-  {% include "partials/kanban.html" %}
-</section>
 
-{% if modo_apple %}</div>{% endif %}
+</div>
 {% endblock %}

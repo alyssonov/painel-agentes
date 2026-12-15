@@ -93,11 +93,8 @@ body { letter-spacing: -.011em; font-size: 13.5px; background: var(--bg); }
 .apple-ov #meta { order: 7; grid-column: span 4; }
 .apple-ov .month-head { order: 8; }
 .apple-ov #mes { order: 9; gap: 16px; }
-.apple-ov #faturamento { order: 10; grid-column: span 8; }
-.apple-ov #equilibrio, .apple-ov .goals-card > .goal-empty:not(#meta) { order: 10; grid-column: span 4; }
-.apple-ov > section:last-child { order: 11; }
+.apple-ov #faturamento { order: 10; }
 .apple-ov:not(:has(#meta)) #vendas > section, .apple-ov:not(:has(#meta)) #marketplaces { grid-column: span 6; }
-.apple-ov:not(:has(#equilibrio, .goals-card > .goal-empty:not(#meta))) #faturamento { grid-column: 1 / -1; }
 
 /* Cartões de hoje: a variação diz com o que compara; com ela, some a linha "ontem neste horário". */
 .apple-ov #hoje .stat .delta::after { content: " em relação a ontem"; font-weight: 500; }

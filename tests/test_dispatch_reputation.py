@@ -152,10 +152,10 @@ def test_quadro_mostra_o_que_precisa_sair_hoje(db, ml_env):
     assert kanban(db, "shopee")[0].orders == []  # a Shopee ainda não informa prazo
 
 
-def test_visao_geral_mostra_envios_de_hoje(logged_client, db, ml_env):
+def test_envios_de_hoje_saiu_da_visao_geral_e_fica_no_modo_tv(logged_client, db, ml_env):
     connect_ml(db)
-    html = logged_client.get("/").text
-    assert "Envios de hoje" in html and "para enviar hoje" in html
+    assert "Envios de hoje" not in logged_client.get("/").text  # pedido do dono, 15/12/2026
+    assert "Envios de hoje" in logged_client.get("/tv").text
 
 
 # --- Regressões do primeiro uso real: 54 enviados, painel mostrava 44 "prazo venceu" ---------

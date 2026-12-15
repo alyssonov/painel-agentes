@@ -7,8 +7,8 @@ def test_visao_geral_resumida(logged_client):
     assert "goals-card" in html and 'class="delta flat"' not in html
     # Sem "Agentes agora" (fica em /agentes); comparação com filtro dia / semana / mês.
     assert "agents-sum" not in html and "?comparar=semana" in html
-    # Atualização sozinha (blocos data-auto e quadro de pedidos).
-    assert html.count("data-auto") >= 4 and 'hx-trigger="every 60s"' in html
+    # Atualização sozinha (blocos data-auto).
+    assert html.count("data-auto") >= 4
 
 
 def test_agentes_esperando_voce(logged_client, db):
