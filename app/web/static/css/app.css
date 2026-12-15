@@ -1710,3 +1710,8 @@ select.is-open { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent
 .stat::after, .goal-pane::after, .kcol::after, .tv-stat::after, .agent-card::after { display: none; }
 .attention-item, .attention-item.sev-critico, .attention-item.sev-atencao,
 .alert-task, .alert-task.sev-critico, .alert-task.sev-atencao { border-left: 1px solid var(--line); }
+/* Avisos da Visão geral: a etiqueta (Urgente/Atenção) vai para cima do texto, pequena, e o texto
+   ganha a largura toda do quadro (pedido do dono, 15/12/2026). */
+.ov-grid #atencao .attention-item { display: grid; grid-template-columns: minmax(0, 1fr); align-content: center; gap: 4px; }
+.ov-grid #atencao .attention-item .sev-pill { justify-self: start; align-self: start; font-size: 10px; padding: 2px 7px; }
+.ov-grid #atencao .attention-detail { -webkit-line-clamp: 1; }
