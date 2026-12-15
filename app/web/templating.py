@@ -172,6 +172,7 @@ def render(request: Request, template: str, context: dict[str, Any] | None = Non
         "current_path": request.url.path,
         "user": getattr(request.state, "user", None),
         # Nome da loja de quem está logado (etiqueta no topo de todas as telas).
+        "modo_apple": request.session.get("modo_apple") if request.session.get("modo_apple") in ("claro", "escuro") else None,
         "store_name": _store_name(getattr(request.state, "user", None)),
         # can("ver_financeiro") nos templates: esconde o que a pessoa não pode ver.
         "can": lambda perm: bool(getattr(request.state, "user", None)) and request.state.user.can(perm),

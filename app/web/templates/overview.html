@@ -1,8 +1,14 @@
 {% extends "app_layout.html" %}
 {% block title %}Visão geral{% endblock %}
-{% block page_title %}{% if user %}Olá, {{ user.name.split(' ')[0] }}{% else %}Visão geral{% endif %}{% endblock %}
-{% block page_subtitle %}<p class="muted">Seu gerente está cuidando de tudo.</p>{% endblock %}
+{% block topbar_pre %}{% if modo_apple %}<p class="apple-date">{{ today_label }}</p>{% endif %}{% endblock %}
+{% block page_title %}{% if modo_apple %}Resumo{% elif user %}Olá, {{ user.name.split(' ')[0] }}{% else %}Visão geral{% endif %}{% endblock %}
+{% block page_subtitle %}{% if modo_apple %}
+{# Modo Apple: uma frase com o dia, em vez do subtítulo (prévia de 15/12/2026). #}
+{% set d = ((ov.revenue_today_cents - ov.revenue_yesterday_cents) / ov.revenue_yesterday_cents * 100) if ov.revenue_yesterday_cents else none %}
+<p class="apple-hero">Hoje você vendeu <strong>{{ ov.revenue_today_cents|brl }}</strong> em {{ ov.orders_today|plural('pedido') }}{% if d is not none and (d|round)|abs >= 1 %} — <span class="{{ 'text-ok' if d > 0 else 'text-danger' }}">{{ d|abs|round|int }}% {{ 'a mais' if d > 0 else 'a menos' }} que ontem</span> neste horário{% endif %}.</p>
+{% else %}<p class="muted">Seu gerente está cuidando de tudo.</p>{% endif %}{% endblock %}
 {% block content %}
+{% if modo_apple %}<div class="apple-ov">{% endif %}
 {% from "_delta.html" import tone, delta_pill, is_flat %}
 
 
@@ -381,4 +387,5 @@
   {% include "partials/kanban.html" %}
 </section>
 
+{% if modo_apple %}</div>{% endif %}
 {% endblock %}

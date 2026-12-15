@@ -267,4 +267,15 @@ class GoalRing:
 
 
 
-__all__ = ["COMPARE_MODES", "METRICS", "TOP_PERIODS", "TOP_BEFORE", "compare_chart", "top_products", "GoalRing"]
+# Data por extenso para o modo Apple (15/12/2026), ex.: "Terça-feira, 15 de dezembro".
+_LONG_WEEKDAYS = ["Segunda-feira", "Terça-feira", "Quarta-feira", "Quinta-feira", "Sexta-feira", "Sábado", "Domingo"]
+_LONG_MONTHS = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto",
+                "setembro", "outubro", "novembro", "dezembro"]
+
+
+def long_date(day) -> str:
+    """Dia da semana e data por extenso, ex.: "Terça-feira, 15 de dezembro"."""
+    return f"{_LONG_WEEKDAYS[day.weekday()]}, {day.day} de {_LONG_MONTHS[day.month - 1]}"
+
+
+__all__ = ["COMPARE_MODES", "METRICS", "TOP_PERIODS", "TOP_BEFORE", "compare_chart", "top_products", "GoalRing", "long_date"]

@@ -52,6 +52,7 @@ from app.web.routes import (
     reputation,
     sections,
     tasks,
+    apple_mode,
     team,
 )
 
@@ -122,6 +123,7 @@ def create_app() -> FastAPI:
     app.include_router(history.router)
     app.include_router(packing.router)
     app.include_router(tasks.router)
+    app.include_router(apple_mode.router)
 
     @app.get("/favicon.ico", include_in_schema=False)
     def favicon():

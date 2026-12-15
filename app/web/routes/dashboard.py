@@ -55,6 +55,8 @@ def overview(request: Request, db: Session = Depends(get_db), user: User = Depen
         "mk_channels": channels_for(db, mk_period, month),
         # Endereço da Visão geral mudando só um filtro (os outros continuam como estão).
         "overview_url": lambda **kw: "/?" + urlencode({**q, **kw}),
+        # Modo Apple em teste: data por extenso em cima do título (15/12/2026).
+        "today_label": extras.long_date(today),
         "goal_ring": extras.GoalRing(goal.pct) if goal else None,
         "be_ring": extras.GoalRing(break_even.pct) if break_even and break_even.target else None,
         "ov": ov,

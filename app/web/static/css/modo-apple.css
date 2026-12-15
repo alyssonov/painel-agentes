@@ -1,0 +1,146 @@
+/* Modo Apple em teste (pedido do dono em 15/12/2026): o painel como a Apple faria
+   começando do zero. Só vale para quem ligar "Modo Apple" no topo (data-apple no <html>,
+   claro ou escuro). As cores vêm das variáveis de :root[data-apple] no app.css; aqui só
+   a forma: menu, títulos, cartões, abas, botões, tabelas e a Visão geral ("Resumo"). */
+
+body { letter-spacing: -.011em; font-size: 13.5px; background: var(--bg); }
+.content { padding: 26px 40px 48px; }
+
+/* Menu lateral: translúcido, ícones azuis, item ativo em pílula, grupos em letra pequena. */
+.sidebar { background: var(--apple-side); border-right: 1px solid var(--line); padding: 18px 12px; gap: 14px; }
+.brand-name, .brand-sub { color: var(--ink); }
+.nav { gap: 8px; }
+.nav-group-title { text-transform: none; letter-spacing: 0; font-size: 11px; font-weight: 600; color: var(--nav-group); margin: 6px 10px 2px; }
+.nav-item { padding: 6px 10px; border-radius: 7px; font-size: 13.5px; gap: 10px; }
+.nav-item .icon { color: var(--accent); width: 17px; height: 17px; }
+.nav-item:hover { background: var(--apple-fill); }
+.nav-item.is-active { background: var(--accent-soft); color: var(--ink); font-weight: 600; }
+.nav-item.is-active .icon { color: var(--accent); }
+.nav-item.is-active::before { display: none; }
+
+/* Topo: título grande sem o quadradinho do ícone. */
+.topbar { align-items: center; }
+.page-icon { display: none; }
+.page-title.has-icon { display: block; }
+.page-title { font-size: 32px; font-weight: 700; letter-spacing: -.025em; }
+.topbar .muted { font-size: 14px; }
+.apple-date { margin: 0 0 2px; font-size: 12px; font-weight: 600; letter-spacing: .02em; text-transform: uppercase; color: var(--muted); }
+.apple-hero { margin: 6px 0 0; font-size: 17px; color: var(--muted); }
+.apple-hero strong { color: var(--ink); }
+.apple-hero .text-ok, .apple-hero .text-danger { font-weight: 500; }
+.store-chip { background: var(--apple-fill); border: 0; color: var(--ink); }
+.apple-switch { display: flex; align-items: center; gap: 6px; }
+
+/* Cartões: cantos de 14px, borda fina e sombra leve; sem faixas coloridas no topo. */
+.card { border-radius: 14px; box-shadow: var(--shadow); padding: 18px 20px; }
+.card-title { font-size: 16px; font-weight: 650; letter-spacing: -.015em; }
+.stat::after, .kcol::after, .goal-pane::after, .tv-stat::after, .agent-card::after { display: none !important; }
+
+/* Números do topo: nome, valor grande e a variação como texto colorido. */
+.stat { gap: 4px; padding: 16px 18px; }
+.stat-icon { display: none; }
+.stat-top { display: contents; }
+.stat-label { order: 1; font-size: 13px; font-weight: 500; }
+.stat-value { order: 2; font-size: 28px; letter-spacing: -.03em; margin: 2px 0; }
+.stat .delta { order: 3; align-self: flex-start; }
+.stat > :not(.stat-top):not(.stat-label):not(.stat-value) { order: 4; }
+.delta { background: none !important; padding: 0; border-radius: 0; font-weight: 600; font-size: 12.5px; }
+.delta .delta-arrow { display: none; }
+.delta.up::before { content: "▲ "; font-size: .8em; }
+.delta.down::before { content: "▼ "; font-size: .8em; }
+.delta.flat::before { content: "→ "; }
+
+/* Abas e filtros: controle segmentado do Mac. */
+.segmented, .subtabs { background: var(--apple-fill); border: 0; border-radius: 8px; padding: 2px; }
+.seg, .subtab { border-radius: 6px; font-weight: 500; color: var(--ink); }
+.seg.is-active, .subtab.is-active { background: var(--apple-seg-on); color: var(--ink); box-shadow: var(--apple-seg-shadow); font-weight: 600; }
+
+/* Botões em pílula; o principal azul, os outros cinza com texto azul. */
+.btn { border-radius: 999px; }
+.btn-secondary { background: var(--apple-fill); border-color: transparent; color: var(--accent); }
+.btn-ghost { color: var(--muted); }
+.field input, .field select, .field textarea, input.field, select.field, textarea.field { border-radius: 8px; }
+
+/* Tabelas: cabeçalho sem caixa alta, linhas finas. */
+.table th { text-transform: none; letter-spacing: 0; font-size: 12px; font-weight: 600; }
+.table td { border-bottom-color: var(--line); }
+
+/* Avisos: lista com quadradinho colorido (! ou i), como "Para você revisar". */
+.attention { border-radius: 14px; box-shadow: var(--shadow); }
+.attention-title { font-size: 16px; font-weight: 650; }
+.attention-title .icon { display: none; }
+.attention-list { display: block; }
+.attention-item { background: none; border: 0; border-top: 1px solid var(--line); border-radius: 0; padding: 10px 0; align-items: center; gap: 12px; }
+.attention-item:first-child { border-top: 0; }
+.sev-pill { width: 30px; height: 30px; padding: 0; border-radius: 8px; font-size: 0; display: grid; place-items: center; flex: none;
+  background: var(--info-bar) !important; color: var(--on-accent) !important; }
+.sev-pill::before { content: "i"; font-size: 14px; font-weight: 700; }
+.sev-critico .sev-pill { background: var(--danger-bar) !important; } .sev-critico .sev-pill::before { content: "!"; }
+.sev-atencao .sev-pill { background: var(--warn-bar) !important; } .sev-atencao .sev-pill::before { content: "!"; }
+.attention-text { font-weight: 600; }
+.attention-detail { font-size: 12px; }
+
+/* ===== Visão geral = "Resumo" ===== */
+.apple-ov { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 16px; align-items: stretch; }
+.apple-ov > *, .apple-ov .goals-card > *, .apple-ov .overview-grid > *, .apple-ov .overview-single > * { grid-column: 1 / -1; margin: 0; }
+.apple-ov .goals-card, .apple-ov .overview-grid, .apple-ov .overview-single { display: contents; }
+.apple-ov #hoje { order: 1; gap: 16px; }
+.apple-ov .task-reminder { order: 2; }
+.apple-ov #horas { order: 3; grid-column: span 8; }
+.apple-ov #atencao { order: 4; grid-column: span 4; display: flex; flex-direction: column; }
+.apple-ov #vendas > section { order: 5; grid-column: span 4; min-width: 0; }
+.apple-ov #marketplaces { order: 6; grid-column: span 4; }
+.apple-ov #meta { order: 7; grid-column: span 4; }
+.apple-ov .month-head { order: 8; }
+.apple-ov #mes { order: 9; gap: 16px; }
+.apple-ov #faturamento { order: 10; grid-column: span 8; }
+.apple-ov #equilibrio, .apple-ov .goals-card > .goal-empty:not(#meta) { order: 10; grid-column: span 4; }
+.apple-ov > section:last-child { order: 11; }
+.apple-ov:not(:has(#meta)) #vendas > section, .apple-ov:not(:has(#meta)) #marketplaces { grid-column: span 6; }
+.apple-ov:not(:has(#equilibrio, .goals-card > .goal-empty:not(#meta))) #faturamento { grid-column: 1 / -1; }
+
+/* Cartões de hoje: a variação diz com o que compara; com ela, some a linha "ontem neste horário". */
+.apple-ov #hoje .stat .delta::after { content: " em relação a ontem"; font-weight: 500; }
+.apple-ov #hoje .stat:has(.delta) .stat-foot:not(.warn) { display: none; }
+
+/* Gráfico da semana: título + legenda, gráfico grande com área azul. */
+.apple-ov #horas { display: flex; flex-direction: column; }
+.apple-ov #horas .hour-value { font-size: 14px; font-weight: 500; color: var(--muted); letter-spacing: 0; }
+.apple-ov #horas .hour-label-title { font-size: 16px; font-weight: 650; color: var(--ink); }
+.apple-ov #horas .hour-body { grid-template-columns: 240px minmax(0, 1fr); flex: 1; }
+.apple-ov #horas .hour-area { fill: var(--apple-area); }
+.apple-ov #horas .hour-chart { height: 210px; }
+
+/* Mais vendidos: lista limpa (posição, nome, quantidade). */
+.apple-ov #vendas .hour-tools .segmented[aria-label="Ordenar por"] { display: none; }
+.apple-ov .top-row { padding: 9px 0; border-top: 1px solid var(--line); gap: 10px; min-width: 0; }
+.apple-ov .top-row:first-child { border-top: 0; }
+.apple-ov .top-row:nth-child(n+6) { display: none; }
+.apple-ov .top-pos { background: none; width: auto; height: auto; color: var(--muted); font-weight: 600; min-width: 14px; }
+.apple-ov .top-main { min-width: 0; flex: 1 1 0; }
+.apple-ov .top-name { margin: 0; font-weight: 500; font-size: 13.5px; }
+.apple-ov .top-bar, .apple-ov .top-share, .apple-ov .rank-move { display: none; }
+.apple-ov .top-units { flex: none; white-space: nowrap; text-align: right; font-weight: 600; }
+.apple-ov #vendas .card-head { flex-wrap: wrap; }
+
+/* Onde você vende: nome, valor e uma barra fina. */
+.apple-ov #marketplaces { display: flex; flex-direction: column; }
+.apple-ov #marketplaces .mk-list { flex: 0 0 auto; justify-content: flex-start; gap: 0; }
+.apple-ov #marketplaces .mk-row { padding: 12px 0; border-top: 1px solid var(--line); }
+.apple-ov #marketplaces .mk-row:first-child { border-top: 0; }
+.apple-ov #marketplaces .chip { background: none; color: var(--ink); padding: 0; font-size: 14px; font-weight: 600; }
+.apple-ov #marketplaces .mk-value { font-size: 15px; }
+.apple-ov #marketplaces .mk-total { margin-top: auto; }
+
+.apple-ov .month-head .mh-rule { display: none; }
+.apple-ov .month-head { justify-content: space-between; }
+.apple-ov .mh-label { font-size: 20px; font-weight: 700; letter-spacing: -.02em; text-transform: none; color: var(--ink); }
+
+@media (max-width: 1100px) {
+  .apple-ov > *, .apple-ov #horas, .apple-ov #atencao, .apple-ov #vendas > section, .apple-ov #marketplaces,
+  .apple-ov #meta, .apple-ov #faturamento, .apple-ov #equilibrio { grid-column: 1 / -1; }
+  .apple-ov #horas .hour-body { grid-template-columns: 1fr; }
+  .content { padding: 20px 18px 40px; }
+}
+.apple-ov #marketplaces .mk-head { flex-wrap: wrap; }
+.apple-ov #marketplaces .segmented { display: inline-flex; width: auto; align-self: flex-start; }
