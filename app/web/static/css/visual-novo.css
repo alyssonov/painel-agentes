@@ -173,3 +173,45 @@ body, .stat-value, .num { font-family: "Inter", system-ui, -apple-system, sans-s
   .vn-ov #meta, .vn-ov #vendas > section, .vn-ov #marketplaces { grid-column: 1 / -1; }
   .vn-search input { width: 120px; }
 }
+
+/* ===== 4ª rodada (15/12/2026): detalhes que ainda diferiam da prévia ===== */
+/* Loja, chave do visual e Sair no pé do menu; o topo fica só com a busca. */
+.vn-side-foot { margin-top: auto; display: flex; flex-direction: column; gap: 2px; padding-top: 12px; border-top: 1px solid var(--line); }
+.vn-side-foot form { margin: 0; }
+.vn-side-foot .btn { width: 100%; justify-content: flex-start; padding: 7px 12px; font-size: 13px; font-weight: 500; border-radius: 8px; }
+.vn-side-foot .store-chip { align-self: flex-start; margin: 0 0 6px 8px; }
+.topbar-user .vn-search { margin-right: 0; }
+.vn-search input { width: 240px; }
+
+/* Variação com triângulo (▲ ▼), como na prévia. */
+.delta .delta-arrow { display: none; }
+.delta.up::before { content: "▲ "; font-size: .8em; }
+.delta.down::before { content: "▼ "; font-size: .8em; }
+.delta.flat::before { content: "→ "; }
+
+/* Gráfico da semana: só título e legenda; área azul em degradê embaixo da linha. */
+.vn-ov #horas .segmented { display: none; }
+.vn-ov #horas .hour-legend > span:first-child { display: none; }
+.vn-ov #horas .hour-area { fill: var(--vn-area); }
+
+/* Avisos: filtro em pílula, como o "Ver tudo" da prévia (sem a seta no fim da linha: o aviso não abre outra tela). */
+.vn-ov #atencao .attention-head { align-items: center; }
+.vn-ov #atencao .filter-funnel { width: auto; height: 26px; padding: 0 12px; border-radius: 999px; border: 0;
+  background: var(--vn-active-bg); color: var(--vn-active-ink); font-size: 12px; font-weight: 600; display: inline-flex; align-items: center; }
+.vn-ov #atencao .filter-funnel .icon { display: none; }
+.vn-ov #atencao .filter-funnel::after { content: "Filtrar"; }
+.vn-ov .attention-item { gap: 12px; }
+.vn-ov .attention-detail { font-size: 12px; color: var(--muted); margin: 2px 0 0; }
+
+/* Mais vendidos: lista simples (posição, nome, unidades). */
+.vn-ov #vendas .hour-tools, .vn-ov #vendas .rank-move, .vn-ov .top-units .muted { display: none; }
+.vn-ov #vendas .card-title .muted, .vn-ov #marketplaces .card-title .muted { display: none; }
+.vn-ov .top-pos { background: none !important; border: 0 !important; width: auto; height: auto; }
+.vn-ov .top-units { font-weight: 500; }
+
+/* Por marketplace: nome à esquerda, valor e barrinha curta à direita. */
+.vn-ov #marketplaces .mk-row { grid-template-columns: minmax(0, 1fr) 140px; align-items: center; padding: 14px 0; }
+.vn-ov #marketplaces .mk-name { grid-row: 1 / span 2; }
+.vn-ov #marketplaces .mk-value { text-align: right; font-size: 14px; }
+.vn-ov #marketplaces .mk-row .abc-bar { grid-column: 2; width: 140px; height: 4px; }
+.vn-ov #marketplaces .mk-meta, .vn-ov #marketplaces .mk-total { display: none; }

@@ -20,6 +20,24 @@
       </div>
       {% endfor %}
     </nav>
+    {% if visual_novo %}{# Visual novo: loja, chave do visual e Sair no pé do menu, como num app do Mac (14/12/2026). #}
+    <div class="vn-side-foot">
+        {% if store_name %}<span class="store-chip" title="Loja"><svg class="icon" aria-hidden="true"><use href="#i-store"/></svg><span class="sr-only">Loja: </span>{{ store_name }}</span>{% endif %}
+        <form method="post" action="/visual">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <input type="hidden" name="voltar" value="{{ current_path }}">
+          <button class="btn btn-ghost" type="submit" title="Ligar ou desligar o visual novo (só para você)">
+            <svg class="icon"><use href="#i-eye"/></svg><span>{{ 'Voltar ao visual atual' if visual_novo else 'Visual novo' }}</span>
+          </button>
+        </form>
+        <form method="post" action="/logout">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <button class="btn btn-ghost" type="submit" title="Sair">
+            <svg class="icon"><use href="#i-logout"/></svg><span>Sair</span>
+          </button>
+        </form>
+    </div>
+    {% endif %}
   </aside>
 
   <main class="content">
@@ -35,6 +53,7 @@
           <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>
           <input type="search" name="busca" placeholder="Buscar produtos" aria-label="Buscar produtos" maxlength="80">
         </form>{% endif %}
+        {% if not visual_novo %}
         {% if store_name %}<span class="store-chip" title="Loja"><svg class="icon" aria-hidden="true"><use href="#i-store"/></svg><span class="sr-only">Loja: </span>{{ store_name }}</span>{% endif %}
         <form method="post" action="/visual">
           <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
@@ -49,6 +68,7 @@
             <svg class="icon"><use href="#i-logout"/></svg><span>Sair</span>
           </button>
         </form>
+        {% endif %}
       </div>
     </header>
     {% if flash %}
