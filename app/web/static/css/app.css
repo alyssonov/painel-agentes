@@ -68,53 +68,6 @@
   --radius-lg: 12px; --radius-md: 10px; --radius-sm: 8px;
 }
 
-/* Modo Apple em teste (pedido do dono, 15/12/2026; prévia "a Apple começando do zero"):
-   só para quem ligar o "Modo Apple" no topo (data-apple no <html>). As mesmas variáveis do
-   painel com as cores da Apple; a forma das telas fica no modo-apple.css. */
-:root[data-apple="claro"] {
-  color-scheme: light;
-  --bg: #F5F5F7; --bg-2: #ECECF0; --card: #FFFFFF; --card-2: #F2F2F5;
-  --ink: #1D1D1F; --ink-2: #3A3A3C; --muted: #6E6E73; --line: #E3E3E8;
-  --field: #FFFFFF; --field-addon: #F2F2F5;
-  --accent: #0071E3; --accent-hover: #0062C4; --accent-soft: rgba(0, 113, 227, .10);
-  --accent-ink: #0066CC; --nav-group: #8E8E93; --link: #0066CC; --on-accent: #FFFFFF;
-  --ok: #1E8E3E; --ok-soft: rgba(52, 199, 89, .14);
-  --warn: #B25E00; --warn-soft: rgba(255, 149, 0, .14);
-  --danger: #D70015; --danger-soft: rgba(255, 59, 48, .12);
-  --info: #0066CC; --info-soft: rgba(0, 113, 227, .10);
-  --neutral-soft: rgba(120, 120, 128, .12);
-  --ok-bar: #34C759; --warn-bar: #FF9500; --danger-bar: #FF3B30; --info-bar: #0071E3; --neutral-bar: #AEAEB2;
-  --heat-0: #E5E5EA; --heat-1: #CCE3FA; --heat-2: #99C7F5; --heat-3: #4D9DEB; --heat-4: #1A80E6;
-  --shadow: 0 1px 2px rgba(0, 0, 0, .05), 0 8px 24px rgba(0, 0, 0, .05);
-  --focus: 0 0 0 3px rgba(0, 113, 227, .35);
-  --chart-1: #0071E3; --chart-neg: #FF3B30; --chart-cmp: #AEAEB2; --chart-grid: #ECECF0; --chart-base: #D1D1D6;
-  --login-glow: rgba(0, 113, 227, .12);
-  --apple-side: rgba(236, 236, 240, .85); --apple-area: rgba(0, 113, 227, .16); --apple-fill: rgba(120, 120, 128, .12);
-  --apple-seg-on: #FFFFFF; --apple-seg-shadow: 0 1px 3px rgba(0, 0, 0, .14);
-}
-:root[data-apple="escuro"] {
-  color-scheme: dark;
-  --bg: #1C1C1E; --bg-2: #262628; --card: #2C2C2E; --card-2: #3A3A3C;
-  --ink: #F5F5F7; --ink-2: #D1D1D6; --muted: #A1A1A6; --line: #3A3A3C;
-  --field: #1C1C1E; --field-addon: #3A3A3C;
-  --accent: #0A84FF; --accent-hover: #409CFF; --accent-soft: rgba(10, 132, 255, .20);
-  --accent-ink: #64B5FF; --nav-group: #8E8E93; --link: #64B5FF; --on-accent: #FFFFFF;
-  --ok: #30D158; --ok-soft: rgba(48, 209, 88, .16);
-  --warn: #FF9F0A; --warn-soft: rgba(255, 159, 10, .16);
-  --danger: #FF6961; --danger-soft: rgba(255, 69, 58, .16);
-  --info: #64B5FF; --info-soft: rgba(10, 132, 255, .18);
-  --neutral-soft: rgba(120, 120, 128, .24);
-  --ok-bar: #30D158; --warn-bar: #FF9F0A; --danger-bar: #FF453A; --info-bar: #0A84FF; --neutral-bar: #636366;
-  --heat-0: #3A3A3C; --heat-1: #0B3A6B; --heat-2: #0D4F94; --heat-3: #0A6AD0; --heat-4: #0A84FF;
-  --shadow: none;
-  --focus: 0 0 0 3px rgba(10, 132, 255, .45);
-  --chart-1: #0A84FF; --chart-neg: #FF453A; --chart-cmp: #636366; --chart-grid: #38383A; --chart-base: #48484A;
-  --login-glow: rgba(10, 132, 255, .18);
-  --apple-side: rgba(38, 38, 40, .92); --apple-area: rgba(10, 132, 255, .22); --apple-fill: rgba(120, 120, 128, .24);
-  --apple-seg-on: #636366; --apple-seg-shadow: 0 1px 3px rgba(0, 0, 0, .3);
-}
-
-
 /* --- Base ------------------------------------------------------------------- */
 /* Barras de rolagem finas e discretas (opção A, escolha do dono em 03/12/2026):
    cor das bordas, sem trilho; azul ao passar o mouse. */

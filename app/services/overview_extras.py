@@ -267,21 +267,8 @@ class GoalRing:
 
 
 
-# Data por extenso para o modo Apple (15/12/2026), ex.: "Terça-feira, 15 de dezembro".
-_LONG_WEEKDAYS = ["Segunda-feira", "Terça-feira", "Quarta-feira", "Quinta-feira", "Sexta-feira", "Sábado", "Domingo"]
-_LONG_MONTHS = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto",
-                "setembro", "outubro", "novembro", "dezembro"]
-
-
-def long_date(day) -> str:
-    """Dia da semana e data por extenso, ex.: "Terça-feira, 15 de dezembro"."""
-    return f"{_LONG_WEEKDAYS[day.weekday()]}, {day.day} de {_LONG_MONTHS[day.month - 1]}"
-
-
-
 # ---------------------------------------------------------------------------
-# Modo Apple em teste (15/12/2026, "Seguir a prévia"): botão de ação em cada aviso, linha de
-# tendência nos cartões de hoje e a faixa com a situação de cada agente.
+# Botão de cada aviso na página Tarefas (15/12/2026): a página do painel que resolve o aviso.
 
 # Origem do aviso → (página, texto do botão). Só leva a uma página do painel; nada é feito sozinho.
 _ALERT_ACTIONS = {
@@ -320,82 +307,5 @@ def alert_action(source: str | None) -> tuple[str, str] | None:
     return _ALERT_ACTIONS.get(source or "")
 
 
-@dataclass
-class Spark:
-    """Linha pequena de tendência (últimos dias), desenhada num SVG de 100×28."""
-
-    values: list[float]
-    path: str
-    up: bool | None  # subiu (True), caiu (False) ou igual / sem dado (None) contra o 1º dia
-
-
-def _spark(values: list[float]) -> Spark | None:
-    if len(values) < 2 or not any(values):
-        return None
-    lo, hi = min(values), max(values)
-    span = (hi - lo) or 1
-    step = 100 / (len(values) - 1)
-    pts = [f"{i * step:.1f},{24 - (v - lo) / span * 20:.1f}" for i, v in enumerate(values)]
-    up = None if values[-1] == values[0] else values[-1] > values[0]
-    return Spark(values, "M" + " L".join(pts), up)
-
-
-def day_sparks(db: Session, today: date, days: int = 8) -> dict[str, Spark | None]:
-    """Faturamento, pedidos e ticket médio de cada dia (o último é hoje), para as linhas dos cartões."""
-    first = today - timedelta(days=days - 1)
-    start, _ = local_day_bounds_utc(first)
-    _, end = local_day_bounds_utc(today)
-    revenue = [0] * days
-    orders = [0] * days
-    for ordered_at, total in db.execute(_sales("valor", start, end)):
-        i = (to_local(ordered_at).date() - first).days
-        if 0 <= i < days:
-            revenue[i] += total or 0
-            orders[i] += 1
-    ticket = [r / o if o else 0 for r, o in zip(revenue, orders)]
-    return {"revenue": _spark(revenue), "orders": _spark(orders), "ticket": _spark(ticket)}
-
-
-@dataclass
-class AgentStrip:
-    """Um agente na faixa do Resumo: nome, última frase e situação (ok / atencao / erro)."""
-
-    name: str
-    summary: str
-    state: str
-    label: str
-
-
-def agents_strip(db: Session, limit: int = 4) -> list[AgentStrip]:
-    """Agentes ligados, com a situação: erro na última vez > esperando aprovação > em dia."""
-    from app.models import Action, Agent, AgentRun
-    from app.models.enums import ActionStatus
-
-    agents = list(db.scalars(select(Agent).where(Agent.enabled.is_(True)).order_by(Agent.position, Agent.id)))
-    if not agents:
-        return []
-    latest = select(func.max(AgentRun.id)).group_by(AgentRun.agent_id)
-    runs = {r.agent_id: r for r in db.scalars(select(AgentRun).where(AgentRun.id.in_(latest)))}
-    pending = dict(db.execute(select(Action.agent_slug, func.count()).where(
-        Action.status == ActionStatus.PENDING, Action.agent_slug.is_not(None)).group_by(Action.agent_slug)).all())
-    out = []
-    for agent in agents:
-        run = runs.get(agent.id)
-        if run is None:
-            continue  # nunca rodou: não tem o que mostrar
-        waiting = pending.get(agent.slug, 0)
-        if run.status == "erro":
-            state, label, text = "erro", "Com erro", "Não deu certo na última vez"
-        elif waiting:
-            state, label = "atencao", "Precisa de você"
-            text = f"{waiting} {'item esperando' if waiting == 1 else 'itens esperando'} aprovação"
-        else:
-            state, label, text = "ok", "Em dia", run.summary or "Rodou sem novidades"
-        out.append(AgentStrip(agent.name, text, state, label))
-    order = {"erro": 0, "atencao": 1, "ok": 2}
-    out.sort(key=lambda a: order[a.state])
-    return out[:limit]
-
-
 __all__ = ["COMPARE_MODES", "METRICS", "TOP_PERIODS", "TOP_BEFORE", "compare_chart", "top_products", "GoalRing",
-           "long_date", "alert_action", "day_sparks", "agents_strip"]
+           "alert_action"]

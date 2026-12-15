@@ -94,7 +94,6 @@ def permissions_of(role: str, custom: list[str] | None) -> frozenset[str]:
 # A PRIMEIRA regra que combinar vale; por isso as mais específicas vêm antes.
 
 ROUTE_RULES: list[tuple[str, str, str | None]] = [
-    ("POST", r"^/modo-apple$", None),  # modo Apple em teste: só muda a sessão de quem clicou
     ("POST", r"^/logout$", None),
     ("*", r"^/equipe(/|$)", TEAM),
     ("POST", r"^/meta$", STORE),

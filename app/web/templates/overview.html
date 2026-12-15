@@ -1,15 +1,10 @@
 {% extends "app_layout.html" %}
 {% block title %}Visão geral{% endblock %}
-{% block topbar_pre %}{% if modo_apple %}<p class="apple-date">{{ today_label }}</p>{% endif %}{% endblock %}
-{% block page_title %}{% if modo_apple %}Resumo{% elif user %}Olá, {{ user.name.split(' ')[0] }}{% else %}Visão geral{% endif %}{% endblock %}
-{% block page_subtitle %}{% if modo_apple %}
-{# Modo Apple: uma frase com o dia, em vez do subtítulo (prévia de 15/12/2026). #}
-{% set d = ((ov.revenue_today_cents - ov.revenue_yesterday_cents) / ov.revenue_yesterday_cents * 100) if ov.revenue_yesterday_cents else none %}
-<p class="apple-hero">Hoje você vendeu <strong>{{ ov.revenue_today_cents|brl }}</strong> em {{ ov.orders_today|plural('pedido') }}{% if d is not none and (d|round)|abs >= 1 %} — <span class="{{ 'text-ok' if d > 0 else 'text-danger' }}">{{ d|abs|round|int }}% {{ 'a mais' if d > 0 else 'a menos' }} que ontem</span> neste horário{% endif %}.</p>
-{% else %}<p class="muted">Seu gerente está cuidando de tudo.</p>{% endif %}{% endblock %}
+{% block page_title %}{% if user %}Olá, {{ user.name.split(' ')[0] }}{% else %}Visão geral{% endif %}{% endblock %}
+{% block page_subtitle %}<p class="muted">Seu gerente está cuidando de tudo.</p>{% endblock %}
 {% block content %}
 {# Ordem da página em grade (pedido do dono, 15/12/2026): Vendas | Atenção; Mais vendidos | Por marketplace | Meta. #}
-<div class="ov-grid{% if modo_apple %} apple-ov{% endif %}">
+<div class="ov-grid">
 {% from "_delta.html" import tone, delta_pill, is_flat %}
 
 
@@ -19,7 +14,6 @@
     <div class="stat-top"><span class="stat-icon" aria-hidden="true"><svg class="icon"><use href="#i-cart"/></svg></span>{{ delta_pill(rev_diff) }}</div>
     <p class="stat-label">Faturamento hoje</p>
     <p class="stat-value" data-countup>{{ ov.revenue_today_cents|brl }}</p>
-    {% if sparks.revenue %}<svg class="spark spark-{{ 'up' if sparks.revenue.up else ('down' if sparks.revenue.up == false else 'flat') }}" viewBox="0 0 100 28" preserveAspectRatio="none" aria-hidden="true"><path d="{{ sparks.revenue.path }}"/></svg>{% endif %}
     <p class="stat-foot">{% if ov.revenue_yesterday_cents %}ontem neste horário: {{ ov.revenue_yesterday_cents|brl }}{% else %}sem vendas ontem até este horário{% endif %}</p>
   </article>
 
@@ -44,7 +38,6 @@
     <div class="stat-top"><span class="stat-icon" aria-hidden="true"><svg class="icon"><use href="#i-receipt"/></svg></span>{{ delta_pill(ord_diff) }}</div>
     <p class="stat-label">Pedidos hoje</p>
     <p class="stat-value" data-countup>{{ ov.orders_today }}</p>
-    {% if sparks.orders %}<svg class="spark spark-{{ 'up' if sparks.orders.up else ('down' if sparks.orders.up == false else 'flat') }}" viewBox="0 0 100 28" preserveAspectRatio="none" aria-hidden="true"><path d="{{ sparks.orders.path }}"/></svg>{% endif %}
     <p class="stat-foot">{% if ov.orders_yesterday %}ontem neste horário: {{ ov.orders_yesterday|plural('pedido') }}{% else %}sem pedidos ontem até este horário{% endif %}</p>
   </article>
 
@@ -54,7 +47,6 @@
     <div class="stat-top"><span class="stat-icon" aria-hidden="true"><svg class="icon"><use href="#i-tag"/></svg></span>{{ delta_pill(tk_diff) }}</div>
     <p class="stat-label">Ticket médio hoje</p>
     <p class="stat-value" data-countup>{{ tk|brl if tk else '—' }}</p>
-    {% if sparks.ticket %}<svg class="spark spark-{{ 'up' if sparks.ticket.up else ('down' if sparks.ticket.up == false else 'flat') }}" viewBox="0 0 100 28" preserveAspectRatio="none" aria-hidden="true"><path d="{{ sparks.ticket.path }}"/></svg>{% endif %}
     <p class="stat-foot">{% if tky %}ontem neste horário: {{ tky|brl }}{% else %}valor médio por pedido{% endif %}</p>
   </article>
 </section>
@@ -105,7 +97,6 @@
         <p class="attention-text">{{ alert.title }}</p>
         {% if alert.detail %}<p class="attention-detail">{{ alert.detail }}</p>{% endif %}
       </div>
-      {% if modo_apple %}{% set act = alert_action(alert.source) %}{% if act %}<a class="btn btn-sm attention-action" href="{{ act[0] }}">{{ act[1] }}</a>{% endif %}{% endif %}
     </li>
     {% endfor %}
   </ul>
@@ -127,7 +118,6 @@
     <div class="hour-head">
       <h2 id="hours-title" class="hour-label-title">{{ h.title }}</h2>
       <p class="hour-value" data-countup>{{ qty(h.today_total) }}</p>
-      {% if modo_apple %}<p class="apple-hour-sub">{{ qty(h.today_total)|trim }} até agora{% if h.forecast is not none %} · <span class="apple-nowrap">previsão ~{% if h.metric == 'unidades' %}{{ h.forecast|plural('unidade') }}{% else %}{{ (h.forecast // 100 * 100)|brl|replace(',00', '') }}{% endif %}</span>{% endif %}</p>{% endif %}
     </div>
     <div class="hour-tools">
       <span class="hour-legend"><span><span class="lg-today"></span>{{ h.legend_now }}</span><span><span class="lg-yday"></span>{{ h.legend_before }}</span></span>
@@ -402,23 +392,6 @@
   </section>
 </div>
 
-{% if modo_apple and agents_strip %}
-<section class="card apple-agents" id="agentes-faixa" aria-labelledby="agents-strip-title">
-  <div class="card-head">
-    <h2 id="agents-strip-title" class="card-title">Agentes</h2>
-    <a class="link small" href="/agentes">Ver todos</a>
-  </div>
-  <ul class="apple-agents-list">
-    {% for a in agents_strip %}
-    <li class="apple-agent st-{{ a.state }}">
-      <span class="apple-agent-dot" aria-hidden="true"></span>
-      <div class="apple-agent-text"><p class="apple-agent-name">{{ a.name }}</p><p class="apple-agent-sum">{{ a.summary }}</p>
-        <span class="apple-agent-state">{{ a.label }}</span></div>
-    </li>
-    {% endfor %}
-  </ul>
-</section>
-{% endif %}
 
 
 </div>

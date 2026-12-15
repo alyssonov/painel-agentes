@@ -31,26 +31,6 @@
       </div>
       <div class="topbar-user">
         {% if store_name %}<span class="store-chip" title="Loja"><svg class="icon" aria-hidden="true"><use href="#i-store"/></svg><span class="sr-only">Loja: </span>{{ store_name }}</span>{% endif %}
-        {# Modo Apple em teste (pedido do dono, 15/12/2026): só para quem ligou, na sessão. #}
-        {% if modo_apple %}
-        <form method="post" action="/modo-apple" class="apple-switch" aria-label="Modo Apple">
-          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-          <input type="hidden" name="voltar" value="{{ current_path }}">
-          <span class="segmented">
-            <button type="submit" name="modo" value="claro" class="seg{% if modo_apple == 'claro' %} is-active{% endif %}" aria-pressed="{{ 'true' if modo_apple == 'claro' else 'false' }}">Claro</button>
-            <button type="submit" name="modo" value="escuro" class="seg{% if modo_apple == 'escuro' %} is-active{% endif %}" aria-pressed="{{ 'true' if modo_apple == 'escuro' else 'false' }}">Escuro</button>
-          </span>
-          <button type="submit" name="modo" value="" class="btn btn-ghost" title="Voltar ao visual de sempre"><span>Sair do modo Apple</span></button>
-        </form>
-        {% else %}
-        <form method="post" action="/modo-apple">
-          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-          <input type="hidden" name="voltar" value="{{ current_path }}">
-          <button class="btn btn-ghost" type="submit" name="modo" value="claro" title="Ver o painel no modo Apple (só para você)">
-            <svg class="icon"><use href="#i-eye"/></svg><span>Modo Apple</span>
-          </button>
-        </form>
-        {% endif %}
         <form method="post" action="/logout">
           <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
           <button class="btn btn-ghost" type="submit" title="Sair">
