@@ -2,9 +2,7 @@
    Só vale para quem ligar "Visual novo" no topo (fica na sessão de quem ligou);
    o painel padrão não muda. Mesmas cores do tema; muda fonte, títulos, menu,
    abas, cartões e botões. Quando o dono aprovar, isto passa para o app.css. */
-@font-face { font-family: "Inter"; font-style: normal; font-weight: 400 700; font-display: swap;
-  src: url("../fonts/inter-latin.woff2") format("woff2");
-  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+/* A Inter vem do app.css (fonte do painel desde 15/12/2026). */
 body { letter-spacing: -.005em; }
 .shell { grid-template-columns: 236px minmax(0, 1fr); }
 .sidebar { background: color-mix(in srgb, var(--bg-2) 88%, transparent); backdrop-filter: blur(24px); padding: 18px 10px; gap: 14px; }

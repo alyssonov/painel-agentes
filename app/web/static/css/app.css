@@ -12,14 +12,14 @@
      azul = informação/em andamento. Texto colorido com contraste ≥ 4,5:1.
    - Cantos: 12px nos cards, 8px em botões/campos, 999px só em selos (pílulas).
    - Números com algarismos de largura fixa (tabular-nums).
-   - Fontes: Work Sans nas palavras e Archivo nos algarismos (o 3 com a parte de cima reta) — 14/12/2026.
+   - Fontes: Inter nas palavras (a mais parecida com a da Apple, 15/12/2026) e Archivo nos algarismos (o 3 com a parte de cima reta) — 14/12/2026.
    ============================================================================= */
 
 /* --- Fontes (decisão do dono em 14/12/2026, prévia 115) ---------------------
-   Palavras em Work Sans e números (só os algarismos 0–9) em Archivo (o 3 com a parte de cima reta). Arquivos no
+   Palavras em Inter e números (só os algarismos 0–9) em Archivo (o 3 com a parte de cima reta). Arquivos no
    próprio painel (static/fonts, licença SIL OFL 1.1 — ver OFL-*.txt), sem
    depender da internet. A família "Numeros" cobre só os algarismos (unicode-range):
-   o navegador usa a Archivo neles e a Work Sans em todo o resto. */
+   o navegador usa a Archivo neles e a Inter em todo o resto. */
 /* Números: Archivo com o 3 de parte de cima reta (em ponta): o 3 da Sora (opção 6 do
    dono, 14/12/2026), ajustado à altura e à espessura dos outros números da Archivo.
    Um arquivo por espessura (numeros-u*.woff2, licença OFL): é o arquivo da Archivo do Google
@@ -36,11 +36,11 @@
   src: url("../fonts/numeros-u700.woff2") format("woff2"); unicode-range: U+002C, U+0030-0039; }
 @font-face { font-family: "Numeros"; font-style: normal; font-weight: 750 900; font-display: swap;
   src: url("../fonts/numeros-u800.woff2") format("woff2"); unicode-range: U+002C, U+0030-0039; }
-@font-face { font-family: "Work Sans"; font-style: normal; font-weight: 100 900; font-display: swap;
-  src: url("../fonts/work-sans-latin.woff2") format("woff2");
+@font-face { font-family: "Inter"; font-style: normal; font-weight: 100 900; font-display: swap;
+  src: url("../fonts/inter-latin.woff2") format("woff2");
   unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
-@font-face { font-family: "Work Sans"; font-style: normal; font-weight: 100 900; font-display: swap;
-  src: url("../fonts/work-sans-latin-ext.woff2") format("woff2");
+@font-face { font-family: "Inter"; font-style: normal; font-weight: 100 900; font-display: swap;
+  src: url("../fonts/inter-latin-ext.woff2") format("woff2");
   unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; }
 
 :root {
@@ -104,8 +104,8 @@
 html, body { margin: 0; }
 html { background: var(--bg); }
 body {
-  font-family: "Numeros", "Work Sans", "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif;
-  background: var(--bg); color: var(--ink); font-size: 14.5px; line-height: 1.45;
+  font-family: "Numeros", "Inter", "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif;
+  background: var(--bg); color: var(--ink); font-size: 14.5px; line-height: 1.45; letter-spacing: -.006em;
   -webkit-font-smoothing: antialiased; min-height: 100vh;
 }
 h1, h2, h3, p { margin: 0; }
@@ -165,7 +165,7 @@ details > summary { cursor: pointer; }
 
 .content { padding: 22px 28px 48px; display: flex; flex-direction: column; gap: var(--gap); min-width: 0; }
 .topbar { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; }
-.page-title { font-size: 24px; font-weight: 700; letter-spacing: -.01em; color: var(--ink); }
+.page-title { font-size: 24px; font-weight: 700; letter-spacing: -.02em; color: var(--ink); }
 /* Ícone da seção ao lado do título, o mesmo do menu (sugestão 11, 04/12/2026). */
 .page-title.has-icon { display: flex; align-items: center; gap: 12px; }
 .page-icon { display: grid; place-items: center; flex: none; width: 40px; height: 40px; border-radius: 10px; background: var(--accent-soft); color: var(--accent); }
