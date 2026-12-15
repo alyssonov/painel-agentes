@@ -20,55 +20,22 @@
       </div>
       {% endfor %}
     </nav>
-    {% if visual_novo %}{# Visual novo: loja, chave do visual e Sair no pé do menu, como num app do Mac (14/12/2026). #}
-    <div class="vn-side-foot">
-        {% if store_name %}<span class="store-chip" title="Loja"><svg class="icon" aria-hidden="true"><use href="#i-store"/></svg><span class="sr-only">Loja: </span>{{ store_name }}</span>{% endif %}
-        <form method="post" action="/visual">
-          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-          <input type="hidden" name="voltar" value="{{ current_path }}">
-          <button class="btn btn-ghost" type="submit" title="Ligar ou desligar o visual novo (só para você)">
-            <svg class="icon"><use href="#i-eye"/></svg><span>{{ 'Voltar ao visual atual' if visual_novo else 'Visual novo' }}</span>
-          </button>
-        </form>
-        <form method="post" action="/logout">
-          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-          <button class="btn btn-ghost" type="submit" title="Sair">
-            <svg class="icon"><use href="#i-logout"/></svg><span>Sair</span>
-          </button>
-        </form>
-    </div>
-    {% endif %}
   </aside>
 
   <main class="content">
     <header class="topbar">
       <div>
-        {% block topbar_tools %}{% endblock %}
         <h1 class="page-title{% if page_icon %} has-icon{% endif %}">{% if page_icon %}<span class="page-icon" aria-hidden="true"><svg class="icon"><use href="#i-{{ page_icon }}"/></svg></span>{% endif %}{% block page_title %}{% endblock %}</h1>
         {% block page_subtitle %}{% endblock %}
       </div>
       <div class="topbar-user">
-        {% if visual_novo %}{# Busca no topo, como na prévia estilo Apple (14/12/2026): procura nos produtos. #}
-        <form class="vn-search" method="get" action="/produtos" role="search">
-          <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>
-          <input type="search" name="busca" placeholder="Buscar produtos" aria-label="Buscar produtos" maxlength="80">
-        </form>{% endif %}
-        {% if not visual_novo %}
         {% if store_name %}<span class="store-chip" title="Loja"><svg class="icon" aria-hidden="true"><use href="#i-store"/></svg><span class="sr-only">Loja: </span>{{ store_name }}</span>{% endif %}
-        <form method="post" action="/visual">
-          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-          <input type="hidden" name="voltar" value="{{ current_path }}">
-          <button class="btn btn-ghost" type="submit" title="Ligar ou desligar o visual novo (só para você)">
-            <svg class="icon"><use href="#i-eye"/></svg><span>{{ 'Voltar ao visual atual' if visual_novo else 'Visual novo' }}</span>
-          </button>
-        </form>
         <form method="post" action="/logout">
           <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
           <button class="btn btn-ghost" type="submit" title="Sair">
             <svg class="icon"><use href="#i-logout"/></svg><span>Sair</span>
           </button>
         </form>
-        {% endif %}
       </div>
     </header>
     {% if flash %}

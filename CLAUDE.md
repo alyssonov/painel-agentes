@@ -199,10 +199,6 @@ automáticas, nada manual).
   própria nos blocos da página; decisão de 04/12/2026), fonte **Inter** nas palavras e nos números (a mais parecida com a SF Pro da Apple, que só pode ser usada em aparelhos Apple; pedido do dono em 15/12/2026 — antes Work Sans + Archivo com o 3 da Sora; arquivos em `app/web/static/fonts/`, licença OFL — não trocar sem pedido do dono). Todas as
   cores são variáveis em `:root` no `app/web/static/css/app.css` — **nunca usar
   cor fixa** fora delas (impressão é a exceção: preto no branco).
-- **Visual novo em teste** (14/12/2026, pedido do dono): botão "Visual novo" no topo liga o formato
-  Apple só na sessão de quem clicou (`POST /visual`, `app/web/routes/visual.py`), carregando
-  `static/css/visual-novo.css` (cores `--vn-*` no `:root`) por cima do app.css.
-  Ajustes do visual novo vão nesse arquivo; quando o dono aprovar, passa para o app.css e a chave sai.
 - Precificação: calculadora "Saia do Prejuízo" (do dono), em
   `app/web/static/js/calculadora.js` — ver `docs/ARQUITETURA.md` §34.
 - **Planilhas da Shopee** (Precificação → Preços, 08/12/2026, `app/services/shopee_sheets.py`): a pessoa

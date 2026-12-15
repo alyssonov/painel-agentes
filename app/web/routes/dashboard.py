@@ -25,7 +25,7 @@ def overview(request: Request, db: Session = Depends(get_db), user: User = Depen
     from app.services.store_settings import get_setting
 
     from app.core.db import utcnow
-    from app.core.timeutil import local_today, to_local
+    from app.core.timeutil import local_today
     from app.services.goal import break_even_view, get_goal, goal_view
 
     from app.services import overview_extras as extras
@@ -55,8 +55,6 @@ def overview(request: Request, db: Session = Depends(get_db), user: User = Depen
         "mk_channels": channels_for(db, mk_period, month),
         # Endereço da Visão geral mudando só um filtro (os outros continuam como estão).
         "overview_url": lambda **kw: "/?" + urlencode({**q, **kw}),
-        # Visual novo: saudação e data por extenso no topo (prévia estilo Apple, 14/12/2026).
-        "vn_head": extras.greeting(to_local(now)),
         "goal_ring": extras.GoalRing(goal.pct) if goal else None,
         "be_ring": extras.GoalRing(break_even.pct) if break_even and break_even.target else None,
         "ov": ov,

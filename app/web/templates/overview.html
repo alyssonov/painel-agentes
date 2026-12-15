@@ -1,18 +1,8 @@
 {% extends "app_layout.html" %}
 {% block title %}Visão geral{% endblock %}
-{% block page_title %}{% if visual_novo %}{{ vn_head[0] }}{% elif user %}Olá, {{ user.name.split(' ')[0] }}{% else %}Visão geral{% endif %}{% endblock %}
-{% block page_subtitle %}{% if visual_novo %}<p class="muted">{{ vn_head[1] }}{% if store_name %} · {{ store_name }}{% endif %}</p>{% else %}<p class="muted">Seu gerente está cuidando de tudo.</p>{% endif %}{% endblock %}
-{% block topbar_tools %}{% if visual_novo %}
-{# Visual novo (prévia estilo Apple, 14/12/2026): Dia / Semana / Mês no topo muda o período da
-   página toda (gráfico de comparação, Mais vendidos e Por marketplace). #}
-<nav class="segmented vn-period" aria-label="Período da página">
-  {% for value, label in compare_modes %}
-  <a class="seg{% if hours.mode == value %} is-active{% endif %}"{% if hours.mode == value %} aria-current="true"{% endif %} href="{{ overview_url(comparar=value, mais=value, canais=value) }}">{{ label }}</a>
-  {% endfor %}
-</nav>
-{% endif %}{% endblock %}
+{% block page_title %}{% if user %}Olá, {{ user.name.split(' ')[0] }}{% else %}Visão geral{% endif %}{% endblock %}
+{% block page_subtitle %}<p class="muted">Seu gerente está cuidando de tudo.</p>{% endblock %}
 {% block content %}
-{% if visual_novo %}<div class="vn-ov">{% endif %}
 {% from "_delta.html" import tone, delta_pill, is_flat %}
 
 
@@ -390,6 +380,5 @@
   </div>
   {% include "partials/kanban.html" %}
 </section>
-{% if visual_novo %}</div>{% endif %}
 
 {% endblock %}

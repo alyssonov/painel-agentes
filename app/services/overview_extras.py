@@ -267,18 +267,4 @@ class GoalRing:
 
 
 
-# Cabeçalho do visual novo (prévia estilo Apple, 14/12/2026): saudação pela hora da loja
-# e a data por extenso, ex.: ("Boa tarde", "Segunda-feira, 14 de dezembro").
-_VN_WEEKDAYS = ["Segunda-feira", "Terça-feira", "Quarta-feira", "Quinta-feira", "Sexta-feira", "Sábado", "Domingo"]
-_VN_MONTHS = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto",
-           "setembro", "outubro", "novembro", "dezembro"]
-
-
-def greeting(local_dt) -> tuple[str, str]:
-    """Saudação ("Bom dia", "Boa tarde", "Boa noite") e a data por extenso, no horário da loja."""
-    hour = local_dt.hour
-    hello = "Bom dia" if 5 <= hour < 12 else "Boa tarde" if 12 <= hour < 18 else "Boa noite"
-    return hello, f"{_VN_WEEKDAYS[local_dt.weekday()]}, {local_dt.day} de {_VN_MONTHS[local_dt.month - 1]}"
-
-
-__all__ = ["COMPARE_MODES", "METRICS", "TOP_PERIODS", "TOP_BEFORE", "compare_chart", "top_products", "GoalRing", "greeting"]
+__all__ = ["COMPARE_MODES", "METRICS", "TOP_PERIODS", "TOP_BEFORE", "compare_chart", "top_products", "GoalRing"]
