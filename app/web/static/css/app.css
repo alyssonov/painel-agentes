@@ -1707,3 +1707,4 @@ select.is-open { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent
 @media (max-width: 1100px) { .ov-grid #atencao .attention-list { grid-auto-rows: auto; } }
 .ov-grid #atencao .attention-list { scroll-snap-type: y mandatory; }
 .ov-grid #atencao .attention-item { scroll-snap-align: start; }
+.goal-link { margin: 8px 0 0; }  /* mesmo espaço do "Mudar a meta" (pedido do dono, 15/12/2026) */

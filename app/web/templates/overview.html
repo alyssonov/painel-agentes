@@ -282,7 +282,7 @@
     <p class="goal-line"><strong class="text-danger">As vendas do mês ainda não pagam as despesas</strong> ({{ be.expenses|brl }}).</p>
     <p class="goal-more">Depois de custo, taxas, frete, imposto e publicidade, não sobra nada de cada venda ({{ be.contribution_pct|pct if be.contribution_pct is not none else 'sem vendas ainda' }}).</p>
     {% endif %}
-    <p class="small"><a class="link" href="/financeiro/dre">Ver o DRE do mês →</a></p>
+    <p class="small goal-link"><a class="link" href="/financeiro/dre">Ver o DRE do mês →</a></p>
   </div>
   {% elif be_hint %}
   <div class="goal-part goal-empty"><h2 class="card-title">Ponto de equilíbrio</h2>
