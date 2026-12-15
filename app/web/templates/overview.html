@@ -70,6 +70,8 @@
 <section class="attention" id="atencao" data-auto aria-labelledby="attention-title">
   <div class="attention-head">
     <h2 id="attention-title" class="attention-title"><svg class="icon"><use href="#i-alert-circle"/></svg> O que pede atenção hoje</h2>
+    {# Leva à lista detalhada em Tarefas (pedido do dono, 15/12/2026). #}
+    <a class="btn btn-secondary btn-sm attention-tasks-link" href="/tarefas#avisos">Ver em Tarefas</a>
     {# Filtro (decisão do dono em 04/12/2026): botão com ícone (sem número); dentro,
        uma caixinha por tipo + Aplicar (app.js, data-alert-filter, sem recarregar), Mostrar tudo e Ocultar tudo. #}
     <details class="attention-filter"{% if attention.active %} data-active{% endif %}>

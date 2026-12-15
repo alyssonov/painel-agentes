@@ -30,7 +30,15 @@ def tasks_page(request: Request, todas: int = 0, db: Session = Depends(get_db), 
     people = list(db.scalars(select(User).where(User.company_id == company_of(db), User.is_active.is_(True))
                              .order_by(User.name)))
     all_tasks = list(db.scalars(select(Task).where(Task.is_active.is_(True)).order_by(Task.title))) if manage else []
+    # "O que pede atenção" em detalhe (pedido do dono, 15/12/2026): todos os avisos abertos, por tipo,
+    # com a página onde se resolve cada um. Só leitura: o botão só abre a página.
+    from app.services import alert_filter
+    from app.services.dashboard import open_alerts
+    from app.services.overview_extras import alert_action
+
+    alerts = open_alerts(db)
     return render(request, "tasks.html", {
+        "alert_groups": alert_filter.grouped(alerts), "alert_count": len(alerts), "alert_action": alert_action,
         "items": shown, "todas": bool(todas and manage), "manage": manage, "people": people,
         "repeats": REPEAT_LABELS, "all_tasks": all_tasks, "names": {p.id: p.name for p in people},
         "done_count": sum(1 for i in shown if i.done), "today": local_today(),

@@ -41,6 +41,39 @@
   {% endif %}
 </section>
 
+{# "O que pede atenção" em detalhe (pedido do dono, 15/12/2026): os mesmos avisos da Visão geral,
+   separados por tipo, com o detalhe completo e o botão para a página onde se resolve. #}
+<section class="card alert-tasks" id="avisos" aria-labelledby="avisos-title">
+  <div class="card-head">
+    <h2 id="avisos-title" class="card-title">O que pede atenção <span class="count">{{ alert_count }}</span></h2>
+    <a class="link small" href="/">Voltar à Visão geral</a>
+  </div>
+  {% if alert_groups %}
+  {% for g in alert_groups %}
+  <div class="alert-group">
+    <h3 class="alert-group-title">{{ g.label }} <span class="muted small">· {{ g.alerts|length|plural('aviso') }}</span></h3>
+    <ul class="alert-task-list">
+      {% for a in g.alerts %}
+      <li class="alert-task sev-{{ a.severity }}">
+        <span class="sev-pill">{{ {'critico': 'Urgente', 'atencao': 'Atenção', 'info': 'Aviso'}.get(a.severity, 'Aviso') }}</span>
+        <div class="alert-task-body">
+          <p class="alert-task-title">{{ a.title }}</p>
+          {% if a.detail %}<p class="alert-task-detail">{{ a.detail }}</p>{% endif %}
+          <p class="alert-task-meta">desde {{ a.created_at|localdate }} às {{ a.created_at|localtime }}</p>
+        </div>
+        {% set act = alert_action(a.source) %}
+        {% if act %}<a class="btn btn-secondary btn-sm" href="{{ act[0] }}">{{ act[1] }}</a>{% endif %}
+      </li>
+      {% endfor %}
+    </ul>
+  </div>
+  {% endfor %}
+  <p class="muted small">O aviso some sozinho quando o problema é resolvido.</p>
+  {% else %}
+  <p class="empty-friendly">Tudo em ordem por aqui. Nenhum aviso aberto.</p>
+  {% endif %}
+</section>
+
 {% if manage %}
 {# Formulário e lista de cadastradas fechados até a pessoa abrir (decisão de 04/12/2026). #}
 <details class="card fold-card"{% if not all_tasks %} open{% endif %}>

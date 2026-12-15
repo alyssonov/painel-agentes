@@ -72,6 +72,24 @@ class Filtered:
         return any(not c.shown for c in self.choices)
 
 
+@dataclass
+class AlertGroup:
+    """Avisos de um tipo, para a lista detalhada em Tarefas."""
+
+    key: str
+    label: str
+    alerts: list[Alert]
+
+
+def grouped(alerts: list[Alert]) -> list[AlertGroup]:
+    """Avisos separados por tipo (na ordem do filtro), mantendo a ordem de urgência dentro de cada um."""
+    labels = [(k, label) for k, (label, _s) in CATEGORIES.items()] + [(OTHER, OTHER_LABEL)]
+    by_key: dict[str, list[Alert]] = {}
+    for alert in alerts:
+        by_key.setdefault(category_of(alert), []).append(alert)
+    return [AlertGroup(k, label, by_key[k]) for k, label in labels if by_key.get(k)]
+
+
 def apply(alerts: list[Alert], hidden: set[str]) -> Filtered:
     """Separa os avisos que aparecem e monta as opções do filtro (com quantos há de cada tipo)."""
     counts: dict[str, int] = {}

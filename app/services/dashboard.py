@@ -414,6 +414,14 @@ def _agents(db: Session) -> list[AgentView]:
     return views
 
 
+def open_alerts(db: Session) -> list[Alert]:
+    """Avisos abertos, do mais urgente para o menos (e os mais novos primeiro)."""
+    return sorted(
+        db.scalars(select(Alert).where(Alert.status == AlertStatus.OPEN)),
+        key=lambda a: (_SEVERITY_ORDER.get(AlertSeverity(a.severity), 9), -a.id),
+    )
+
+
 def overview(db: Session) -> Overview:
     """Números e listas da Visão geral."""
     today = local_today()
@@ -454,10 +462,7 @@ def overview(db: Session) -> Overview:
     parts = [f"{rating:.1f}".replace(".", ",") + " ★" if rating else None, shopee_extra.get("performance_label")]
     rep_shopee = " · ".join(p for p in parts if p) or None
 
-    alerts = sorted(
-        db.scalars(select(Alert).where(Alert.status == AlertStatus.OPEN)),
-        key=lambda a: (_SEVERITY_ORDER.get(AlertSeverity(a.severity), 9), -a.id),
-    )
+    alerts = open_alerts(db)
 
     ai_millicents = db.scalar(select(func.coalesce(func.sum(AiUsage.cost_brl_millicents), 0)).where(
         AiUsage.at >= start, AiUsage.at < end))

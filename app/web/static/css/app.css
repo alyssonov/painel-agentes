@@ -1677,3 +1677,22 @@ select.is-open { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent
 .goal-combo .goal-ring { width: 84px; height: 84px; }
 .goal-combo .goal-row { margin-top: 4px; gap: 14px; }
 .goal-combo .goal-part + .goal-part { margin-top: 12px; padding-top: 12px; }
+
+/* "O que pede atenção" em Tarefas (15/12/2026): avisos por tipo, com detalhe e botão. */
+.attention-head .attention-title { margin-right: auto; }
+.attention-tasks-link { flex: none; }
+.alert-group + .alert-group { margin-top: 18px; }
+.alert-group-title { margin: 0 0 8px; font-size: 14px; font-weight: 700; color: var(--ink); }
+.alert-task-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.alert-task { display: flex; align-items: center; gap: 12px; padding: 12px 14px; background: var(--card-2);
+  border: 1px solid var(--line); border-left: 3px solid var(--info-bar); border-radius: 10px; }
+.alert-task.sev-critico { border-left-color: var(--danger-bar); }
+.alert-task.sev-atencao { border-left-color: var(--warn-bar); }
+.alert-task .sev-pill { flex: none; align-self: flex-start; }
+.alert-task-body { flex: 1; min-width: 0; }
+.alert-task-title { margin: 0; font-weight: 600; color: var(--ink); }
+.alert-task-detail { margin: 3px 0 0; color: var(--ink-2); font-size: 13.5px; }
+.alert-task-meta { margin: 4px 0 0; color: var(--muted); font-size: 12px; }
+.alert-task .btn { flex: none; }
+@media (max-width: 640px) { .alert-task { flex-wrap: wrap; } }
+.alert-tasks > .muted.small { margin: 14px 0 0; }

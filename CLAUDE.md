@@ -241,6 +241,9 @@ automáticas, nada manual).
   do mês (1/3 cada; o Ponto de equilíbrio fica DENTRO do quadro da Meta, `.goal-combo`); Este mês;
   Faturamento na largura toda. O quadro "Pedidos/Envios de hoje" saiu da Visão geral (fica no modo TV,
   com atalho na página Pedidos). Onde o texto abaixo disser outra ordem, vale esta.
+  "O que pede atenção" tem botão "Ver em Tarefas" (`/tarefas#avisos`): em Tarefas, todos os avisos abertos
+  por tipo (`alert_filter.grouped`), com detalhe, desde quando e o botão da página que resolve
+  (`overview_extras.alert_action`) — só leitura, o aviso some sozinho quando o problema é resolvido.
 - Visão geral: saudação; 4 cards de hoje (faturamento, margem média real,
   pedidos hoje, ticket médio hoje — perguntas e reputação saíram dali em 04/12/2026 —, com faixa superior na cor da situação (padrão único em todo o painel: recuada 14px das bordas, 2px, `--bar`) e
   variação em relação a ontem, números que "sobem" ao abrir); "O que pede atenção hoje" logo abaixo dos cards (antes do gráfico — troca pedida pelo dono em 04/12/2026); gráfico de comparação
