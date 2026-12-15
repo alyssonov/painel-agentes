@@ -144,3 +144,36 @@ body { letter-spacing: -.011em; font-size: 13.5px; background: var(--bg); }
 }
 .apple-ov #marketplaces .mk-head { flex-wrap: wrap; }
 .apple-ov #marketplaces .segmented { display: inline-flex; width: auto; align-self: flex-start; }
+
+/* "Seguir a prévia" (15/12/2026): linha de tendência nos cartões, gráfico sem a lista ao lado,
+   botão de ação em cada aviso e a faixa dos agentes. */
+.spark { display: none; }
+.apple-ov #hoje .spark { display: block; order: 3; width: 100%; height: 28px; margin: 6px 0 2px; overflow: visible; }
+.apple-ov #hoje .spark path { fill: none; stroke: var(--accent); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.apple-ov #hoje .stat .delta { order: 4; }
+.apple-ov #horas .hour-value { display: none; }
+.apple-hour-sub { margin: 2px 0 0; font-size: 13px; color: var(--muted); }
+.apple-ov #horas .hour-nums { display: none; }
+.apple-ov #horas .hour-body { grid-template-columns: minmax(0, 1fr); }
+.attention-action { flex: none; margin-left: auto; border: 0; border-radius: 999px; background: var(--apple-fill); color: var(--accent); font-weight: 600; }
+.apple-ov #atencao .attention-item > div { min-width: 0; flex: 1; }
+.apple-ov .apple-agents { order: 7; grid-column: 1 / -1; }
+.apple-agents-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.apple-agent { display: flex; align-items: flex-start; gap: 10px; padding: 12px; border-radius: 12px; background: var(--apple-fill); min-width: 0; }
+.apple-agent-dot { width: 8px; height: 8px; border-radius: 50%; margin-top: 6px; flex: none; background: var(--ok); }
+.apple-agent.st-atencao .apple-agent-dot { background: var(--warn); }
+.apple-agent.st-erro .apple-agent-dot { background: var(--danger); }
+.apple-agent-text { flex: 1; min-width: 0; }
+.apple-agent-name { margin: 0; font-weight: 600; }
+.apple-agent-sum { margin: 2px 0 0; font-size: 13px; color: var(--muted); }
+.apple-agent-state { display: block; margin-top: 6px; font-size: 12px; font-weight: 600; color: var(--ok); }
+.apple-agent.st-atencao .apple-agent-state { color: var(--warn); }
+.apple-agent.st-erro .apple-agent-state { color: var(--danger); }
+@media (max-width: 1100px) { .apple-agents-list { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.apple-ov #horas .hour-tools .segmented:first-of-type { display: none; }  /* Valor / Unidades: fora, como na prévia */
+.apple-ov #horas .card-head { flex-wrap: nowrap; align-items: flex-start; }
+.apple-ov #horas .hour-tools { flex-wrap: nowrap; margin-left: auto; }
+.apple-ov #horas .hour-head { flex: 1 1 auto; min-width: 0; }
+.apple-ov #horas .hour-tools { flex: none; gap: 14px; }
+.apple-ov #horas .hour-legend > span, .apple-ov #horas .segmented { white-space: nowrap; flex-wrap: nowrap; }
+.apple-nowrap { white-space: nowrap; }
