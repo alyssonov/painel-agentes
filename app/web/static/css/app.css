@@ -1739,3 +1739,15 @@ select.is-open { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent
 .ov-grid .top-name { margin-bottom: 2px; }
 .ov-grid #vendas .top-units { line-height: 1.15; }
 .ov-grid #vendas .card-head { margin-bottom: 10px; }
+/* Fileira Mais vendidos / Por marketplace / Meta até o pé da tela (altura vem do app.js em
+   --row3-h) e o espaço a mais repartido dentro dos quadros (pedido do dono, 15/12/2026). */
+@media (min-width: 1101px) {
+  .ov-grid #marketplaces { min-height: var(--row3-h, auto); }
+  .ov-grid #vendas > section, .ov-grid #marketplaces, .ov-grid #meta { display: flex; flex-direction: column; }
+  .ov-grid #vendas .top-list { flex: 1; align-content: space-evenly; }
+  .ov-grid #marketplaces .mk-list { flex: 1; justify-content: space-evenly; }
+  .ov-grid #marketplaces .mk-total { margin-top: 12px; }
+  .ov-grid #meta .goal-part { flex: 1; display: flex; flex-direction: column; justify-content: center; }
+  .ov-grid #meta .goal-part .goal-head { margin-bottom: auto; }
+  .ov-grid #meta .goal-part .goal-row { margin-bottom: auto; }
+}

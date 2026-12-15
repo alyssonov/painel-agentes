@@ -726,3 +726,22 @@ document.addEventListener("click", function (ev) {
     });
   });
 })();
+
+// Visão geral (pedido do dono, 15/12/2026): a fileira Mais vendidos / Por marketplace / Meta desce
+// até o pé da tela, deixando embaixo o mesmo espaço que há entre os quadros; "Este mês" fica para
+// depois da rolagem. Só aumenta (nunca corta o conteúdo) e só em telas largas.
+(function () {
+  var grid = document.querySelector(".ov-grid");
+  var row = document.getElementById("marketplaces");
+  if (!grid || !row) return;
+  function fit() {
+    if (window.innerWidth <= 1100) { grid.style.removeProperty("--row3-h"); return; }
+    var gap = parseFloat(getComputedStyle(grid).rowGap) || 18;
+    var top = row.getBoundingClientRect().top + window.scrollY;
+    var h = window.innerHeight - top - gap;
+    if (h > 0) grid.style.setProperty("--row3-h", Math.floor(h) + "px");
+  }
+  fit();
+  window.addEventListener("resize", fit);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit);
+})();
