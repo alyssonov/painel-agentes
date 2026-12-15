@@ -245,13 +245,13 @@ automáticas, nada manual).
   por tipo (`alert_filter.grouped`), com detalhe, desde quando e o botão da página que resolve
   (`overview_extras.alert_action`) — só leitura, o aviso some sozinho quando o problema é resolvido.
 - Visão geral: saudação; 4 cards de hoje (faturamento, margem média real,
-  pedidos hoje, ticket médio hoje — perguntas e reputação saíram dali em 04/12/2026 —, com faixa superior na cor da situação (padrão único em todo o painel: recuada 14px das bordas, 2px, `--bar`) e
+  pedidos hoje, ticket médio hoje — perguntas e reputação saíram dali em 04/12/2026 —, sem faixa colorida (as faixas finas no topo dos cartões e a barra do lado dos avisos saíram em 15/12/2026, decisão do dono — a situação fica no selo/etiqueta) e
   variação em relação a ontem, números que "sobem" ao abrir); "O que pede atenção hoje" logo abaixo dos cards (antes do gráfico — troca pedida pelo dono em 04/12/2026); gráfico de comparação
   com filtro **Dia / Semana / Mês** (abre em **Semana**; valor no tamanho dos cards de hoje + lista de 4 números com linhas (prévia A, 04/12/2026);
   atual × anterior até o mesmo ponto, dica ao passar o mouse em cada hora/dia,
   `app/services/overview_extras.py`, `?comparar=`); "O que pede atenção hoje" em
   **1 linha** (3 avisos + "Ver mais"; filtro por pessoa num botão com ícone (sem número de escondidos), caixinhas (lista simples, sem chaves estilo celular) com botão Aplicar,
-  "Mostrar tudo" e "Ocultar tudo" — 04/12/2026); 4 cards (com a mesma faixa colorida dos cards de hoje)
+  "Mostrar tudo" e "Ocultar tudo" — 04/12/2026); 4 cards
   "Este mês" (faturamento, lucro real, pedidos, ticket médio, comparados com o mesmo período do
   mês passado — `app/services/month.py`) e, logo abaixo (ordem do dono, 04/12/2026), meta e ponto
   de equilíbrio em **anéis** (verde no ritmo, âmbar atrás do ritmo); gráfico de faturamento (últimos 30/60/90 dias ou um mês, com

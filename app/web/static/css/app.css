@@ -1751,3 +1751,9 @@ select.is-open { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent
   .ov-grid #meta .goal-part .goal-head { margin-bottom: auto; }
   .ov-grid #meta .goal-part .goal-row { margin-bottom: auto; }
 }
+/* Sem faixas finas coloridas (decisão do dono, 15/12/2026): saem a faixa no topo dos cartões
+   (cartões de número, Meta, colunas dos pedidos, modo TV, Agentes) e a barra colorida do lado
+   dos avisos. A situação continua no selo/etiqueta e na cor do anel. */
+.stat::after, .goal-pane::after, .kcol::after, .tv-stat::after, .agent-card::after { display: none; }
+.attention-item, .attention-item.sev-critico, .attention-item.sev-atencao,
+.alert-task, .alert-task.sev-critico, .alert-task.sev-atencao { border-left: 1px solid var(--line); }
