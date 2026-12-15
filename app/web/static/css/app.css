@@ -1720,3 +1720,11 @@ select.is-open { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent
 .ov-grid #vendas .segmented, .ov-grid #marketplaces .segmented { flex-wrap: nowrap; }
 /* Tela mais estreita: se não couber, os botões descem inteiros para baixo do título. */
 .ov-grid #vendas .card-head, .ov-grid #marketplaces .mk-head { flex-wrap: wrap; }
+/* Cabeçalho dos avisos alinhado (pedido do dono, 15/12/2026): título, contagem e os dois botões
+   na mesma linha central, botões com a mesma altura (32px). */
+.attention-head { align-items: center; gap: 8px; }
+.attention-head .attention-title { font-size: 16px; line-height: 1.2; gap: 8px; min-width: 0; }
+.attention-count { font-size: 14px; font-weight: 600; }
+.attention-tasks-link { height: 32px; padding: 0 12px; font-size: 13px; background: transparent; }
+.attention-head .filter-funnel { width: 32px; height: 32px; }
+.attention-head .attention-filter { display: flex; }
