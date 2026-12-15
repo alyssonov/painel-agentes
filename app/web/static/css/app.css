@@ -1698,3 +1698,12 @@ select.is-open { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent
 .alert-task .btn { flex: none; }
 @media (max-width: 640px) { .alert-task { flex-wrap: wrap; } }
 .alert-tasks > .muted.small { margin: 14px 0 0; }
+/* Avisos da Visão geral: exatamente 2 por vez na área com rolagem (pedido do dono, 15/12/2026). */
+.attention-count { color: var(--muted); font-weight: 600; }
+.ov-grid #atencao .attention-list { grid-auto-rows: calc((100% - 10px) / 2); }
+.ov-grid #atencao .attention-item { min-height: 0; overflow: hidden; align-items: center; }
+.ov-grid #atencao .attention-item .sev-pill { align-self: center; }
+.ov-grid #atencao .attention-text, .ov-grid #atencao .attention-detail { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+@media (max-width: 1100px) { .ov-grid #atencao .attention-list { grid-auto-rows: auto; } }
+.ov-grid #atencao .attention-list { scroll-snap-type: y mandatory; }
+.ov-grid #atencao .attention-item { scroll-snap-align: start; }
