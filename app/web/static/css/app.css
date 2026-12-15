@@ -1728,3 +1728,14 @@ select.is-open { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent
 .attention-tasks-link { height: 32px; padding: 0 12px; font-size: 13px; background: transparent; }
 .attention-head .filter-funnel { width: 32px; height: 32px; }
 .attention-head .attention-filter { display: flex; }
+/* Meta: "Mudar a meta" e "Ver o DRE do mês" na linha do título, para o quadro ficar mais baixo
+   (pedido do dono, 15/12/2026). Aberto, o formulário da meta desce para a linha de baixo. */
+.goal-combo .goal-head { align-items: center; flex-wrap: wrap; row-gap: 6px; }
+.goal-combo .goal-head .goal-edit, .goal-combo .goal-head .goal-link { margin: 0; white-space: nowrap; }
+.goal-combo .goal-head .goal-edit[open] { flex-basis: 100%; }
+.goal-combo .goal-head .goal-edit[open] summary { text-align: right; }
+/* Mais vendidos um pouco mais baixo, para a fileira acompanhar a Meta (pedido do dono, 15/12/2026). */
+.ov-grid .top-list { gap: 4px; }
+.ov-grid .top-name { margin-bottom: 2px; }
+.ov-grid #vendas .top-units { line-height: 1.15; }
+.ov-grid #vendas .card-head { margin-bottom: 10px; }

@@ -231,6 +231,16 @@
   <div class="goal-part">
     <div class="goal-head">
       <h2 class="card-title">Meta do mês: {{ goal.goal|brl }}</h2>
+      {% if can('configurar_loja') %}
+      <details class="goal-edit"><summary class="link small">Mudar a meta</summary>
+        <form method="post" action="/meta" class="inline-form">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <label class="field field-inline"><span class="sr-only">Meta do mês (R$)</span>
+            <span class="input-group"><span class="addon">R$</span><input type="text" name="meta" inputmode="decimal" value="{{ '%.2f'|format(goal.goal / 100)|replace('.', ',') }}"></span></label>
+          <button class="btn btn-secondary btn-sm" type="submit">Salvar</button>
+        </form>
+      </details>
+      {% endif %}
     </div>
     <div class="goal-row">{% set R = goal_ring %}<svg class="goal-ring" viewBox="0 0 120 120" aria-hidden="true"><circle class="ring-bg" cx="60" cy="60" r="{{ R.radius }}"/><circle class="ring-fg {{ 'ring-ok' if goal.done else ('ring-go' if goal.on_track else 'ring-warn') }}" cx="60" cy="60" r="{{ R.radius }}" stroke-dasharray="{{ R.dash }} {{ R.circumference }}"/><text class="ring-pct" x="60" y="67">{{ '%.0f'|format(R.pct) }}%</text></svg><div class="goal-text">
     {% if goal.done %}
@@ -241,16 +251,6 @@
     <p class="goal-more">Para bater: <strong>{{ goal.per_day_needed|brl }} por dia</strong> {{ 'no' if goal.days_left == 1 else 'nos' }} {{ goal.days_left|plural('dia') }} que {{ goal.days_left|plural_words('falta', 'faltam') }} · No ritmo atual, o mês fecha em {{ goal.projection|brl }}{% if goal.early %} (fica mais certo depois dos primeiros dias){% endif %}</p>
     {% endif %}
     </div></div>
-    {% if can('configurar_loja') %}
-    <details class="goal-edit"><summary class="link small">Mudar a meta</summary>
-      <form method="post" action="/meta" class="inline-form">
-        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-        <label class="field field-inline"><span class="sr-only">Meta do mês (R$)</span>
-          <span class="input-group"><span class="addon">R$</span><input type="text" name="meta" inputmode="decimal" value="{{ '%.2f'|format(goal.goal / 100)|replace('.', ',') }}"></span></label>
-        <button class="btn btn-secondary btn-sm" type="submit">Salvar</button>
-      </form>
-    </details>
-    {% endif %}
   </div>
   {% elif can('configurar_loja') %}
   <div class="goal-part goal-empty">
@@ -268,6 +268,7 @@
   <div class="goal-part" id="equilibrio">
     <div class="goal-head">
       <h2 class="card-title">Ponto de equilíbrio{% if be.target %}: {{ be.target|brl }}{% endif %}</h2>
+      <a class="link small goal-link" href="/financeiro/dre">Ver o DRE do mês →</a>
     </div>
     {% if be.target %}
     <div class="goal-row">{% set R = be_ring %}<svg class="goal-ring" viewBox="0 0 120 120" aria-hidden="true"><circle class="ring-bg" cx="60" cy="60" r="{{ R.radius }}"/><circle class="ring-fg {{ 'ring-ok' if be.done else ('ring-go' if be.on_track else 'ring-warn') }}" cx="60" cy="60" r="{{ R.radius }}" stroke-dasharray="{{ R.dash }} {{ R.circumference }}"/><text class="ring-pct" x="60" y="67">{{ '%.0f'|format(R.pct) }}%</text></svg><div class="goal-text">
@@ -282,7 +283,6 @@
     <p class="goal-line"><strong class="text-danger">As vendas do mês ainda não pagam as despesas</strong> ({{ be.expenses|brl }}).</p>
     <p class="goal-more">Depois de custo, taxas, frete, imposto e publicidade, não sobra nada de cada venda ({{ be.contribution_pct|pct if be.contribution_pct is not none else 'sem vendas ainda' }}).</p>
     {% endif %}
-    <p class="small goal-link"><a class="link" href="/financeiro/dre">Ver o DRE do mês →</a></p>
   </div>
   {% elif be_hint %}
   <div class="goal-part goal-empty"><h2 class="card-title">Ponto de equilíbrio</h2>
