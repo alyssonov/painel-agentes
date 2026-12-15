@@ -106,7 +106,7 @@ body { letter-spacing: -.011em; font-size: 13.5px; background: var(--bg); }
 .apple-ov #horas .hour-label-title { font-size: 16px; font-weight: 650; color: var(--ink); }
 .apple-ov #horas .hour-body { grid-template-columns: 240px minmax(0, 1fr); flex: 1; }
 .apple-ov #horas .hour-area { fill: var(--apple-area); }
-.apple-ov #horas .hour-chart { height: 210px; }
+.apple-ov #horas .hour-chart { height: auto; }
 
 /* Mais vendidos: lista limpa (posição, nome, quantidade). */
 .apple-ov #vendas .hour-tools .segmented[aria-label="Ordenar por"] { display: none; }

@@ -329,24 +329,35 @@
   {# Filtro Dia / Semana / Mês (sugestão 5, 04/12/2026); abre no mês, como antes. #}
   <section class="card mk-card" id="marketplaces" aria-labelledby="mk-title">
     <div class="card-head mk-head"><h2 id="mk-title" class="card-title">Por marketplace <span class="muted small">{{ mk_periods[mk_period][0] }}</span></h2>
+      <div class="mk-tools">
+      {# Valor / Unidades (pedido do dono, 15/12/2026). #}
+      <div class="segmented segmented-mini" role="group" aria-label="Medida">
+        {% for value, label in metrics %}
+        <button type="button" class="seg{% if mk_metric == value %} is-active{% endif %}" aria-pressed="{{ 'true' if mk_metric == value else 'false' }}"
+                hx-get="{{ overview_url(canais_por=value) }}" hx-select="#marketplaces" hx-target="#marketplaces" hx-swap="outerHTML" hx-push-url="true">{{ label }}</button>
+        {% endfor %}
+      </div>
       <div class="segmented segmented-mini" role="group" aria-label="Período">
         {% for value, label in compare_modes %}
         <button type="button" class="seg{% if mk_period == value %} is-active{% endif %}" aria-pressed="{{ 'true' if mk_period == value else 'false' }}"
                 hx-get="{{ overview_url(canais=value) }}" hx-select="#marketplaces" hx-target="#marketplaces" hx-swap="outerHTML" hx-push-url="true">{{ label }}</button>
         {% endfor %}
-      </div></div>
+      </div></div></div>
     {% if mk_channels %}
+    {% set mk_units = mk_metric == 'unidades' %}
+    {% set mk_total_units = mk_channels|sum(attribute='totals.units') %}
     <ul class="mk-list">
-      {% for c in mk_channels %}
+      {% for c in (mk_channels|sort(attribute='totals.units', reverse=true) if mk_units else mk_channels) %}
+      {% set share = ((c.totals.units / mk_total_units * 100) if mk_total_units else 0) if mk_units else c.share_pct %}
       <li class="mk-row">
         <span class="mk-name"><span class="chip chip-{{ c.channel }}">{{ c.label }}</span></span>
-        <span class="mk-value">{{ c.totals.revenue|brl }}</span>
-        <progress class="abc-bar" max="100" value="{{ '%.0f'|format(c.share_pct) }}">{{ '%.0f'|format(c.share_pct) }}%</progress>
-        <span class="mk-meta">{{ '%.0f'|format(c.share_pct) }}% do faturamento · {{ c.totals.orders|plural('pedido') }}{% if can('ver_financeiro') %} · lucro {{ c.totals.profit|brl }} ({{ c.totals.margin_pct|pct }}){% endif %}</span>
+        <span class="mk-value">{{ c.totals.units|plural('unidade') if mk_units else c.totals.revenue|brl }}</span>
+        <progress class="abc-bar" max="100" value="{{ '%.0f'|format(share) }}">{{ '%.0f'|format(share) }}%</progress>
+        <span class="mk-meta">{{ '%.0f'|format(share) }}% {{ 'das unidades' if mk_units else 'do faturamento' }} · {{ c.totals.orders|plural('pedido') }}{% if mk_units %} · {{ c.totals.revenue|brl }}{% elif can('ver_financeiro') %} · lucro {{ c.totals.profit|brl }} ({{ c.totals.margin_pct|pct }}){% endif %}</span>
       </li>
       {% endfor %}
     </ul>
-    <p class="mk-total"><span class="muted">{{ mk_periods[mk_period][1] }}</span><strong>{{ mk_channels|sum(attribute='totals.revenue')|brl }}</strong></p>
+    <p class="mk-total"><span class="muted">{{ mk_periods[mk_period][1] }}</span><strong>{{ mk_total_units|plural('unidade') if mk_units else mk_channels|sum(attribute='totals.revenue')|brl }}</strong></p>
     {% else %}<p class="empty-friendly">Nenhuma venda {{ mk_periods[mk_period][0] }}.</p>{% endif %}
   </section>
 </div>

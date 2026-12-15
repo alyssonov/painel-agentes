@@ -36,12 +36,15 @@ def overview(request: Request, db: Session = Depends(get_db), user: User = Depen
     goal = goal_view(get_goal(db), month.current.revenue, today, now)
     break_even = break_even_view(db, today) if user.can("ver_financeiro") else None
     # Filtros da página: comparar (dia/semana/mês), medida do gráfico, período e medida do ranking.
-    q = {k: v for k, v in request.query_params.items() if k in ("comparar", "medida", "mais", "por", "canais", "fat", "fat_mes", "fat_comp")}
+    q = {k: v for k, v in request.query_params.items() if k in ("comparar", "medida", "mais", "por", "canais", "canais_por", "fat", "fat_mes", "fat_comp")}
     top_period = q.get("mais", "semana") if q.get("mais") in extras.TOP_PERIODS else "semana"
     top_metric = "valor" if q.get("por") == "valor" else "unidades"
     mk_period = q.get("canais") if q.get("canais") in CHANNEL_PERIODS else "mes"
     return render(request, "overview.html", {
-        "hours": extras.compare_chart(db, today, now, q.get("comparar", extras.DEFAULT_MODE), q.get("medida", "valor")),
+        # Largura do desenho perto da do quadro (que agora divide a linha com os avisos): sem esticar
+        # a linha nem as letras dos dias (15/12/2026).
+        "hours": extras.compare_chart(db, today, now, q.get("comparar", extras.DEFAULT_MODE), q.get("medida", "valor"),
+                                      width=760),
         "compare_modes": extras.COMPARE_MODES,
         "metrics": extras.METRICS,
         "top_products": extras.top_products(db, today, period=top_period, metric=top_metric),
@@ -50,6 +53,7 @@ def overview(request: Request, db: Session = Depends(get_db), user: User = Depen
         "top_periods": extras.TOP_PERIODS,
         "top_before": extras.TOP_BEFORE,
         "mk_period": mk_period,
+        "mk_metric": "unidades" if q.get("canais_por") == "unidades" else "valor",
         "mk_periods": CHANNEL_PERIODS,
         "mk_channels": channels_for(db, mk_period, month),
         # Endereço da Visão geral mudando só um filtro (os outros continuam como estão).

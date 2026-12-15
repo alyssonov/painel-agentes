@@ -1021,7 +1021,18 @@ form > .card { margin-bottom: 16px; }
 .ov-grid #mes { order: 9; }
 .ov-grid #faturamento { order: 10; }
 .ov-grid #horas .hour-body { grid-template-columns: 240px minmax(0, 1fr); flex: 1; }
-.ov-grid #horas .hour-chart { height: 260px; }
+/* O desenho cresce na proporção (sem esticar a linha nem as letras dos dias), 15/12/2026. */
+.ov-grid #horas .hour-chart { height: auto; }
+/* Avisos: mesma altura do quadro de vendas, com rolagem dentro (pedido do dono, 15/12/2026). */
+.ov-grid #atencao { contain: size; min-height: 0; }
+.ov-grid #atencao .attention-list { flex: 1 1 0; min-height: 0; overflow-y: auto; align-content: start; padding-right: 4px; }
+.ov-grid #atencao .attention-item[hidden] { display: flex; }
+.ov-grid #atencao .attention-more { display: none; }
+/* Mais compacto, para o topo da página caber na tela do PC (15/12/2026). */
+.ov-grid #horas .hour-list div { padding: 6px 2px; }
+.ov-grid #horas .hour-list dd { font-size: 16px; }
+.ov-grid .mk-tools { display: flex; flex-wrap: wrap; gap: 8px; }
+.ov-grid .mk-card .mk-list { justify-content: flex-start; gap: 14px; }
 .ov-grid #horas .card-head, .ov-grid #vendas .card-head { flex-wrap: wrap; gap: 10px; }
 .ov-grid .top-row, .ov-grid .top-main { min-width: 0; }
 .ov-grid .top-name { display: flex; align-items: center; gap: 6px; }
@@ -1030,6 +1041,8 @@ form > .card { margin-bottom: 16px; }
 @media (max-width: 1100px) {
   .ov-grid #horas, .ov-grid #atencao, .ov-grid #vendas > section, .ov-grid #marketplaces, .ov-grid #meta { grid-column: 1 / -1; }
   .ov-grid #horas .hour-body { grid-template-columns: minmax(0, 1fr); }
+  .ov-grid #atencao { contain: none; }
+  .ov-grid #atencao .attention-list { flex: none; max-height: 420px; }
 }
 .goal-pane { position: relative; min-width: 0; }
 .goal-pane.goal-ok { --bar: var(--ok-bar); }
@@ -1654,3 +1667,13 @@ select.is-open { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent
 /* Planilha do ML: escolha do que fazer com quem está acima da margem (08/12/2026). */
 .radio-group { border: 0; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; }
 .radio-group legend { color: var(--muted); padding: 0; margin-right: 6px; float: left; }
+.ov-grid .mk-tools .segmented { display: inline-flex; }
+.ov-grid #horas { margin: 0; }
+.ov-grid .top-list { gap: 8px; }
+.ov-grid .top-pos { width: 24px; height: 24px; font-size: 12px; }
+.ov-grid .top-name { margin-bottom: 4px; }
+.ov-grid .top-units { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
+/* Meta + ponto de equilíbrio no mesmo quadro: anéis menores para caber na linha (15/12/2026). */
+.goal-combo .goal-ring { width: 84px; height: 84px; }
+.goal-combo .goal-row { margin-top: 4px; gap: 14px; }
+.goal-combo .goal-part + .goal-part { margin-top: 12px; padding-top: 12px; }

@@ -118,3 +118,11 @@ def test_meta_e_ponto_de_equilibrio_no_mesmo_quadro(logged_client):
     i = html.index('id="meta"')
     assert "goal-combo" in html[i - 80:i]
     assert html.count('class="card goal-pane') == 1
+
+
+def test_por_marketplace_em_unidades(logged_client):
+    html = logged_client.get("/?canais_por=unidades").text
+    i = html.index('id="marketplaces"')
+    bloco = html[i:html.index("</section>", i)]
+    assert 'aria-label="Medida"' in bloco and "das unidades" in bloco or "Nenhuma venda" in bloco
+    assert "do faturamento" in logged_client.get("/").text or "Nenhuma venda" in logged_client.get("/").text
