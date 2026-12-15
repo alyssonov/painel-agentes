@@ -1047,6 +1047,7 @@ form > .card { margin-bottom: 16px; }
 .goal-pane { position: relative; min-width: 0; }
 .goal-pane.goal-ok { --bar: var(--ok-bar); }
 .goal-pane.goal-warn { --bar: var(--warn-bar); }
+.goal-pane.goal-go { --bar: var(--info-bar); }
 .goal-pane .goal-pct { font-size: 20px; }
 .goal-line { font-size: 14px; color: var(--ink-2); }
 .goal-more { margin-top: 4px; font-size: 12.5px; color: var(--muted); }
@@ -1054,6 +1055,7 @@ form > .card { margin-bottom: 16px; }
 .pill { display: inline-block; padding: 1px 9px; border-radius: 999px; font-size: 12px; font-weight: 700; }
 .pill-ok { background: var(--ok-soft); color: var(--ok); }
 .pill-warn { background: var(--warn-soft); color: var(--warn); }
+.pill-info { background: var(--info-soft); color: var(--info); }
 .pill-danger { background: var(--danger-soft); color: var(--danger); }
 
 

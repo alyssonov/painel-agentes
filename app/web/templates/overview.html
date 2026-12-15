@@ -224,19 +224,20 @@
 {% set be_hint = can('ver_financeiro') and show_break_even_hint %}
 {% if goal or be or be_hint or can('configurar_loja') %}
 <section class="goals-card" id="metas" data-auto aria-label="Meta e ponto de equilíbrio">
-  {% set meta_cls = ('goal-ok' if goal.on_track or goal.done else 'goal-warn') if goal else ('goal-ok' if be and be.on_track else ('goal-warn' if be else '')) %}
+  {# Cores (opção 1 do dono, 15/12/2026): azul no ritmo, âmbar atrás do ritmo, verde só quando bate. #}
+  {% set meta_cls = ('goal-ok' if goal.done else ('goal-go' if goal.on_track else 'goal-warn')) if goal else (('goal-ok' if be.done else ('goal-go' if be.on_track else 'goal-warn')) if be else '') %}
   <div class="card goal-pane goal-combo {{ meta_cls }}" id="meta">
   {% if goal %}
   <div class="goal-part">
     <div class="goal-head">
       <h2 class="card-title">Meta do mês: {{ goal.goal|brl }}</h2>
     </div>
-    <div class="goal-row">{% set R = goal_ring %}<svg class="goal-ring" viewBox="0 0 120 120" aria-hidden="true"><circle class="ring-bg" cx="60" cy="60" r="{{ R.radius }}"/><circle class="ring-fg {{ 'ring-ok' if goal.on_track or goal.done else 'ring-warn' }}" cx="60" cy="60" r="{{ R.radius }}" stroke-dasharray="{{ R.dash }} {{ R.circumference }}"/><text class="ring-pct" x="60" y="67">{{ '%.0f'|format(R.pct) }}%</text></svg><div class="goal-text">
+    <div class="goal-row">{% set R = goal_ring %}<svg class="goal-ring" viewBox="0 0 120 120" aria-hidden="true"><circle class="ring-bg" cx="60" cy="60" r="{{ R.radius }}"/><circle class="ring-fg {{ 'ring-ok' if goal.done else ('ring-go' if goal.on_track else 'ring-warn') }}" cx="60" cy="60" r="{{ R.radius }}" stroke-dasharray="{{ R.dash }} {{ R.circumference }}"/><text class="ring-pct" x="60" y="67">{{ '%.0f'|format(R.pct) }}%</text></svg><div class="goal-text">
     {% if goal.done %}
     <p class="goal-line"><span class="pill pill-ok">Meta batida!</span> {{ goal.achieved|brl }} vendidos até agora.</p>
     {% else %}
     <p class="goal-line"><strong>{{ goal.achieved|brl }}</strong> vendidos ·
-      {% if goal.on_track %}<span class="pill pill-ok">dá para bater</span>{% else %}<span class="pill pill-warn">abaixo da meta</span>{% endif %}</p>
+      {% if goal.on_track %}<span class="pill pill-info">no ritmo</span>{% else %}<span class="pill pill-warn">abaixo da meta</span>{% endif %}</p>
     <p class="goal-more">Para bater: <strong>{{ goal.per_day_needed|brl }} por dia</strong> {{ 'no' if goal.days_left == 1 else 'nos' }} {{ goal.days_left|plural('dia') }} que {{ goal.days_left|plural_words('falta', 'faltam') }} · No ritmo atual, o mês fecha em {{ goal.projection|brl }}{% if goal.early %} (fica mais certo depois dos primeiros dias){% endif %}</p>
     {% endif %}
     </div></div>
@@ -269,11 +270,11 @@
       <h2 class="card-title">Ponto de equilíbrio{% if be.target %}: {{ be.target|brl }}{% endif %}</h2>
     </div>
     {% if be.target %}
-    <div class="goal-row">{% set R = be_ring %}<svg class="goal-ring" viewBox="0 0 120 120" aria-hidden="true"><circle class="ring-bg" cx="60" cy="60" r="{{ R.radius }}"/><circle class="ring-fg {{ 'ring-ok' if be.on_track else 'ring-warn' }}" cx="60" cy="60" r="{{ R.radius }}" stroke-dasharray="{{ R.dash }} {{ R.circumference }}"/><text class="ring-pct" x="60" y="67">{{ '%.0f'|format(R.pct) }}%</text></svg><div class="goal-text">
+    <div class="goal-row">{% set R = be_ring %}<svg class="goal-ring" viewBox="0 0 120 120" aria-hidden="true"><circle class="ring-bg" cx="60" cy="60" r="{{ R.radius }}"/><circle class="ring-fg {{ 'ring-ok' if be.done else ('ring-go' if be.on_track else 'ring-warn') }}" cx="60" cy="60" r="{{ R.radius }}" stroke-dasharray="{{ R.dash }} {{ R.circumference }}"/><text class="ring-pct" x="60" y="67">{{ '%.0f'|format(R.pct) }}%</text></svg><div class="goal-text">
     {% if be.done %}
     <p class="goal-line"><span class="pill pill-ok">Despesas do mês pagas!</span> O que sobrar daqui em diante é lucro.</p>
     {% else %}
-    <p class="goal-line">Faltam <strong>{{ be.missing|brl }}</strong> para pagar as despesas · {% if be.on_track %}<span class="pill pill-ok">no ritmo de pagar</span>{% else %}<span class="pill pill-warn">atrás do ritmo</span>{% endif %}</p>
+    <p class="goal-line">Faltam <strong>{{ be.missing|brl }}</strong> para pagar as despesas · {% if be.on_track %}<span class="pill pill-info">no ritmo de pagar</span>{% else %}<span class="pill pill-warn">atrás do ritmo</span>{% endif %}</p>
     <p class="goal-more">Precisa de <strong>{{ be.per_day|brl }} por dia</strong> {{ 'no' if be.days_left == 1 else 'nos' }} {{ be.days_left|plural('dia') }} que {{ be.days_left|plural_words('falta', 'faltam') }} · cada venda deixa {{ be.contribution_pct|pct }} depois dos custos</p>
     {% endif %}
     </div></div>

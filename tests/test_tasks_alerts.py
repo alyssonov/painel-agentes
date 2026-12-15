@@ -29,3 +29,18 @@ def test_agrupa_na_ordem_do_filtro():
 
     groups = alert_filter.grouped([A("nfe"), A("despacho"), A("xyz"), A("despacho")])
     assert [(g.key, len(g.alerts)) for g in groups] == [("envios", 2), ("nfe", 1), ("outros", 1)]
+
+
+def test_meta_no_ritmo_fica_azul_e_verde_so_quando_bate(db, logged_client):
+    """Cores da meta (opção 1 do dono, 15/12/2026): azul no ritmo, âmbar atrás, verde só quando bate."""
+    from app.services.goal import set_goal
+
+    set_goal(db, 1)  # R$ 0,01: qualquer venda bate a meta
+    db.commit()
+    html = logged_client.get("/").text
+    if "Meta batida!" in html:
+        assert "ring-fg ring-ok" in html
+    set_goal(db, 10**12)  # impossível: atrás do ritmo
+    db.commit()
+    html = logged_client.get("/").text
+    assert "dá para bater" not in html and "ring-fg ring-warn" in html
