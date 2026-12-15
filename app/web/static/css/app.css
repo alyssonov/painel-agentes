@@ -12,30 +12,13 @@
      azul = informação/em andamento. Texto colorido com contraste ≥ 4,5:1.
    - Cantos: 12px nos cards, 8px em botões/campos, 999px só em selos (pílulas).
    - Números com algarismos de largura fixa (tabular-nums).
-   - Fontes: Inter nas palavras (a mais parecida com a da Apple, 15/12/2026) e Archivo nos algarismos (o 3 com a parte de cima reta) — 14/12/2026.
+   - Fonte: Inter nas palavras e nos números (a mais parecida com a da Apple) — 15/12/2026.
    ============================================================================= */
 
-/* --- Fontes (decisão do dono em 14/12/2026, prévia 115) ---------------------
-   Palavras em Inter e números (só os algarismos 0–9) em Archivo (o 3 com a parte de cima reta). Arquivos no
-   próprio painel (static/fonts, licença SIL OFL 1.1 — ver OFL-*.txt), sem
-   depender da internet. A família "Numeros" cobre só os algarismos (unicode-range):
-   o navegador usa a Archivo neles e a Inter em todo o resto. */
-/* Números: Archivo com o 3 de parte de cima reta (em ponta): o 3 da Sora (opção 6 do
-   dono, 14/12/2026), ajustado à altura e à espessura dos outros números da Archivo.
-   Um arquivo por espessura (numeros-u*.woff2, licença OFL): é o arquivo da Archivo do Google
-   com só o desenho do 3 trocado e sem os algarismos de largura fixa (o tabular-nums
-   não muda nada nos números: o 1 com pé e o 3 redondo dessa versão não aparecem).
-   A vírgula vem da Red Hat Display (opção 13 do dono, 14/12/2026), no mesmo arquivo. */
-@font-face { font-family: "Numeros"; font-style: normal; font-weight: 100 449; font-display: swap;
-  src: url("../fonts/numeros-u400.woff2") format("woff2"); unicode-range: U+002C, U+0030-0039; }
-@font-face { font-family: "Numeros"; font-style: normal; font-weight: 450 549; font-display: swap;
-  src: url("../fonts/numeros-u500.woff2") format("woff2"); unicode-range: U+002C, U+0030-0039; }
-@font-face { font-family: "Numeros"; font-style: normal; font-weight: 550 649; font-display: swap;
-  src: url("../fonts/numeros-u600.woff2") format("woff2"); unicode-range: U+002C, U+0030-0039; }
-@font-face { font-family: "Numeros"; font-style: normal; font-weight: 650 749; font-display: swap;
-  src: url("../fonts/numeros-u700.woff2") format("woff2"); unicode-range: U+002C, U+0030-0039; }
-@font-face { font-family: "Numeros"; font-style: normal; font-weight: 750 900; font-display: swap;
-  src: url("../fonts/numeros-u800.woff2") format("woff2"); unicode-range: U+002C, U+0030-0039; }
+/* --- Fontes (decisão do dono em 15/12/2026) ---------------------------------
+   Inter em tudo, palavras e números: a fonte livre mais parecida com a da Apple
+   (a SF Pro só pode ser usada em aparelhos Apple). Arquivo no próprio painel
+   (static/fonts, licença SIL OFL 1.1 — ver OFL-Inter.txt), sem depender da internet. */
 @font-face { font-family: "Inter"; font-style: normal; font-weight: 100 900; font-display: swap;
   src: url("../fonts/inter-latin.woff2") format("woff2");
   unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
@@ -104,7 +87,7 @@
 html, body { margin: 0; }
 html { background: var(--bg); }
 body {
-  font-family: "Numeros", "Inter", "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif;
+  font-family: "Inter", "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif;
   background: var(--bg); color: var(--ink); font-size: 14.5px; line-height: 1.45; letter-spacing: -.006em;
   -webkit-font-smoothing: antialiased; min-height: 100vh;
 }

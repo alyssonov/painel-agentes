@@ -196,12 +196,12 @@ automáticas, nada manual).
   reforçar a identidade) — não criar outro tema. Fundo `--bg #0A101C`, cards
   `--card #111A2B` com borda `--line`, destaque azul `--accent #3B82F6`, cantos
   12px (cards) / 8px (botões), **um espaço só entre blocos e cartões** (`--gap`, 18px — sem margem
-  própria nos blocos da página; decisão de 04/12/2026), fontes **Inter** nas palavras (a mais parecida com a SF Pro da Apple, que não pode ser usada fora de aparelhos Apple; troca pedida pelo dono em 15/12/2026, antes Work Sans) e **Archivo** só nos algarismos, com o 3 de parte de cima reta (o 3 da Sora, opção 6, ajustado à altura e espessura da Archivo; `numeros-u400…u800.woff2`, um por espessura: a Archivo do Google com só o 3 trocado, sem algarismos de largura fixa — tabular-nums não muda os números — e a vírgula da Red Hat Display, opção 13) (decisão do dono em 14/12/2026, prévia 115; arquivos em `app/web/static/fonts/`, licença OFL, família "Numeros" com `unicode-range` 0–9 — não trocar sem pedido do dono). Todas as
+  própria nos blocos da página; decisão de 04/12/2026), fonte **Inter** nas palavras e nos números (a mais parecida com a SF Pro da Apple, que só pode ser usada em aparelhos Apple; pedido do dono em 15/12/2026 — antes Work Sans + Archivo com o 3 da Sora; arquivos em `app/web/static/fonts/`, licença OFL — não trocar sem pedido do dono). Todas as
   cores são variáveis em `:root` no `app/web/static/css/app.css` — **nunca usar
   cor fixa** fora delas (impressão é a exceção: preto no branco).
 - **Visual novo em teste** (14/12/2026, pedido do dono): botão "Visual novo" no topo liga o formato
   Apple só na sessão de quem clicou (`POST /visual`, `app/web/routes/visual.py`), carregando
-  `static/css/visual-novo.css` (cores `--vn-*` no `:root`; nele os números também são Inter) por cima do app.css.
+  `static/css/visual-novo.css` (cores `--vn-*` no `:root`) por cima do app.css.
   Ajustes do visual novo vão nesse arquivo; quando o dono aprovar, passa para o app.css e a chave sai.
 - Precificação: calculadora "Saia do Prejuízo" (do dono), em
   `app/web/static/js/calculadora.js` — ver `docs/ARQUITETURA.md` §34.
