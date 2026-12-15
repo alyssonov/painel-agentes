@@ -331,7 +331,7 @@
   </section>
   {# Filtro Dia / Semana / Mês (sugestão 5, 04/12/2026); abre no mês, como antes. #}
   <section class="card mk-card" id="marketplaces" aria-labelledby="mk-title">
-    <div class="card-head mk-head"><h2 id="mk-title" class="card-title">Por marketplace <span class="muted small">{{ mk_periods[mk_period][0] }}</span></h2>
+    <div class="card-head mk-head"><h2 id="mk-title" class="card-title">Por marketplace <span class="muted small card-sub">{{ mk_periods[mk_period][0] }}</span></h2>
       <div class="mk-tools">
       {# Valor / Unidades (pedido do dono, 15/12/2026). #}
       <div class="segmented segmented-mini" role="group" aria-label="Medida">
@@ -367,7 +367,7 @@
 
 <div class="overview-single" id="vendas" data-auto>
   <section class="card" aria-labelledby="top-title">
-    <div class="card-head"><h2 id="top-title" class="card-title">Mais vendidos <span class="muted small">{{ top_periods[top_period] }}</span></h2>
+    <div class="card-head"><h2 id="top-title" class="card-title">Mais vendidos <span class="muted small card-sub">{{ top_periods[top_period] }}</span></h2>
     <div class="hour-tools">
       <div class="segmented" role="group" aria-label="Ordenar por">
         {% for value, label in metrics %}
@@ -394,7 +394,8 @@
           {% else %}<span class="rank-move rank-same" data-tip="Mesma posição que {{ top_before[top_period] }}">= mesma posição</span>{% endif %}
           <span class="top-share">{{ t.pct|pct(0) }} {{ 'do faturamento' if top_metric == 'valor' else 'das unidades' }}</span></p>
           <progress class="top-bar" max="100" value="{{ t.pct }}">{{ t.pct }}%</progress></div>
-        <span class="top-units">{% if top_metric == 'valor' %}{{ t.revenue|brl }}<span class="muted small">{{ t.units|plural('unidade') }}</span>{% else %}{{ t.units|plural('unidade') }}<span class="muted small">{{ t.revenue|brl }}</span>{% endif %}</span></li>
+        {# Valor em cima e unidades embaixo, numa coluna estreita (pedido do dono, 15/12/2026); o destaque segue o filtro. #}
+        <span class="top-units"><span class="{{ '' if top_metric == 'valor' else 'muted small' }}">{{ t.revenue|brl }}</span><span class="{{ '' if top_metric == 'unidades' else 'muted small' }}">{{ t.units|plural('unidade') }}</span></span></li>
       {% endfor %}
     </ol>
     {% else %}<p class="empty-friendly">Nenhuma venda {{ top_periods[top_period] }}.</p>{% endif %}

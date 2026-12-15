@@ -1708,3 +1708,15 @@ select.is-open { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent
 .ov-grid #atencao .attention-list { scroll-snap-type: y mandatory; }
 .ov-grid #atencao .attention-item { scroll-snap-align: start; }
 .goal-link { margin: 8px 0 0; }  /* mesmo espaço do "Mudar a meta" (pedido do dono, 15/12/2026) */
+/* Mais vendidos e Por marketplace (pedido do dono, 15/12/2026): os botões na mesma linha do título
+   (o período vai para baixo do título) e valor em cima das unidades, sobrando espaço para o nome. */
+.ov-grid #vendas .card-head, .ov-grid #marketplaces .mk-head { flex-direction: row; flex-wrap: nowrap; align-items: center; justify-content: space-between; gap: 10px; }
+.ov-grid #vendas .card-title, .ov-grid #marketplaces .card-title { flex: none; margin: 0; line-height: 1.2; }
+.ov-grid .card-sub { display: block; margin-top: 2px; font-weight: 500; }
+.ov-grid #vendas .hour-tools, .ov-grid #marketplaces .mk-tools { flex-wrap: nowrap; gap: 6px; margin-left: auto; }
+.ov-grid #vendas .segmented, .ov-grid #marketplaces .segmented { margin: 0; }
+.ov-grid #vendas .seg, .ov-grid #marketplaces .seg { padding: 5px 9px; font-size: 12px; }
+.ov-grid .top-units { display: grid; justify-items: end; gap: 1px; min-width: 0; }
+.ov-grid #vendas .segmented, .ov-grid #marketplaces .segmented { flex-wrap: nowrap; }
+/* Tela mais estreita: se não couber, os botões descem inteiros para baixo do título. */
+.ov-grid #vendas .card-head, .ov-grid #marketplaces .mk-head { flex-wrap: wrap; }
