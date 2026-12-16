@@ -296,3 +296,15 @@ def test_fatura_com_zero_nao_apaga_o_mercado_ads(db):
     db.add(AdDaily(campaign_id="c1", day=date(YEAR, 1, 5), cost_cents=999, channel=Channel.ML))
     db.commit()
     assert year_report(db, YEAR).months[0].ads == 999
+
+
+def test_fatura_com_erro_tenta_de_novo_na_rodada_seguinte(db):
+    from app.integrations.errors import IntegrationError
+
+    class Denied(FakeBilling):
+        def get_billing_periods(self, limit):
+            raise IntegrationError("sem permissão")
+
+    now = utcnow()
+    assert fetch_ml_billing(db, Denied(), now) == {"ml_fatura_erro": 1}
+    assert fetch_ml_billing(db, FakeBilling(), now + timedelta(minutes=10)) == {"ml_fatura": 2}

@@ -53,6 +53,7 @@ SHOPEE_ESCROW_PER_RUN = 120  # tarifas da Shopee: uma consulta por pedido
 REFRESH_BACK = timedelta(days=3)  # ano já lido: relê os últimos dias (vendas novas e mudanças)
 ML_SKIP = {"cancelled", "invalid"}
 BILLING_EVERY = timedelta(hours=20)  # a doc. da fatura recomenda poucas consultas: 1 por dia basta
+BILLING_RETRY = timedelta(minutes=9)  # com erro: tenta de novo a cada rodada (10 min)
 BILLING_KEY = "ano_fatura_ml_v2"  # quando a fatura do ML foi lida pela última vez
 BILLING_INFO = "ano_fatura_ml_info"  # o que a fatura trouxe (nomes dos encargos e valores), para conferir
 ADS_TYPE = "PADS"  # "Campanhas de publicidade - Product Ads" na fatura do ML
@@ -246,7 +247,9 @@ def fetch_ml_billing(db: Session, client: MLClient, now: datetime) -> dict[str, 
 
     Períodos fechados não mudam: são lidos uma vez só. O período aberto é relido."""
     last = get_setting(db, BILLING_KEY)
-    if last and now - datetime.fromisoformat(last) < BILLING_EVERY:
+    # Depois de um erro (ex.: permissão liberada agora), tenta de novo na rodada seguinte.
+    every = BILLING_RETRY if get_setting(db, BILLING_KEY + "_erro") else BILLING_EVERY
+    if last and now - datetime.fromisoformat(last) < every:
         return {}
     read = 0
     try:
