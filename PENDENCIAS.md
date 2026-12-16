@@ -18,7 +18,7 @@ Situações: 🔴 bloqueia algo · 🟡 em andamento · ⚪ ainda não necessár
 | R1 | Deixar o painel ligado algumas horas: a busca lê as vendas do ano no Mercado Livre e na Shopee aos poucos (a cada 10 minutos). O aviso no topo da página some quando terminar. | Relatórios → Relatório do ano | 🟡 |
 | R2 | Conferir um mês do relatório contra a tela de vendas do Mercado Livre e da Shopee (vendas, tarifas e frete). | Relatórios → Relatório do ano | 🟡 |
 | R3 | Lançar as despesas do ano (aluguel, salários…) desde janeiro, para o "Lucro do ano" descontá-las. | Financeiro → Despesas | 🟡 |
-| R4 | Publicidade: Mercado Livre vem da **fatura** (últimos 12 períodos, encargo Product Ads); a **Shopee só informa os últimos 6 meses** — se anunciou antes disso, lance o gasto daqueles meses em Despesas (o relatório avisa). Se a fatura do ML der erro de permissão, conferir as permissões do aplicativo no ML. | Você (só se anunciou na Shopee antes de junho) | 🟡 |
+| R4 | Publicidade: Mercado Livre vem da **fatura** (últimos 12 períodos, encargo Product Ads); a **Shopee só informa os últimos 6 meses** — se anunciou antes disso, lance o gasto daqueles meses em Despesas (o relatório avisa). **16/12: a fatura deu erro de permissão** — no portal de desenvolvedores do ML (Minhas aplicações → editar), marcar a permissão de **Faturamento** (leitura), salvar e clicar em "Conectar de novo" no Mercado Livre em Contas conectadas. | Você | 🟡 |
 
 ## Para conferir agora com dados reais (01/12)
 
