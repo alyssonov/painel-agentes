@@ -354,3 +354,30 @@ def test_mais_vendidos_por_valor_ou_unidades(db, logged_client):
     assert year_report(db, YEAR, top_by="unidades").products[0].title == "Barato"
     html = logged_client.get("/relatorios/ano?mais=unidades").text
     assert html.index("Barato") < html.index("Caro") and 'mais=unidades#year-top-title" aria-current="true"' in html
+
+
+def test_lista_de_vendas_sem_custo_e_custo_digitado(db, logged_client):
+    from app.services.year_report import manual_costs
+    p = Product(sku="TEM", name="Tem cadastro", cost_cents=0)
+    db.add(p)
+    db.flush()
+    db.add_all([
+        _sale("1", datetime(YEAR, 1, 15, 15), [{"item_id": "MLB7", "sku": "TEM", "title": "Tem cadastro", "qty": 1, "price_cents": 5000}]),
+        _sale("2", datetime(YEAR, 1, 16, 15), [{"item_id": "MLB8", "sku": "XYZ", "title": "Sumido", "qty": 2, "price_cents": 3000}]),
+    ])
+    db.commit()
+    r = year_report(db, YEAR)
+    rows = {m.title: m for m in r.missing}
+    assert rows["Tem cadastro"].product_id == p.id and rows["Sumido"].product_id is None
+    assert rows["Sumido"].units == 2 and rows["Sumido"].key == "ml:MLB8"
+    html = logged_client.get("/relatorios/ano").text
+    assert "Produtos vendidos sem custo (2)" in html and f'href="/produtos/{p.id}"' in html
+    token = html.split('name="csrf_token" value="')[1].split('"')[0]
+    idx = html.split('value="ml:MLB8"')[0].rsplit('name="chave_', 1)[1].split('"')[0]
+    logged_client.post("/relatorios/ano/custos", data={"csrf_token": token, "ano": str(YEAR), f"chave_{idx}": "ml:MLB8",
+                                                       f"custo_{idx}": "10,00"}, follow_redirects=False)
+    db.expire_all()
+    assert manual_costs(db) == {"ml:MLB8": 1000}
+    r = year_report(db, YEAR)
+    assert r.coverage.missing_cost == 1 and r.months[0].cost == 2000
+    assert 'value="10,00"' in logged_client.get("/relatorios/ano").text

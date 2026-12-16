@@ -62,7 +62,7 @@ def year_page(request: Request, ano: int | None = None, mais: str = "valor", db:
     from app.integrations.shopee.auth import get_shopee_account
     from app.models.enums import Channel
     from app.services.store_settings import get_setting
-    from app.services.year_report import loading, manual_ads, year_report
+    from app.services.year_report import loading, manual_ads, manual_costs, year_report
     from app.sync.year_history import BILLING_INFO, BILLING_KEY, error_key
 
     try:
@@ -80,6 +80,7 @@ def year_page(request: Request, ano: int | None = None, mais: str = "valor", db:
             "errors": {ch: get_setting(db, error_key(year, ch)) for ch in connected},
             "manual": manual_ads(db, year),
             "top_by": top_by,
+            "manual_costs": manual_costs(db),
             "billing": get_setting(db, BILLING_INFO) if Channel.ML in connected else None,
             "billing_error": get_setting(db, BILLING_KEY + "_erro") if Channel.ML in connected else None,
             "aba": "ano",
@@ -120,6 +121,34 @@ async def save_manual_ads(request: Request, db: Session = Depends(get_db), user:
                  target_id=str(year), details={"antes": before, "depois": after})
     db.commit()
     return RedirectResponse(f"/relatorios/ano?ano={year}#publicidade-manual", status_code=303)
+
+
+@router.post("/ano/custos", dependencies=[Depends(verify_csrf)])
+async def save_year_costs(request: Request, db: Session = Depends(get_db), user: User = Depends(current_user)):
+    """Custo digitado no Relatório do ano para itens vendidos sem custo (vale só para o relatório)."""
+    from app.services.pricing_calc import parse_money
+    from app.services.year_report import MANUAL_COSTS_KEY, manual_costs
+
+    form = await request.form()
+    before = manual_costs(db)
+    after = dict(before)
+    for name, key in form.multi_items():
+        if not name.startswith("chave_"):
+            continue
+        key = str(key)[:80]
+        cents = parse_money(str(form.get("custo_" + name[len("chave_"):]) or ""))
+        if cents:
+            after[key] = cents
+        else:
+            after.pop(key, None)
+    set_setting(db, MANUAL_COSTS_KEY, after)
+    changed = {k: [before.get(k), after.get(k)] for k in set(before) | set(after) if before.get(k) != after.get(k)}
+    audit.record(db, actor=f"user:{user.id}", event="relatorio.custos_digitados", target_type="relatorio",
+                 target_id="ano", details={"mudancas": changed})
+    db.commit()
+    ano = str(form.get("ano") or "")
+    return RedirectResponse(f"/relatorios/ano?ano={ano}#custos-faltando" if ano.isdigit() else "/relatorios/ano#custos-faltando",
+                            status_code=303)
 
 
 @router.get("/baixar")

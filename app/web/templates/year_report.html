@@ -46,7 +46,7 @@
 </section>
 
 {% set notes = [] %}
-{% if r.coverage.missing_cost %}{% set _ = notes.append(r.coverage.missing_cost|plural('venda') ~ ' com produto sem custo cadastrado (o custo delas conta como zero; cadastre em Produtos).') %}{% endif %}
+{% if r.coverage.missing_cost %}{% set _ = notes.append(r.coverage.missing_cost|plural('venda') ~ ' com produto sem custo cadastrado (o custo delas conta como zero). A lista está em "Produtos vendidos sem custo", no fim da página.') %}{% endif %}
 {% if not t.expenses %}{% set _ = notes.append('Nenhuma despesa lançada: o lucro do ano ainda não desconta aluguel, salários etc. (Financeiro → Despesas).') %}{% endif %}
 {% for ch in connected %}{% set since = r.coverage.ads_since.get(ch) %}{% set nome = 'do Mercado Livre' if ch == 'ml' else 'da Shopee' %}{% set antes = ' A Shopee só informa os últimos 6 meses: se anunciou antes, lance o gasto em Despesas.' if ch == 'shopee' else '' %}
 {% if not since %}{% set _ = notes.append('Publicidade ' ~ nome ~ ': nenhum gasto encontrado neste ano ainda.' ~ antes) %}{% elif since > r.year_start %}{% set _ = notes.append('Publicidade ' ~ nome ~ ': o painel tem os gastos desde ' ~ since.strftime('%d/%m') ~ '; antes disso ela não entra na conta.' ~ antes) %}{% endif %}
@@ -109,6 +109,26 @@
     </div>
   </section>
 </div>
+{% endif %}
+
+{% if r.missing %}
+<details class="howto" id="custos-faltando"{% if r.coverage.missing_cost %} open{% endif %}>
+  <summary>Produtos vendidos sem custo ({{ r.missing|length }})</summary>
+  <p class="small muted">O painel não achou o custo destes itens. Com link: o produto existe e só falta o custo — cadastre em Produtos (vale para todo o painel). Sem link: o painel não achou o produto (anúncio sem ligação ou SKU diferente) — digite o custo por unidade aqui (vale só para este relatório).</p>
+  <form method="post" action="/relatorios/ano/custos">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="ano" value="{{ r.year }}">
+    <div class="table-wrap"><table class="table small year-ads">
+      <thead><tr><th>Produto</th><th>Marketplace</th><th class="num">Vendas</th><th class="num">Unidades</th><th class="num">Valor vendido</th><th>Custo por unidade (R$)</th></tr></thead>
+      <tbody>{% for m in r.missing[:500] %}
+        <tr><td>{% if m.product_id %}<a class="link" href="/produtos/{{ m.product_id }}">{{ m.title }}</a>{% else %}{{ m.title }}{% endif %}<br><span class="muted">{{ m.sku or 'sem SKU' }}{% if not m.product_id %} · produto não encontrado{% endif %}</span></td>
+          <td>{{ 'Mercado Livre' if m.channel == 'ml' else 'Shopee' }}</td>
+          <td class="num">{{ m.sales }}</td><td class="num">{{ m.units }}</td><td class="num">{{ m.revenue|brl }}</td>
+          <td><input type="hidden" name="chave_{{ loop.index }}" value="{{ m.key }}"><input class="field" name="custo_{{ loop.index }}" inputmode="decimal" placeholder="ex.: 18,90" aria-label="Custo por unidade de {{ m.title }}" value="{{ manual_costs[m.key]|brl(with_symbol=false) if manual_costs.get(m.key) else '' }}"></td></tr>
+      {% endfor %}</tbody>
+    </table></div>
+    <button class="btn btn-primary" type="submit">Salvar custos</button>
+  </form>
+</details>
 {% endif %}
 
 <details class="howto" id="publicidade-manual"{% if manual %} open{% endif %}>

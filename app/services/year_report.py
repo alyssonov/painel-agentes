@@ -73,6 +73,19 @@ class MonthRow(Totals):
 
 
 @dataclass
+class MissingRow:
+    """Item vendido no ano sem custo: produto sem custo cadastrado ou produto não encontrado."""
+    key: str  # "<canal>:<anúncio>" — chave do custo digitado no relatório
+    channel: str
+    title: str
+    sku: str
+    product_id: int | None  # None = o painel não achou o produto (anúncio sem ligação e SKU desconhecido)
+    sales: int = 0
+    units: int = 0
+    revenue: int = 0
+
+
+@dataclass
 class ProductRow:
     title: str
     units: int = 0
@@ -103,6 +116,7 @@ class YearReport:
     has_sales: bool = False
     expense_months: int = 0
     notes: list[str] = field(default_factory=list)
+    missing: list[MissingRow] = field(default_factory=list)  # itens sem custo, os que mais venderam primeiro
 
     @property
     def year_start(self) -> date:
@@ -119,6 +133,7 @@ class _Costs:
         self.by_listing = {(l.channel, l.external_id): l.product_id
                            for l in db.scalars(select(Listing).where(Listing.product_id.is_not(None)))}
         self.onix = onix_costs(db)
+        self.manual: dict[str, int] = {}  # custos digitados no Relatório do ano (por anúncio)
         self.changes: dict[int, list[ProductCostChange]] = {}
         for change in db.scalars(select(ProductCostChange).order_by(ProductCostChange.changed_at)):
             self.changes.setdefault(change.product_id, []).append(change)
@@ -157,17 +172,37 @@ class _Costs:
         return parts
 
     def item_cost(self, channel: str, item: dict, when: datetime) -> int | None:
-        """Custo total do item (quantidade × custo). None = produto sem custo cadastrado."""
+        """Custo total do item (quantidade × custo). None = produto sem custo cadastrado.
+
+        Sem custo no cadastro, vale o custo digitado no Relatório do ano para aquele anúncio."""
         parts = self._product_ids(channel, item)
         costs = [(self._cost_at(pid, when), qty) for pid, qty in parts]
         if not costs or any(c <= 0 for c, _ in costs):
-            return None
+            manual = self.manual.get(missing_key(channel, item))
+            return int(item.get("qty") or 0) * manual if manual else None
         return int(item.get("qty") or 0) * sum(c * qty for c, qty in costs)
+
+    def product_of(self, channel: str, item: dict) -> int | None:
+        """Produto do item (o primeiro, se for kit), para o link "cadastrar custo"."""
+        parts = self._product_ids(channel, item)
+        return parts[0][0] if parts else None
 
 
 def _month_of(dt_utc: datetime) -> date:
     local = to_local(dt_utc)
     return date(local.year, local.month, 1)
+
+
+MANUAL_COSTS_KEY = "ano_custos_digitados"  # {"<canal>:<anúncio>": centavos por unidade}
+
+
+def missing_key(channel: str, item: dict) -> str:
+    item_id, variation = item.get("item_id"), item.get("variation_id")
+    return f"{channel}:{item_id}-{variation}" if variation else f"{channel}:{item_id}"
+
+
+def manual_costs(db: Session) -> dict[str, int]:
+    return {str(k): int(v) for k, v in (get_setting(db, MANUAL_COSTS_KEY) or {}).items() if v}
 
 
 def manual_key(year: int) -> str:
@@ -188,6 +223,8 @@ def year_report(db: Session, year: int, *, top: int = 10, top_by: str = "valor")
     tax_rate = float(get_setting(db, "tax_rate_pct") or 0)
     other = other_costs_cents(db)
     costs = _Costs(db)
+    costs.manual = manual_costs(db)
+    missing_rows: dict[str, MissingRow] = {}
     last_month = date(year, 12, 1) if today.year > year else date(year, today.month, 1)
     months = {} if today.year < year else {
         add_months(date(year, 1, 1), i): MonthRow(month=add_months(date(year, 1, 1), i))
@@ -212,6 +249,16 @@ def year_report(db: Session, year: int, *, top: int = 10, top_by: str = "valor")
             cost = costs.item_cost(sale.channel, item, sale.sold_at)
             missing = missing or cost is None
             sale_cost += cost or 0
+            if cost is None or missing_key(sale.channel, item) in costs.manual:
+                mkey = missing_key(sale.channel, item)
+                miss = missing_rows.get(mkey)
+                if miss is None:
+                    miss = missing_rows[mkey] = MissingRow(
+                        key=mkey, channel=sale.channel, title=str(item.get("title") or "?"),
+                        sku=str(item.get("sku") or ""), product_id=costs.product_of(sale.channel, item))
+                miss.sales += 1
+                miss.units += int(item.get("qty") or 0)
+                miss.revenue += int(item.get("qty") or 0) * int(item.get("price_cents") or 0)
             key = item.get("sku") or item.get("title") or "?"
             row = products.setdefault(key, ProductRow(title=item.get("title") or key))
             row.units += int(item.get("qty") or 0)
@@ -286,7 +333,8 @@ def year_report(db: Session, year: int, *, top: int = 10, top_by: str = "valor")
         top_rows = sorted(products.values(), key=lambda r: (r.revenue, r.units), reverse=True)[:top]
     channel_rows = [(CHANNEL_LABELS.get(k, k), channels[k]) for k in (Channel.ML, Channel.SHOPEE) if k in channels]
     return YearReport(year=year, total=total, months=list(months.values()), channels=channel_rows,
-                      products=top_rows, coverage=coverage, partial=today.year == year,
+                      products=top_rows, coverage=coverage,
+                      missing=sorted(missing_rows.values(), key=lambda m: m.revenue, reverse=True), partial=today.year == year,
                       has_sales=bool(sales), expense_months=expense_months)
 
 
@@ -298,4 +346,4 @@ def loading(report: YearReport, now: datetime, channels: list[str]) -> bool:
     until = {Channel.ML: c.ml_until, Channel.SHOPEE: c.shopee_until}
     return any(until.get(ch) is None or until[ch] < end for ch in channels) or c.fees_pending > 0
 
-__all__ = ["year_report", "manual_ads", "manual_key", "YearReport", "Totals", "MonthRow", "ProductRow", "Coverage", "loading", "progress_key"]
+__all__ = ["year_report", "manual_ads", "manual_key", "manual_costs", "missing_key", "MANUAL_COSTS_KEY", "MissingRow", "YearReport", "Totals", "MonthRow", "ProductRow", "Coverage", "loading", "progress_key"]
