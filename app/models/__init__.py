@@ -1,7 +1,7 @@
 """Tabelas do banco. Importar este pacote registra todas no metadata (usado pelo Alembic)."""
 
 from app.models.action import Action
-from app.models.ads import AdCampaign, AdDaily, AdGroup
+from app.models.ads import AdCampaign, AdDaily, AdGroup, AdsBilling
 from app.models.compat import ListingCompat
 from app.models.agent import Agent, AgentRun
 from app.models.ai import AiCache, AiUsage
@@ -42,6 +42,7 @@ from app.models.year_sale import YearSale
 __all__ = ["YearSale", 
     "AdCampaign",
     "AdDaily",
+    "AdsBilling",
     "ListingCompat",
     "ItemViews",
     "Promotion",

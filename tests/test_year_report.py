@@ -8,11 +8,11 @@ import respx
 from app.core.db import utcnow
 from app.core.timeutil import local_today
 from app.integrations.mercadolivre.client import BASE_URL, MLClient
-from app.models import AdDaily, Expense, Listing, Product, ProductCostChange, YearSale
+from app.models import AdDaily, AdsBilling, Expense, Listing, Product, ProductCostChange, YearSale
 from app.models.enums import Channel
 from app.services.store_settings import set_setting
 from app.services.year_report import loading, year_report
-from app.sync.year_history import fetch_ml, fetch_shopee, progress_key, read_progress, year_bounds
+from app.sync.year_history import fetch_ml, fetch_ml_billing, fetch_shopee, fetch_shopee_ads, progress_key, read_progress, year_bounds
 from tests.test_shopee_client import FakeTokens
 
 YEAR = local_today().year
@@ -159,3 +159,79 @@ def test_pagina_do_relatorio_do_ano(db, logged_client):
     assert "Relatório do ano" in html and "Mês a mês" in html and "Janeiro" in html and "Total " + str(YEAR) in html
     assert "Conecte o Mercado Livre e a Shopee" in html
     assert 'href="/relatorios/ano"' in logged_client.get("/relatorios").text
+
+
+class FakeBilling:
+    """Fatura do ML: um período fechado e um aberto (Product Ads = PADS)."""
+
+    def __init__(self):
+        self.summaries = []
+
+    def get_billing_periods(self, limit):
+        return [{"key": "2026-01-01", "period_status": "CLOSED", "period": {"date_from": "2025-12-19", "date_to": "2026-01-18"}},
+                {"key": "2026-02-01", "period_status": "OPEN", "period": {"date_from": "2026-01-19", "date_to": "2026-02-18"}}]
+
+    def get_billing_summary(self, key):
+        self.summaries.append(key)
+        return {"bill_includes": {
+            "charges": [{"label": "Campanhas de publicidade - Product Ads", "amount": 310.0, "type": "PADS"},
+                        {"label": "Tarifa de venda", "amount": 999.0, "type": "CV"}],
+            "bonuses": [{"label": "Devolução Product Ads", "amount": 10.0, "type": "PADS"}]}}
+
+
+def test_fatura_do_ml_guarda_publicidade_por_periodo_uma_vez_por_dia(db):
+    client, now = FakeBilling(), utcnow()
+    assert fetch_ml_billing(db, client, now) == {"ml_fatura": 2}
+    rows = {r.period_key: r for r in db.query(AdsBilling)}
+    assert rows["2026-01-01"].cost_cents == 30000 and rows["2026-01-01"].closed
+    assert rows["2026-02-01"].date_from == date(2026, 1, 19) and not rows["2026-02-01"].closed
+    assert fetch_ml_billing(db, client, now + timedelta(hours=1)) == {}  # já leu hoje
+    client.summaries.clear()
+    fetch_ml_billing(db, client, now + timedelta(days=1))
+    assert client.summaries == ["2026-02-01"]  # período fechado não é relido
+
+
+def test_relatorio_usa_a_fatura_do_ml_dividida_pelos_dias(db):
+    # Período de 19/12 a 18/01 (31 dias, R$ 310): 18 dias caem em janeiro = R$ 180.
+    db.add(AdsBilling(channel=Channel.ML, period_key="x", date_from=date(YEAR - 1, 12, 19), date_to=date(YEAR, 1, 18),
+                      cost_cents=31000, closed=True))
+    db.add(AdDaily(campaign_id="c1", day=date(YEAR, 1, 5), cost_cents=999, channel=Channel.ML))  # coberto pela fatura
+    db.add(AdDaily(campaign_id="shopee", day=date(YEAR, 1, 5), cost_cents=400, channel=Channel.SHOPEE))
+    db.commit()
+    r = year_report(db, YEAR)
+    assert r.months[0].ads == 18000 + 400
+    assert r.coverage.ads_since == {Channel.ML: date(YEAR, 1, 1), Channel.SHOPEE: date(YEAR, 1, 5)}
+
+
+class FakeShopeeAds:
+    def __init__(self):
+        self.calls = []
+
+    def get_ads_daily(self, start, end):
+        self.calls.append((start, end))
+        return [{"date": end.strftime("%d-%m-%Y"), "expense": 12.5}]
+
+
+def test_shopee_ads_volta_ate_6_meses_um_mes_por_vez(db):
+    client = FakeShopeeAds()
+    for _ in range(5):
+        fetch_shopee_ads(db, client)
+    limit = local_today() - timedelta(days=179)
+    assert client.calls[0][1] == local_today() and client.calls[-1][0] == limit
+    assert all((end - start).days <= 29 and start < end for start, end in client.calls)
+    assert fetch_shopee_ads(db, client) == {"shopee_ads": 0} and len(client.calls) == 6
+    assert db.query(AdDaily).filter_by(channel=Channel.SHOPEE).count() == 6
+
+
+def test_cliente_do_ml_le_a_fatura():
+    with respx.mock(base_url=BASE_URL) as mock:
+        periods = mock.get("/billing/integration/monthly/periods").mock(
+            return_value=httpx.Response(200, json={"results": [{"key": "2026-01-01"}]}))
+        summary = mock.get("/billing/integration/periods/key/2026-01-01/summary/details").mock(
+            return_value=httpx.Response(200, json={"bill_includes": {"charges": []}}))
+        with MLClient(FakeTokens()) as client:
+            assert client.get_billing_periods(12) == [{"key": "2026-01-01"}]
+            assert client.get_billing_summary("2026-01-01") == {"bill_includes": {"charges": []}}
+        params = periods.calls[0].request.url.params
+        assert params["group"] == "ML" and params["document_type"] == "BILL" and params["limit"] == "12"
+        assert summary.called

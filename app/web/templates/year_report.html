@@ -44,7 +44,9 @@
 {% set notes = [] %}
 {% if r.coverage.missing_cost %}{% set _ = notes.append(r.coverage.missing_cost|plural('venda') ~ ' com produto sem custo cadastrado (o custo delas conta como zero; cadastre em Produtos).') %}{% endif %}
 {% if not t.expenses %}{% set _ = notes.append('Nenhuma despesa lançada: o lucro do ano ainda não desconta aluguel, salários etc. (Financeiro → Despesas).') %}{% endif %}
-{% if r.coverage.ads_since and r.coverage.ads_since.month > 1 %}{% set _ = notes.append('Publicidade: o painel tem os gastos desde ' ~ r.coverage.ads_since.strftime('%d/%m') ~ '; antes disso ela não entra na conta.') %}{% elif not r.coverage.ads_since %}{% set _ = notes.append('Publicidade: nenhum gasto guardado neste ano, ela não entra na conta.') %}{% endif %}
+{% for ch in connected %}{% set since = r.coverage.ads_since.get(ch) %}{% set nome = 'do Mercado Livre' if ch == 'ml' else 'da Shopee' %}{% set antes = ' A Shopee só informa os últimos 6 meses: se anunciou antes, lance o gasto em Despesas.' if ch == 'shopee' else '' %}
+{% if not since %}{% set _ = notes.append('Publicidade ' ~ nome ~ ': nenhum gasto encontrado neste ano ainda.' ~ antes) %}{% elif since > r.year_start %}{% set _ = notes.append('Publicidade ' ~ nome ~ ': o painel tem os gastos desde ' ~ since.strftime('%d/%m') ~ '; antes disso ela não entra na conta.' ~ antes) %}{% endif %}
+{% endfor %}
 {% if notes %}<ul class="year-notes small muted">{% for n in notes %}<li>{{ n }}</li>{% endfor %}</ul>{% endif %}
 
 <section class="card" aria-labelledby="year-months-title">

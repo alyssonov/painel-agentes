@@ -25,7 +25,7 @@ from sqlalchemy.orm import Session, sessionmaker
 
 from app.core.db import utcnow
 from app.core.timeutil import local_day_bounds_utc, local_today
-from app.integrations.errors import IntegrationError, NotConnected
+from app.integrations.errors import AuthExpired, IntegrationError, NotConnected, TemporaryError
 from app.integrations.mercadolivre.auth import MLTokenProvider, get_ml_account
 from app.integrations.mercadolivre.client import MLClient
 from app.integrations.mercadolivre.mapping import order_fee_cents
@@ -35,7 +35,10 @@ from app.integrations.shopee.auth import ShopeeTokenProvider, get_shopee_account
 from app.integrations.shopee.client import ShopeeClient, from_timestamp
 from app.integrations.shopee.mapping import NO_ESCROW, income_from
 from app.integrations.shopee.mapping import to_cents as shopee_cents
-from app.models import YearSale
+from app.models import AdDaily, AdsBilling, YearSale
+from app.sync.ml_ads import apply_metrics
+from app.sync.shopee_ads import CAMPAIGN as SHOPEE_ADS_CAMPAIGN
+from app.sync.shopee_ads import _parse_day as shopee_ads_day
 from app.models.enums import Channel
 from app.services.store_settings import get_setting, set_setting
 
@@ -49,6 +52,12 @@ SHOPEE_WINDOWS_PER_RUN = 4
 SHOPEE_ESCROW_PER_RUN = 120  # tarifas da Shopee: uma consulta por pedido
 REFRESH_BACK = timedelta(days=3)  # ano já lido: relê os últimos dias (vendas novas e mudanças)
 ML_SKIP = {"cancelled", "invalid"}
+BILLING_EVERY = timedelta(hours=20)  # a doc. da fatura recomenda poucas consultas: 1 por dia basta
+BILLING_KEY = "ano_fatura_ml"  # quando a fatura do ML foi lida pela última vez
+ADS_TYPE = "PADS"  # "Campanhas de publicidade - Product Ads" na fatura do ML
+SHOPEE_ADS_BACK = timedelta(days=179)  # Shopee Ads: a API só volta 6 meses
+SHOPEE_ADS_WINDOW = timedelta(days=29)  # e no máximo 1 mês por consulta
+SHOPEE_ADS_KEY = "ano_ads_shopee"  # dia mais antigo de Shopee Ads já lido
 
 
 def year_bounds(year: int) -> tuple[datetime, datetime]:
@@ -219,6 +228,95 @@ def fetch_shopee(db: Session, client: ShopeeClient, year: int, now: datetime) ->
 
 # --- Rodada --------------------------------------------------------------------------------
 
+def _day(value) -> date | None:
+    try:
+        return date.fromisoformat(str(value)[:10])
+    except ValueError:
+        return None
+
+
+def _ads_amount(rows) -> int:
+    return sum(round(float(r.get("amount") or 0) * 100) for r in rows or []
+               if isinstance(r, dict) and str(r.get("type") or "").upper() == ADS_TYPE)
+
+
+def fetch_ml_billing(db: Session, client: MLClient, now: datetime) -> dict[str, int]:
+    """Publicidade (Product Ads) dos últimos 12 períodos da fatura do ML, uma vez por dia.
+
+    Períodos fechados não mudam: são lidos uma vez só. O período aberto é relido."""
+    last = get_setting(db, BILLING_KEY)
+    if last and now - datetime.fromisoformat(last) < BILLING_EVERY:
+        return {}
+    read = 0
+    try:
+        periods = client.get_billing_periods(12)
+    except (TemporaryError, AuthExpired):
+        raise
+    except IntegrationError as exc:  # ex.: conta sem permissão de faturamento — tenta de novo amanhã
+        logger.warning("Relatório do ano: fatura do Mercado Livre indisponível (%s).", exc)
+        set_setting(db, BILLING_KEY, now.isoformat())
+        set_setting(db, BILLING_KEY + "_erro", str(exc)[:200])
+        db.commit()
+        return {"ml_fatura_erro": 1}
+    for period in periods:
+        key = str(period.get("key") or "")[:10]
+        dates = period.get("period") or {}
+        start, end = _day(dates.get("date_from")), _day(dates.get("date_to"))
+        if not key or not start or not end:
+            continue
+        row = db.scalar(select(AdsBilling).where(AdsBilling.channel == Channel.ML,
+                                                 AdsBilling.period_key == key))
+        if row is not None and row.closed:
+            continue
+        summary = client.get_billing_summary(key)
+        bill = summary.get("bill_includes") or {}
+        cost = _ads_amount(bill.get("charges")) - _ads_amount(bill.get("bonuses"))
+        if row is None:
+            row = AdsBilling(channel=Channel.ML, period_key=key, date_from=start, date_to=end)
+            db.add(row)
+        row.date_from, row.date_to, row.cost_cents = start, end, max(cost, 0)
+        row.closed = str(period.get("period_status") or "").upper() == "CLOSED"
+        read += 1
+    set_setting(db, BILLING_KEY, now.isoformat())
+    set_setting(db, BILLING_KEY + "_erro", None)
+    db.commit()
+    return {"ml_fatura": read}
+
+
+def fetch_shopee_ads(db: Session, client: ShopeeClient, windows: int = 2) -> dict[str, int]:
+    """Shopee Ads dos últimos 6 meses (o limite da API), 1 mês por consulta, do mais novo
+    para o mais antigo. A sincronização de sempre continua cuidando dos dias recentes."""
+    today = local_today()
+    limit = today - SHOPEE_ADS_BACK
+    saved = _day(get_setting(db, SHOPEE_ADS_KEY) or "")
+    end = (saved - timedelta(days=1)) if saved else today
+    read = 0
+    for _ in range(windows):
+        if end <= limit:
+            break
+        start = max(limit, end - SHOPEE_ADS_WINDOW)
+        for item in client.get_ads_daily(start, end):
+            day = shopee_ads_day(item.get("date"))
+            if day is None:
+                continue
+            row = db.scalar(select(AdDaily).where(AdDaily.channel == Channel.SHOPEE,
+                                                  AdDaily.campaign_id == SHOPEE_ADS_CAMPAIGN,
+                                                  AdDaily.day == day))
+            if row is None:
+                row = AdDaily(channel=Channel.SHOPEE, campaign_id=SHOPEE_ADS_CAMPAIGN, day=day)
+                db.add(row)
+            apply_metrics(row, {"cost": item.get("expense"), "total_amount": item.get("broad_gmv"),
+                                "direct_amount": item.get("direct_gmv"), "clicks": item.get("clicks"),
+                                "prints": item.get("impression"),
+                                "units_quantity": item.get("broad_item_sold"),
+                                "advertising_items_quantity": item.get("broad_order")})
+            read += 1
+        set_setting(db, SHOPEE_ADS_KEY, start.isoformat())
+        db.commit()
+        end = start - timedelta(days=1)
+    return {"shopee_ads": read}
+
+
 def run_year_history(session_factory: sessionmaker[Session], year: int | None = None, *,
                      ml_factory: Callable[[], MLClient] | None = None,
                      shopee_factory: Callable[[str], ShopeeClient] | None = None) -> dict[str, int]:
@@ -240,6 +338,8 @@ def run_year_history(session_factory: sessionmaker[Session], year: int | None = 
                 sid = seller_id or str((client.get_me() or {}).get("id") or "")
                 if sid:
                     counts.update(fetch_ml(db, client, sid, year, now))
+            with make() as client, session_factory() as db:
+                counts.update(fetch_ml_billing(db, client, now))
         except (IntegrationError, NotConnected) as exc:
             logger.warning("Relatório do ano: leitura do Mercado Livre parou (%s). Continua na próxima rodada.", exc)
             counts["ml_erro"] = 1
@@ -248,6 +348,7 @@ def run_year_history(session_factory: sessionmaker[Session], year: int | None = 
             make_shopee = shopee_factory or (lambda shop: ShopeeClient(ShopeeTokenProvider(session_factory), shop))
             with make_shopee(shop_id) as client, session_factory() as db:
                 counts.update(fetch_shopee(db, client, year, now))
+                counts.update(fetch_shopee_ads(db, client))
         except (IntegrationError, NotConnected) as exc:
             logger.warning("Relatório do ano: leitura da Shopee parou (%s). Continua na próxima rodada.", exc)
             counts["shopee_erro"] = 1

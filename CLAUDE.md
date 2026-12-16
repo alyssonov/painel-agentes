@@ -160,7 +160,8 @@ automáticas, nada manual).
   busca `app/sync/year_history.py` (worker, a cada 10 min, em fatias: ML 1 mês por vez em /orders/search e
   frete em /shipments/{id}/costs; Shopee 15 dias por vez + escrow; andamento em store_settings
   `ano_<ano>_ml|shopee`). Contas em `app/services/year_report.py` (custo da época, kit "2x123/1x456",
-  impostos, outros custos, publicidade guardada e despesas). Não mistura com `orders` (Olist).
+  impostos, outros custos, publicidade e despesas). Publicidade do ML pela **fatura** (`ads_billing`, encargo PADS, 12 períodos,
+  1 leitura por dia — as métricas do Mercado Ads só voltam 90 dias); Shopee Ads volta 6 meses (limite da API). Não mistura com `orders` (Olist).
 - **Custo na época da venda:** a sincronização do Olist guarda cada mudança de custo em
   `product_cost_changes`; comparações entre meses (ex.: "Margem caiu", `app/services/product_compare.py`)
   usam o custo da época. O Lucro real do dia a dia continua com o custo de hoje.

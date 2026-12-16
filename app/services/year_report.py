@@ -11,11 +11,11 @@ import re
 from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta
 
-from sqlalchemy import func, select
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.timeutil import local_today, to_local
-from app.models import AdDaily, Listing, Product, ProductCostChange, YearSale
+from app.models import AdDaily, AdsBilling, Listing, Product, ProductCostChange, YearSale
 from app.models.enums import Channel
 from app.services.costs import onix_costs, unit_cost
 from app.services.dre import MONTHS, add_months, expenses_for
@@ -86,7 +86,7 @@ class Coverage:
     shopee_until: datetime | None = None
     fees_pending: int = 0  # vendas com tarifa/frete ainda não lidos
     missing_cost: int = 0  # vendas com algum produto sem custo
-    ads_since: date | None = None  # primeiro dia com publicidade guardada
+    ads_since: dict[str, date] = field(default_factory=dict)  # canal → primeiro dia com publicidade
 
 
 @dataclass
@@ -101,6 +101,10 @@ class YearReport:
     has_sales: bool = False
     expense_months: int = 0
     notes: list[str] = field(default_factory=list)
+
+    @property
+    def year_start(self) -> date:
+        return date(self.year, 1, 1)
 
 
 class _Costs:
@@ -209,15 +213,40 @@ def year_report(db: Session, year: int, *, top: int = 10) -> YearReport:
                       other=other if new_pack and sale.revenue_cents > 0 else 0)
         month.add(part)
         ch.add(part)
-    # Publicidade (Mercado Ads + Shopee Ads) guardada, mês a mês, e por canal.
-    ads_rows = db.execute(select(AdDaily.day, AdDaily.channel, AdDaily.cost_cents)
-                          .where(AdDaily.day >= date(year, 1, 1), AdDaily.day <= min(today, date(year, 12, 31)))).all()
-    for day, channel, cost in ads_rows:
-        month = months.get(date(day.year, day.month, 1))
+    # Publicidade, mês a mês e por canal. Mercado Livre: a fatura (12 períodos, dividida pelos
+    # dias de cada período); onde a fatura não cobre, as métricas do Mercado Ads. Shopee: Shopee Ads.
+    year_start, year_end = date(year, 1, 1), min(today, date(year, 12, 31))
+    ads_by_day: dict[tuple[date, str], float] = {}
+    billed: set[date] = set()
+    for bill in db.scalars(select(AdsBilling).where(AdsBilling.date_to >= year_start,
+                                                    AdsBilling.date_from <= year_end)):
+        end = min(bill.date_to, today)
+        days = (end - bill.date_from).days + 1
+        if days <= 0:
+            continue
+        for i in range(days):
+            day = bill.date_from + timedelta(days=i)
+            billed.add(day)
+            key = (day, bill.channel)
+            ads_by_day[key] = ads_by_day.get(key, 0) + bill.cost_cents / days
+    for day, channel, cost in db.execute(select(AdDaily.day, AdDaily.channel, AdDaily.cost_cents)
+                                         .where(AdDaily.day >= year_start, AdDaily.day <= year_end)):
+        if channel == Channel.ML and day in billed:
+            continue
+        ads_by_day[(day, channel)] = ads_by_day.get((day, channel), 0) + (cost or 0)
+    month_ads: dict[tuple[date, str], float] = {}
+    for (day, channel), cost in ads_by_day.items():
+        if year_start <= day <= year_end:
+            key = (date(day.year, day.month, 1), channel)
+            month_ads[key] = month_ads.get(key, 0) + cost
+            since = coverage.ads_since.get(channel)
+            if cost and (since is None or day < since):
+                coverage.ads_since[channel] = day
+    for (first, channel), cost in month_ads.items():
+        month = months.get(first)
         if month is not None:
-            month.ads += cost or 0
-            channels.setdefault(channel, Totals()).ads += cost or 0
-    coverage.ads_since = db.scalar(select(func.min(AdDaily.day)).where(AdDaily.day >= date(year, 1, 1)))
+            month.ads += round(cost)
+            channels.setdefault(channel, Totals()).ads += round(cost)
     expense_months = 0
     for month in months.values():
         month.expenses = sum(e.amount_cents for e in expenses_for(db, month.month))

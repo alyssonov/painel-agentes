@@ -6,7 +6,7 @@ vendas para mostrar o retorno e descontar a publicidade do lucro (DRE).
 
 from datetime import date
 
-from sqlalchemy import BigInteger, Date, Float, Integer, String, UniqueConstraint
+from sqlalchemy import BigInteger, Boolean, Date, Float, Integer, String, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.db import Base, TimestampMixin
@@ -69,3 +69,24 @@ class AdGroup(AdsMetricsMixin, CompanyScoped, TimestampMixin, Base):
     status: Mapped[str | None] = mapped_column(String(20), nullable=True)
     thumbnail: Mapped[str | None] = mapped_column(String(300), nullable=True)
     period_days: Mapped[int] = mapped_column(Integer, default=30)
+
+
+class AdsBilling(CompanyScoped, TimestampMixin, Base):
+    """Publicidade cobrada na fatura do Mercado Livre, por período de faturamento (Relatório do ano).
+
+    As métricas do Product Ads só voltam 90 dias; a fatura (API de faturamento) traz o
+    encargo "Campanhas de publicidade - Product Ads" (tipo PADS) dos últimos 12 períodos.
+    Os períodos não são meses do calendário (ex.: dia 19 a dia 18): o relatório divide o
+    valor pelos dias do período.
+    """
+
+    __tablename__ = "ads_billing"
+    __table_args__ = (UniqueConstraint("company_id", "channel", "period_key"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    channel: Mapped[str] = mapped_column(String(20), default="ml")
+    period_key: Mapped[str] = mapped_column(String(10))  # chave do período na fatura (AAAA-MM-DD)
+    date_from: Mapped[date] = mapped_column(Date)
+    date_to: Mapped[date] = mapped_column(Date)
+    cost_cents: Mapped[int] = mapped_column(BigInteger, default=0)  # PADS cobrado − PADS devolvido
+    closed: Mapped[bool] = mapped_column(Boolean, default=False)  # período fechado (não muda mais)

@@ -232,6 +232,18 @@ class MLClient(ReadOnlyApiClient):
         """
         return self._get(f"/shipments/{shipment_id}/costs", headers={"x-format-new": "true"})
 
+    # Faturamento (doc. oficial "Relatórios de faturamento", consultada em 16/12/2026:
+    # https://developers.mercadolivre.com.br/pt_br/relatorios-de-faturamento). Só leitura.
+    def get_billing_periods(self, limit: int = 12) -> list[dict]:
+        """GET /billing/integration/monthly/periods — últimos períodos da fatura (máx. 12)."""
+        data = self._get("/billing/integration/monthly/periods",
+                         {"group": "ML", "document_type": "BILL", "offset": 0, "limit": limit})
+        return [r for r in (data or {}).get("results") or [] if isinstance(r, dict)]
+
+    def get_billing_summary(self, key: str) -> dict:
+        """GET /billing/integration/periods/key/{key}/summary/details — encargos e bonificações do período."""
+        return self._get(f"/billing/integration/periods/key/{key}/summary/details", {"group": "ML"}) or {}
+
     def get_shipment_sla(self, shipment_id: str) -> dict | None:
         """GET /shipments/{id}/sla — prazo limite para despachar (expected_date)."""
         return self._get(f"/shipments/{shipment_id}/sla")
