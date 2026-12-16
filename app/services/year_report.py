@@ -1,0 +1,243 @@
+"""Relatório do ano: quanto vendeu, quanto lucrou e para onde foi o dinheiro, mês a mês.
+
+As vendas vêm de `year_sales` (lidas direto do Mercado Livre e da Shopee, ver
+`app/sync/year_history.py`), porque o Olist não tem o ano inteiro. O resto segue o DRE do mês:
+custo dos produtos do cadastro (custo da época, quando o Olist registrou a mudança), impostos
+pela alíquota da loja, outros custos por venda, publicidade lida dos marketplaces e as
+despesas lançadas no painel.
+"""
+
+import re
+from dataclasses import dataclass, field
+from datetime import date, datetime, timedelta
+
+from sqlalchemy import func, select
+from sqlalchemy.orm import Session
+
+from app.core.timeutil import local_today, to_local
+from app.models import AdDaily, Listing, Product, ProductCostChange, YearSale
+from app.models.enums import Channel
+from app.services.costs import onix_costs, unit_cost
+from app.services.dre import MONTHS, add_months, expenses_for
+from app.services.products import sku_key
+from app.services.store_settings import get_setting, other_costs_cents
+from app.sync.year_history import progress_key, read_progress, year_bounds
+
+KIT_PART = re.compile(r"^\s*(\d+)\s*x\s*(.+?)\s*$", re.IGNORECASE)
+CHANNEL_LABELS = {Channel.ML: "Mercado Livre", Channel.SHOPEE: "Shopee"}
+
+
+@dataclass
+class Totals:
+    orders: int = 0
+    units: int = 0
+    revenue: int = 0
+    fees: int = 0
+    shipping: int = 0
+    taxes: int = 0
+    cost: int = 0
+    other: int = 0
+    ads: int = 0
+    expenses: int = 0
+
+    @property
+    def gross_profit(self) -> int:
+        """Lucro das vendas: depois de taxas, frete, impostos, custo, outros custos e publicidade."""
+        return self.revenue - self.fees - self.shipping - self.taxes - self.cost - self.other - self.ads
+
+    @property
+    def profit(self) -> int:
+        """Lucro do período: lucro das vendas − despesas lançadas."""
+        return self.gross_profit - self.expenses
+
+    @property
+    def ticket(self) -> int:
+        return round(self.revenue / self.orders) if self.orders else 0
+
+    def pct(self, value: int) -> float | None:
+        return value / self.revenue * 100 if self.revenue else None
+
+    def add(self, other: "Totals") -> None:
+        for name in ("orders", "units", "revenue", "fees", "shipping", "taxes", "cost", "other", "ads", "expenses"):
+            setattr(self, name, getattr(self, name) + getattr(other, name))
+
+
+@dataclass
+class MonthRow(Totals):
+    month: date = date(2000, 1, 1)
+
+    @property
+    def label(self) -> str:
+        return MONTHS[self.month.month - 1]
+
+
+@dataclass
+class ProductRow:
+    title: str
+    units: int = 0
+    revenue: int = 0
+    cost: int = 0
+
+
+@dataclass
+class Coverage:
+    """O que ainda falta ler ou cadastrar (o relatório avisa em vez de esconder)."""
+    ml_until: datetime | None = None
+    shopee_until: datetime | None = None
+    fees_pending: int = 0  # vendas com tarifa/frete ainda não lidos
+    missing_cost: int = 0  # vendas com algum produto sem custo
+    ads_since: date | None = None  # primeiro dia com publicidade guardada
+
+
+@dataclass
+class YearReport:
+    year: int
+    total: Totals
+    months: list[MonthRow]
+    channels: list[tuple[str, Totals]]
+    products: list[ProductRow]
+    coverage: Coverage
+    partial: bool = False  # ano ainda não acabou
+    has_sales: bool = False
+    expense_months: int = 0
+    notes: list[str] = field(default_factory=list)
+
+
+class _Costs:
+    """Custo de cada item vendido: anúncio → produto (ou SKU, ou kit "2x123/1x456"), custo da época."""
+
+    def __init__(self, db: Session) -> None:
+        self.db = db
+        self.products = {p.id: p for p in db.scalars(select(Product))}
+        self.by_sku = {sku_key(p.sku): p.id for p in self.products.values() if p.sku}
+        self.by_listing = {(l.channel, l.external_id): l.product_id
+                           for l in db.scalars(select(Listing).where(Listing.product_id.is_not(None)))}
+        self.onix = onix_costs(db)
+        self.changes: dict[int, list[ProductCostChange]] = {}
+        for change in db.scalars(select(ProductCostChange).order_by(ProductCostChange.changed_at)):
+            self.changes.setdefault(change.product_id, []).append(change)
+
+    def _cost_at(self, product_id: int, when: datetime) -> int:
+        product = self.products.get(product_id)
+        if product is None:
+            return 0
+        if self.onix.get(product_id):
+            return unit_cost(product, self.db)
+        # Custo da época: o "antes" da primeira mudança depois da venda; sem mudança, o de hoje.
+        for change in self.changes.get(product_id, []):
+            if change.changed_at > when:
+                return change.old_cost_cents
+        return product.cost_cents or 0
+
+    def _product_ids(self, channel: str, item: dict) -> list[tuple[int, int]]:
+        """(produto, quantidade por unidade vendida)."""
+        item_id, variation = item.get("item_id"), item.get("variation_id")
+        keys = [f"{item_id}-{variation}"] if variation else []
+        keys.append(str(item_id))
+        for key in keys:
+            pid = self.by_listing.get((channel, key))
+            if pid:
+                return [(pid, 1)]
+        sku = item.get("sku") or ""
+        if sku_key(sku) in self.by_sku:
+            return [(self.by_sku[sku_key(sku)], 1)]
+        parts = []
+        for part in str(sku).split("/"):
+            match = KIT_PART.match(part)
+            pid = self.by_sku.get(sku_key(match.group(2))) if match else None
+            if not pid:
+                return []
+            parts.append((pid, int(match.group(1))))
+        return parts
+
+    def item_cost(self, channel: str, item: dict, when: datetime) -> int | None:
+        """Custo total do item (quantidade × custo). None = produto sem custo cadastrado."""
+        parts = self._product_ids(channel, item)
+        costs = [(self._cost_at(pid, when), qty) for pid, qty in parts]
+        if not costs or any(c <= 0 for c, _ in costs):
+            return None
+        return int(item.get("qty") or 0) * sum(c * qty for c, qty in costs)
+
+
+def _month_of(dt_utc: datetime) -> date:
+    local = to_local(dt_utc)
+    return date(local.year, local.month, 1)
+
+
+def year_report(db: Session, year: int, *, top: int = 10) -> YearReport:
+    first, last = year_bounds(year)
+    today = local_today()
+    tax_rate = float(get_setting(db, "tax_rate_pct") or 0)
+    other = other_costs_cents(db)
+    costs = _Costs(db)
+    last_month = date(year, 12, 1) if today.year > year else date(year, today.month, 1)
+    months = {} if today.year < year else {
+        add_months(date(year, 1, 1), i): MonthRow(month=add_months(date(year, 1, 1), i))
+        for i in range(last_month.month)}
+    channels: dict[str, Totals] = {}
+    products: dict[str, ProductRow] = {}
+    coverage = Coverage(ml_until=read_progress(db, year, Channel.ML),
+                        shopee_until=read_progress(db, year, Channel.SHOPEE))
+    sales = db.scalars(select(YearSale).where(YearSale.sold_at >= first, YearSale.sold_at < last)
+                       .order_by(YearSale.sold_at)).all()
+    packs: set[tuple[str, str]] = set()
+    for sale in sales:
+        month = months.get(_month_of(sale.sold_at))
+        if month is None:
+            continue
+        ch = channels.setdefault(sale.channel, Totals())
+        new_pack = (sale.channel, sale.pack_ref) not in packs
+        packs.add((sale.channel, sale.pack_ref))
+        sale_cost = 0
+        missing = False
+        for item in sale.items or []:
+            cost = costs.item_cost(sale.channel, item, sale.sold_at)
+            missing = missing or cost is None
+            sale_cost += cost or 0
+            key = item.get("sku") or item.get("title") or "?"
+            row = products.setdefault(key, ProductRow(title=item.get("title") or key))
+            row.units += int(item.get("qty") or 0)
+            row.revenue += int(item.get("qty") or 0) * int(item.get("price_cents") or 0)
+            row.cost += cost or 0
+        pending = sale.fee_cents is None or (sale.shipping_cents is None and
+                                             (sale.channel != Channel.ML or sale.shipment_id))
+        coverage.fees_pending += pending
+        coverage.missing_cost += missing
+        part = Totals(orders=int(new_pack), units=sale.units, revenue=sale.revenue_cents,
+                      fees=sale.fee_cents or 0, shipping=sale.shipping_cents or 0,
+                      taxes=round(sale.revenue_cents * tax_rate / 100), cost=sale_cost,
+                      other=other if new_pack and sale.revenue_cents > 0 else 0)
+        month.add(part)
+        ch.add(part)
+    # Publicidade (Mercado Ads + Shopee Ads) guardada, mês a mês, e por canal.
+    ads_rows = db.execute(select(AdDaily.day, AdDaily.channel, AdDaily.cost_cents)
+                          .where(AdDaily.day >= date(year, 1, 1), AdDaily.day <= min(today, date(year, 12, 31)))).all()
+    for day, channel, cost in ads_rows:
+        month = months.get(date(day.year, day.month, 1))
+        if month is not None:
+            month.ads += cost or 0
+            channels.setdefault(channel, Totals()).ads += cost or 0
+    coverage.ads_since = db.scalar(select(func.min(AdDaily.day)).where(AdDaily.day >= date(year, 1, 1)))
+    expense_months = 0
+    for month in months.values():
+        month.expenses = sum(e.amount_cents for e in expenses_for(db, month.month))
+        expense_months += month.expenses > 0
+    total = Totals()
+    for month in months.values():
+        total.add(month)
+    top_rows = sorted(products.values(), key=lambda r: r.revenue, reverse=True)[:top]
+    channel_rows = [(CHANNEL_LABELS.get(k, k), channels[k]) for k in (Channel.ML, Channel.SHOPEE) if k in channels]
+    return YearReport(year=year, total=total, months=list(months.values()), channels=channel_rows,
+                      products=top_rows, coverage=coverage, partial=today.year == year,
+                      has_sales=bool(sales), expense_months=expense_months)
+
+
+def loading(report: YearReport, now: datetime, channels: list[str]) -> bool:
+    """A busca do ano ainda está lendo os marketplaces conectados (`channels`)?"""
+    _, last = year_bounds(report.year)
+    end = min(now, last) - timedelta(days=4)
+    c = report.coverage
+    until = {Channel.ML: c.ml_until, Channel.SHOPEE: c.shopee_until}
+    return any(until.get(ch) is None or until[ch] < end for ch in channels) or c.fees_pending > 0
+
+__all__ = ["year_report", "YearReport", "Totals", "MonthRow", "ProductRow", "Coverage", "loading", "progress_key"]

@@ -51,6 +51,30 @@ def reports_page(request: Request, aba: str = "", db: Session = Depends(get_db),
     }, db=db)
 
 
+@router.get("/ano")
+def year_page(request: Request, ano: int | None = None, db: Session = Depends(get_db),
+              user: User = Depends(current_user)):
+    """Relatório do ano (16/12/2026): vendas lidas direto do Mercado Livre e da Shopee."""
+    from app.core.db import utcnow
+    from app.integrations.mercadolivre.auth import get_ml_account
+    from app.integrations.shopee.auth import get_shopee_account
+    from app.models.enums import Channel
+    from app.services.year_report import loading, year_report
+
+    this_year = local_today().year
+    year = ano if ano in (this_year, this_year - 1) else this_year
+    report = year_report(db, year)
+    ml, shopee = get_ml_account(db), get_shopee_account(db)
+    connected = [ch for ch, acc in ((Channel.ML, ml), (Channel.SHOPEE, shopee)) if acc and acc.access_token_enc]
+    return render(request, "year_report.html", {
+        "r": report, "years": [this_year, this_year - 1], "connected": connected,
+        "is_loading": bool(connected) and loading(report, utcnow(), connected),
+        "until": {"ml": report.coverage.ml_until and to_local(report.coverage.ml_until),
+                  "shopee": report.coverage.shopee_until and to_local(report.coverage.shopee_until)},
+        "aba": "ano",
+    }, db=db)
+
+
 @router.get("/baixar")
 def download(request: Request, tipo: str = "vendas", periodo: str = "mes", de: str = "", ate: str = "",
              formato: str = "planilha", db: Session = Depends(get_db), user: User = Depends(current_user)):

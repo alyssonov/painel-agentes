@@ -37,6 +37,7 @@ from app.fake_data.seed import refresh_demo_if_stale
 from app.sync.ml_sync import run_ml_sync
 from app.automations.runner import run_automations
 from app.sync.shopee_sync import keep_shopee_alive, run_shopee_sync
+from app.sync.year_history import run_year_history
 from app.sync.onix_sync import onix_due, run_onix_sync
 from app.sync.olist_sync import run_olist_sync
 from app.core.text import plural
@@ -68,6 +69,16 @@ def job_sync_ml() -> None:
     run = run_ml_sync(get_sessionmaker())
     if run is not None:
         logger.info("Mercado Livre: sincronização %s %s", run.status, run.counts)
+
+
+def job_year_history() -> None:
+    """Relatório do ano: busca as vendas do ano no Mercado Livre e na Shopee, aos poucos (só leitura)."""
+    try:
+        counts = run_year_history(get_sessionmaker())
+        if counts:
+            logger.info("Relatório do ano: %s", counts)
+    except Exception:  # noqa: BLE001 - o worker nunca pode cair
+        logger.exception("Erro na busca das vendas do ano")
 
 
 def job_shopee_token() -> None:
@@ -205,6 +216,7 @@ def main() -> None:
     scheduler.add_job(job_agent_postsale, "interval", minutes=1, id="agent_postsale",
                       max_instances=1, coalesce=True)
     scheduler.add_job(job_checks, "interval", minutes=5, id="checks", max_instances=1, coalesce=True)
+    scheduler.add_job(job_year_history, "interval", minutes=10, id="year_history", max_instances=1, coalesce=True)
     scheduler.add_job(job_margin, "interval", minutes=60, id="margin", max_instances=1, coalesce=True)
     scheduler.add_job(job_daily_report, "interval", minutes=10, id="daily_report", max_instances=1, coalesce=True)
     scheduler.add_job(job_automations, "interval", minutes=1, id="automations", max_instances=1, coalesce=True)

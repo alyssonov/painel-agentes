@@ -223,18 +223,35 @@ class MLClient(ReadOnlyApiClient):
         """GET /shipments/{id} — situação e tipo logístico do envio."""
         return self._get(f"/shipments/{shipment_id}")
 
+    def get_shipment_costs(self, shipment_id: str) -> dict | None:
+        """GET /shipments/{id}/costs — quanto o envio custou para o vendedor (senders[].cost).
+
+        Doc. oficial "Gerenciamento de envios", seção Costs (consultada em 16/12/2026,
+        https://developers.mercadolivre.com.br/pt_br/gerenciamento-de-envios), com o
+        cabeçalho x-format-new: true.
+        """
+        return self._get(f"/shipments/{shipment_id}/costs", headers={"x-format-new": "true"})
+
     def get_shipment_sla(self, shipment_id: str) -> dict | None:
         """GET /shipments/{id}/sla — prazo limite para despachar (expected_date)."""
         return self._get(f"/shipments/{shipment_id}/sla")
 
-    def iter_orders(self, seller_id: int | str, *, created_from: datetime) -> Iterator[dict]:
-        """GET /orders/search — vendas criadas desde a data (UTC)."""
+    def iter_orders(self, seller_id: int | str, *, created_from: datetime,
+                    created_to: datetime | None = None) -> Iterator[dict]:
+        """GET /orders/search — vendas criadas desde a data (UTC), opcionalmente até outra.
+
+        Doc. oficial "Gerenciamento de vendas" (consultada em 16/12/2026,
+        https://developers.mercadolivre.com.br/pt_br/gerenciamento-de-vendas): filtros
+        order.date_created.from / order.date_created.to; o ML guarda as vendas criadas até
+        12 meses atrás e, na busca como vendedor, deixa de fora as canceladas.
+        """
         offset = 0
+        params = {"seller": seller_id, "order.date_created.from": to_ml_datetime(created_from),
+                  "sort": "date_desc", "limit": ORDERS_PAGE}
+        if created_to is not None:
+            params["order.date_created.to"] = to_ml_datetime(created_to)
         while True:
-            data = self._get("/orders/search", {
-                "seller": seller_id, "order.date_created.from": to_ml_datetime(created_from),
-                "sort": "date_desc", "limit": ORDERS_PAGE, "offset": offset,
-            }) or {}
+            data = self._get("/orders/search", {**params, "offset": offset}) or {}
             results = data.get("results") or []
             yield from results
             offset += len(results)

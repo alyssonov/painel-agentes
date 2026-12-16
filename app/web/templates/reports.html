@@ -6,6 +6,7 @@
 <nav class="segmented segmented-light pricing-tabs" aria-label="Relatórios">
   <a class="seg{% if aba == 'baixar' %} is-active{% endif %}" href="/relatorios"{% if aba == 'baixar' %} aria-current="page"{% endif %}>Baixar relatórios</a>
   <a class="seg{% if aba == 'email' %} is-active{% endif %}" href="/relatorios?aba=email"{% if aba == 'email' %} aria-current="page"{% endif %}>Por e-mail</a>
+  <a class="seg" href="/relatorios/ano">Relatório do ano</a>
 </nav>
 {% if aba == 'baixar' %}
 <section class="card export-card" aria-labelledby="export-title">

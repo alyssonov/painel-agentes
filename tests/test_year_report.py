@@ -1,0 +1,161 @@
+"""Relatório do ano (16/12/2026): vendas lidas direto do Mercado Livre e da Shopee."""
+
+from datetime import date, datetime, timedelta
+
+import httpx
+import respx
+
+from app.core.db import utcnow
+from app.core.timeutil import local_today
+from app.integrations.mercadolivre.client import BASE_URL, MLClient
+from app.models import AdDaily, Expense, Listing, Product, ProductCostChange, YearSale
+from app.models.enums import Channel
+from app.services.store_settings import set_setting
+from app.services.year_report import loading, year_report
+from app.sync.year_history import fetch_ml, fetch_shopee, progress_key, read_progress, year_bounds
+from tests.test_shopee_client import FakeTokens
+
+YEAR = local_today().year
+
+
+def _ml_order(oid, *, pack=None, status="paid", shipment=None, day=None, price=50.0, qty=2, fee=7.5, sku="CAN-01"):
+    day = day or f"{YEAR}-01-10T10:00:00.000-03:00"
+    return {"id": oid, "pack_id": pack, "status": status, "date_created": day,
+            "shipping": {"id": shipment} if shipment else {},
+            "order_items": [{"item": {"id": "MLB1", "variation_id": None, "seller_sku": sku, "title": "Caneca"},
+                             "quantity": qty, "unit_price": price, "sale_fee": fee}]}
+
+
+class FakeML:
+    def __init__(self, orders, costs):
+        self.orders, self.costs, self.calls = orders, costs, []
+
+    def iter_orders(self, seller_id, *, created_from, created_to=None):
+        self.calls.append((created_from, created_to))
+        return iter(self.orders if len(self.calls) == 1 else [])
+
+    def get_shipment_costs(self, shipment_id):
+        return self.costs.get(shipment_id)
+
+
+def test_mercado_livre_guarda_pedidos_frete_uma_vez_por_envio_e_tira_cancelados(db):
+    orders = [_ml_order(1, pack=900, shipment=55), _ml_order(2, pack=900, shipment=55, price=10.0, qty=1),
+              _ml_order(3, status="cancelled", shipment=56)]
+    db.add(YearSale(channel=Channel.ML, order_ref="3", pack_ref="3", sold_at=datetime(YEAR, 1, 5), items=[]))
+    db.commit()
+    client = FakeML(orders, {"55": {"senders": [{"user_id": 42, "cost": 19.9}, {"user_id": 7, "cost": 3}]}})
+    counts = fetch_ml(db, client, "42", YEAR, year_bounds(YEAR)[0] + timedelta(days=70))
+    assert counts == {"ml_pedidos": 2, "ml_fretes": 1}
+    rows = {r.order_ref: r for r in db.query(YearSale).all()}
+    assert set(rows) == {"1", "2"}  # o cancelado saiu
+    assert rows["1"].revenue_cents == 10000 and rows["1"].units == 2 and rows["1"].fee_cents == 1500
+    assert rows["1"].pack_ref == "900" and rows["1"].items[0]["sku"] == "CAN-01"
+    assert sorted(r.shipping_cents for r in rows.values()) == [0, 1990]  # frete do envio entra uma vez
+    # Duas fatias de 1 mês por rodada; o andamento fica guardado para a próxima.
+    assert len(client.calls) == 2 and client.calls[0][0] == year_bounds(YEAR)[0]
+    assert read_progress(db, YEAR, Channel.ML) == client.calls[1][1]
+
+
+def test_ano_ja_lido_rele_so_os_ultimos_dias(db):
+    first, last = year_bounds(YEAR)
+    now = first + timedelta(days=100)
+    set_setting(db, progress_key(YEAR, Channel.ML), now.isoformat())
+    db.commit()
+    client = FakeML([], {})
+    fetch_ml(db, client, "42", YEAR, now)
+    assert client.calls == [(now - timedelta(days=3), now)]
+
+
+class FakeShopee:
+    def __init__(self):
+        self.windows = []
+
+    def iter_order_sns(self, start, end, *, field):
+        assert field == "create_time"
+        self.windows.append((start, end))
+        return iter(["SN1", "SN2"] if len(self.windows) == 1 else [])
+
+    def get_order_details(self, sns, fields):
+        ts = int((year_bounds(YEAR)[0] + timedelta(days=3)).timestamp())
+        return [{"order_sn": "SN1", "order_status": "COMPLETED", "create_time": ts,
+                 "item_list": [{"item_id": 5, "model_id": 0, "item_sku": "GAR-01", "item_name": "Garrafa",
+                                "model_quantity_purchased": 3, "model_discounted_price": 20.0}]},
+                {"order_sn": "SN2", "order_status": "CANCELLED", "create_time": ts, "item_list": []}]
+
+    def get_escrow_detail(self, order_sn):
+        return {"order_income": {"commission_fee": 6.0, "service_fee": 3.0, "escrow_amount": 45.0,
+                                 "final_shipping_fee": -4.5}}
+
+
+def test_shopee_le_em_fatias_de_15_dias_e_le_tarifas(db):
+    client = FakeShopee()
+    counts = fetch_shopee(db, client, YEAR, year_bounds(YEAR)[0] + timedelta(days=200))
+    assert counts == {"shopee_pedidos": 1, "shopee_taxas": 1}
+    assert len(client.windows) == 4 and all(e - s == timedelta(days=15) for s, e in client.windows)
+    row = db.query(YearSale).one()
+    assert (row.order_ref, row.revenue_cents, row.units) == ("SN1", 6000, 3)
+    assert (row.fee_cents, row.net_cents, row.shipping_cents) == (900, 4500, 450)
+
+
+@respx.mock
+def test_cliente_do_ml_filtra_ate_a_data_e_le_custo_do_envio():
+    search = respx.get(f"{BASE_URL}/orders/search").mock(return_value=httpx.Response(
+        200, json={"results": [], "paging": {"total": 0}}))
+    costs = respx.get(f"{BASE_URL}/shipments/55/costs").mock(return_value=httpx.Response(
+        200, json={"senders": [{"user_id": 42, "cost": 8.19}]}))
+    with MLClient(FakeTokens(), sleep=lambda _s: None) as client:
+        list(client.iter_orders("42", created_from=datetime(YEAR, 1, 1), created_to=datetime(YEAR, 2, 1)))
+        assert client.get_shipment_costs("55")["senders"][0]["cost"] == 8.19
+    params = search.calls[0].request.url.params
+    assert params["order.date_created.from"].startswith(f"{YEAR}-01-01") and params["order.date_created.to"].startswith(f"{YEAR}-02-01")
+    assert costs.calls[0].request.headers["x-format-new"] == "true"
+
+
+def _sale(ref, day, items, channel=Channel.ML, fee=1000, shipping=500, pack=None):
+    revenue = sum(i["qty"] * i["price_cents"] for i in items)
+    return YearSale(channel=channel, order_ref=ref, pack_ref=pack or ref, sold_at=day, revenue_cents=revenue,
+                    units=sum(i["qty"] for i in items), fee_cents=fee, shipping_cents=shipping, items=items)
+
+
+def test_relatorio_soma_o_ano_com_custo_da_epoca_kit_e_despesas(db):
+    a = Product(sku="A1", name="Caneca", cost_cents=2000)
+    b = Product(sku="B2", name="Tampa", cost_cents=300)
+    db.add_all([a, b])
+    db.flush()
+    db.add(Listing(channel=Channel.ML, external_id="MLB1", item_id="MLB1", product_id=a.id, title="Caneca", status="active",
+                   synced_at=datetime(YEAR, 1, 1)))
+    # O custo de A subiu em março: venda de janeiro usa o custo antigo (1.500).
+    db.add(ProductCostChange(product_id=a.id, old_cost_cents=1500, new_cost_cents=2000, changed_at=datetime(YEAR, 3, 1)))
+    jan, fev = datetime(YEAR, 1, 15, 15), datetime(YEAR, 2, 10, 15)
+    db.add_all([
+        _sale("1", jan, [{"item_id": "MLB1", "sku": "x", "title": "Caneca", "qty": 2, "price_cents": 5000}]),
+        _sale("2", fev, [{"item_id": "MLB9", "sku": "2x A1/1x B2", "title": "Kit", "qty": 1, "price_cents": 9000}],
+              channel=Channel.SHOPEE, fee=1800, shipping=0),
+        _sale("3", fev, [{"item_id": "MLB8", "sku": "SEM", "title": "Sem custo", "qty": 1, "price_cents": 1000}],
+              fee=None, shipping=None),
+    ])
+    db.add(Expense(name="Aluguel", category="aluguel", amount_cents=10000, recurring=True, start_month=date(YEAR, 1, 1)))
+    db.add(AdDaily(campaign_id="c1", day=date(YEAR, 2, 3), cost_cents=700, channel=Channel.ML))
+    set_setting(db, "tax_rate_pct", 10)
+    db.commit()
+    r = year_report(db, YEAR)
+    jan_row, fev_row = r.months[0], r.months[1]
+    assert jan_row.revenue == 10000 and jan_row.cost == 3000 and jan_row.taxes == 1000
+    assert fev_row.cost == 2 * 1500 + 300  # kit: 2 × A (ainda o custo antigo) + 1 × B
+    assert fev_row.ads == 700 and fev_row.expenses == 10000
+    assert r.total.orders == 3 and r.total.revenue == 20000
+    assert r.coverage.missing_cost == 1 and r.coverage.fees_pending == 1
+    assert len(r.months) == local_today().month and sum(m.expenses for m in r.months) == 10000 * local_today().month
+    assert [name for name, _ in r.channels] == ["Mercado Livre", "Shopee"]
+    assert r.products[0].title == "Caneca" and r.products[0].units == 2
+    assert jan_row.profit == 10000 - 1000 - 500 - 1000 - 3000 - 10000
+    assert loading(r, utcnow(), [Channel.ML])  # sem andamento guardado: ainda lendo
+
+
+def test_pagina_do_relatorio_do_ano(db, logged_client):
+    db.add(_sale("1", datetime(YEAR, 1, 15, 15), [{"item_id": "X", "sku": "Z", "title": "Caneca", "qty": 1, "price_cents": 5000}]))
+    db.commit()
+    html = logged_client.get("/relatorios/ano").text
+    assert "Relatório do ano" in html and "Mês a mês" in html and "Janeiro" in html and "Total " + str(YEAR) in html
+    assert "Conecte o Mercado Livre e a Shopee" in html
+    assert 'href="/relatorios/ano"' in logged_client.get("/relatorios").text

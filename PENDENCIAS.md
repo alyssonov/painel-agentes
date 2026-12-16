@@ -7,9 +7,18 @@ ou chaves no chat**: quando for preciso, o passo a passo diz onde colocar
 
 Situações: 🔴 bloqueia algo · 🟡 em andamento · ⚪ ainda não necessário · ✅ resolvido
 
-Última atualização: 04/12/2026
+Última atualização: 16/12/2026
 
 ---
+
+## Relatório do ano (16/12)
+
+| # | O quê | Onde | Situação |
+|---|---|---|---|
+| R1 | Deixar o painel ligado algumas horas: a busca lê as vendas do ano no Mercado Livre e na Shopee aos poucos (a cada 10 minutos). O aviso no topo da página some quando terminar. | Relatórios → Relatório do ano | 🟡 |
+| R2 | Conferir um mês do relatório contra a tela de vendas do Mercado Livre e da Shopee (vendas, tarifas e frete). | Relatórios → Relatório do ano | 🟡 |
+| R3 | Lançar as despesas do ano (aluguel, salários…) desde janeiro, para o "Lucro do ano" descontá-las. | Financeiro → Despesas | 🟡 |
+| R4 | Publicidade: o painel só tem os gastos desde que começou a ler o Mercado Ads e o Shopee Ads; antes disso ela não entra na conta (o relatório avisa). | — | ⚪ |
 
 ## Para conferir agora com dados reais (01/12)
 

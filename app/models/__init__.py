@@ -37,8 +37,9 @@ from app.models.shipment import Shipment
 from app.models.sync import SyncRun
 from app.models.task import Task, TaskDone
 from app.models.user import User
+from app.models.year_sale import YearSale
 
-__all__ = [
+__all__ = ["YearSale", 
     "AdCampaign",
     "AdDaily",
     "ListingCompat",

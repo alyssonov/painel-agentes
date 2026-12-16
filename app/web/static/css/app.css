@@ -1715,3 +1715,10 @@ select.is-open { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent
 .ov-grid #atencao .attention-item { display: grid; grid-template-columns: minmax(0, 1fr); align-content: center; gap: 4px; }
 .ov-grid #atencao .attention-item .sev-pill { justify-self: start; align-self: start; font-size: 10px; padding: 2px 7px; }
 .ov-grid #atencao .attention-detail { -webkit-line-clamp: 1; }
+/* Relatório do ano (16/12/2026). */
+.year-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.year-notes { margin: 0; padding-left: 18px; display: grid; gap: 4px; }
+.year-table td, .year-table th { white-space: nowrap; }
+.year-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--gap); align-items: start; }
+@media (max-width: 900px) { .year-grid { grid-template-columns: minmax(0, 1fr); } }
+@media print { .year-head, .pricing-tabs { display: none; } }
