@@ -1,5 +1,7 @@
 """Página Relatórios: prévia do relatório de hoje, destinatários, envio de teste e histórico."""
 
+import logging
+
 from fastapi import APIRouter, Depends, Form, Request
 from fastapi.responses import HTMLResponse, RedirectResponse, Response
 from sqlalchemy import select
@@ -63,19 +65,27 @@ def year_page(request: Request, ano: int | None = None, db: Session = Depends(ge
     from app.services.year_report import loading, year_report
     from app.sync.year_history import error_key
 
-    this_year = local_today().year
-    year = ano if ano in (this_year, this_year - 1) else this_year
-    report = year_report(db, year)
-    ml, shopee = get_ml_account(db), get_shopee_account(db)
-    connected = [ch for ch, acc in ((Channel.ML, ml), (Channel.SHOPEE, shopee)) if acc and acc.access_token_enc]
-    return render(request, "year_report.html", {
-        "r": report, "years": [this_year, this_year - 1], "connected": connected,
-        "is_loading": bool(connected) and loading(report, utcnow(), connected),
-        "until": {"ml": report.coverage.ml_until and to_local(report.coverage.ml_until),
-                  "shopee": report.coverage.shopee_until and to_local(report.coverage.shopee_until)},
-        "errors": {ch: get_setting(db, error_key(year, ch)) for ch in connected},
-        "aba": "ano",
-    }, db=db)
+    try:
+        this_year = local_today().year
+        year = ano if ano in (this_year, this_year - 1) else this_year
+        report = year_report(db, year)
+        ml, shopee = get_ml_account(db), get_shopee_account(db)
+        connected = [ch for ch, acc in ((Channel.ML, ml), (Channel.SHOPEE, shopee)) if acc and acc.access_token_enc]
+        return render(request, "year_report.html", {
+            "r": report, "years": [this_year, this_year - 1], "connected": connected,
+            "is_loading": bool(connected) and loading(report, utcnow(), connected),
+            "until": {"ml": report.coverage.ml_until and to_local(report.coverage.ml_until),
+                      "shopee": report.coverage.shopee_until and to_local(report.coverage.shopee_until)},
+            "errors": {ch: get_setting(db, error_key(year, ch)) for ch in connected},
+            "aba": "ano",
+        }, db=db)
+    except Exception as exc:  # noqa: BLE001 - mostra o motivo em vez de "Internal Server Error"
+        logging.getLogger("relatorio.ano").exception("Erro ao montar o Relatório do ano")
+        db.rollback()
+        return render(request, "year_report_error.html", {
+            "error": f"{type(exc).__name__}: {str(exc).splitlines()[0][:300] if str(exc) else ''}",
+            "missing_table": "no such table" in str(exc) or "does not exist" in str(exc),
+            "aba": "ano"}, db=db, status_code=200)
 
 
 @router.get("/baixar")

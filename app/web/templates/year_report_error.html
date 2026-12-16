@@ -1,0 +1,17 @@
+{% extends "app_layout.html" %}
+{% block title %}Relatório do ano{% endblock %}
+{% block page_title %}Relatórios{% endblock %}
+{% block page_subtitle %}<p class="muted">Quanto vendeu e quanto lucrou no ano, com as vendas lidas direto do Mercado Livre e da Shopee.</p>{% endblock %}
+{% block content %}
+<nav class="segmented segmented-light pricing-tabs" aria-label="Relatórios">
+  <a class="seg" href="/relatorios">Baixar relatórios</a>
+  <a class="seg" href="/relatorios?aba=email">Por e-mail</a>
+  <a class="seg is-active" href="/relatorios/ano" aria-current="page">Relatório do ano</a>
+</nav>
+{% if missing_table %}
+<p class="notice">O banco de dados ainda não foi atualizado para esta versão. Feche a janela preta do painel e abra de novo pelo "Iniciar painel" (ele atualiza o banco ao ligar).</p>
+{% else %}
+<p class="notice">Não deu para montar o Relatório do ano. Tire uma foto desta mensagem e mande para o suporte.</p>
+{% endif %}
+<p class="small muted">Detalhe: {{ error }}</p>
+{% endblock %}

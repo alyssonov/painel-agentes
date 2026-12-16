@@ -259,3 +259,14 @@ def test_parada_da_busca_aparece_na_pagina(db, logged_client, monkeypatch):
     db.expire_all()
     from app.services.store_settings import get_setting
     assert get_setting(db, year_history.error_key(YEAR, Channel.ML)) == "sem permissão"
+
+
+def test_erro_no_relatorio_mostra_o_motivo(db, logged_client, monkeypatch):
+    import app.services.year_report as yr
+
+    def boom(*a, **k):
+        raise RuntimeError("no such table: ads_billing")
+
+    monkeypatch.setattr(yr, "year_report", boom)
+    r = logged_client.get("/relatorios/ano")
+    assert r.status_code == 200 and "Feche a janela preta" in r.text and "no such table" in r.text
