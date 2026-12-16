@@ -226,8 +226,12 @@ def manual_ads(db: Session, year: int) -> dict[str, dict[str, int]]:
             if ch in (Channel.ML, Channel.SHOPEE)}
 
 
-def year_report(db: Session, year: int, *, top: int = 10, top_by: str = "valor") -> YearReport:
-    """Relatório do ano. `top_by`: \"valor\" (vendas em R$) ou \"unidades\" para os mais vendidos."""
+def year_report(db: Session, year: int, *, top: int = 10, top_by: str = "valor",
+                channel: str | None = None) -> YearReport:
+    """Relatório do ano. `top_by`: \"valor\" (vendas em R$) ou \"unidades\" para os mais vendidos.
+
+    `channel` ("ml" ou "shopee"): só as vendas e a publicidade daquele marketplace; as despesas
+    são da empresa toda e ficam de fora (zero)."""
     first, last = year_bounds(year)
     today = local_today()
     tax_rate = float(get_setting(db, "tax_rate_pct") or 0)
@@ -243,8 +247,10 @@ def year_report(db: Session, year: int, *, top: int = 10, top_by: str = "valor")
     products: dict[str, ProductRow] = {}
     coverage = Coverage(ml_until=read_progress(db, year, Channel.ML),
                         shopee_until=read_progress(db, year, Channel.SHOPEE))
-    sales = db.scalars(select(YearSale).where(YearSale.sold_at >= first, YearSale.sold_at < last)
-                       .order_by(YearSale.sold_at)).all()
+    query = select(YearSale).where(YearSale.sold_at >= first, YearSale.sold_at < last)
+    if channel:
+        query = query.where(YearSale.channel == channel)
+    sales = db.scalars(query.order_by(YearSale.sold_at)).all()
     packs: set[tuple[str, str]] = set()
     for sale in sales:
         month = months.get(_month_of(sale.sold_at))
@@ -303,39 +309,39 @@ def year_report(db: Session, year: int, *, top: int = 10, top_by: str = "valor")
             billed.add(day)
             key = (day, bill.channel)
             ads_by_day[key] = ads_by_day.get(key, 0) + bill.cost_cents / days
-    for day, channel, cost in db.execute(select(AdDaily.day, AdDaily.channel, AdDaily.cost_cents)
+    for day, ad_ch, cost in db.execute(select(AdDaily.day, AdDaily.channel, AdDaily.cost_cents)
                                          .where(AdDaily.day >= year_start, AdDaily.day <= year_end)):
-        if channel == Channel.ML and day in billed:
+        if ad_ch == Channel.ML and day in billed:
             continue
-        ads_by_day[(day, channel)] = ads_by_day.get((day, channel), 0) + (cost or 0)
+        ads_by_day[(day, ad_ch)] = ads_by_day.get((day, ad_ch), 0) + (cost or 0)
     month_ads: dict[tuple[date, str], float] = {}
-    for (day, channel), cost in ads_by_day.items():
+    for (day, ad_ch), cost in ads_by_day.items():
         if year_start <= day <= year_end:
-            key = (date(day.year, day.month, 1), channel)
+            key = (date(day.year, day.month, 1), ad_ch)
             month_ads[key] = month_ads.get(key, 0) + cost
-            since = coverage.ads_since.get(channel)
+            since = coverage.ads_since.get(ad_ch)
             if cost and (since is None or day < since):
-                coverage.ads_since[channel] = day
+                coverage.ads_since[ad_ch] = day
     # Publicidade lançada à mão (meses que a API não informa — a Shopee só volta 6 meses):
     # onde há valor lançado, ele substitui o que veio da API naquele mês e marketplace.
     manual = manual_ads(db, year)
-    for channel, values in manual.items():
+    for ad_ch, values in manual.items():
         for key, cents in values.items():
             first_day = date.fromisoformat(key + "-01")
             if first_day in months:
-                month_ads[(first_day, channel)] = cents
-    for (first, channel), cost in month_ads.items():
+                month_ads[(first_day, ad_ch)] = cents
+    for (first, ad_channel), cost in month_ads.items():
         month = months.get(first)
-        if month is not None:
+        if month is not None and (not channel or ad_channel == channel):
             month.ads += round(cost)
-            month.ads_by[channel] = month.ads_by.get(channel, 0) + round(cost)
-            channels.setdefault(channel, Totals()).ads += round(cost)
+            month.ads_by[ad_channel] = month.ads_by.get(ad_channel, 0) + round(cost)
+            channels.setdefault(ad_channel, Totals()).ads += round(cost)
     expense_months = 0
     manual_exp = manual_expenses(db, year)  # total do mês digitado no relatório substitui o das Despesas
     for month in months.values():
         key = month.month.strftime("%Y-%m")
         month.expenses_registered = sum(e.amount_cents for e in expenses_for(db, month.month))
-        month.expenses = manual_exp[key] if key in manual_exp else month.expenses_registered
+        month.expenses = 0 if channel else (manual_exp[key] if key in manual_exp else month.expenses_registered)
         expense_months += month.expenses > 0
     total = Totals()
     for month in months.values():

@@ -54,7 +54,7 @@ def reports_page(request: Request, aba: str = "", db: Session = Depends(get_db),
 
 
 @router.get("/ano")
-def year_page(request: Request, ano: int | None = None, mais: str = "valor", db: Session = Depends(get_db),
+def year_page(request: Request, ano: int | None = None, mais: str = "valor", canal: str = "", db: Session = Depends(get_db),
               user: User = Depends(current_user)):
     """Relatório do ano (16/12/2026): vendas lidas direto do Mercado Livre e da Shopee."""
     from app.core.db import utcnow
@@ -70,6 +70,8 @@ def year_page(request: Request, ano: int | None = None, mais: str = "valor", db:
         year = ano if ano in (this_year, this_year - 1) else this_year
         top_by = mais if mais in ("valor", "unidades") else "valor"
         report = year_report(db, year, top_by=top_by)
+        canal = canal if canal in (Channel.ML, Channel.SHOPEE) else ""
+        months_report = year_report(db, year, channel=canal) if canal else report
         ml, shopee = get_ml_account(db), get_shopee_account(db)
         connected = [ch for ch, acc in ((Channel.ML, ml), (Channel.SHOPEE, shopee)) if acc and acc.access_token_enc]
         return render(request, "year_report.html", {
@@ -80,6 +82,7 @@ def year_page(request: Request, ano: int | None = None, mais: str = "valor", db:
             "errors": {ch: get_setting(db, error_key(year, ch)) for ch in connected},
             "manual": manual_ads(db, year),
             "top_by": top_by,
+            "canal": canal, "mr": months_report,
             "manual_costs": manual_costs(db),
             "manual_exp": manual_expenses(db, year),
             "billing": get_setting(db, BILLING_INFO) if Channel.ML in connected else None,

@@ -399,3 +399,21 @@ def test_despesa_digitada_por_mes(db, logged_client):
     assert r.months[0].expenses == 5000 and r.months[0].expenses_registered == 10000
     if len(r.months) > 1:
         assert r.months[1].expenses == 10000
+
+
+def test_mes_a_mes_filtra_por_marketplace(db, logged_client):
+    db.add_all([
+        _sale("1", datetime(YEAR, 1, 15, 15), [{"item_id": "A", "sku": "Z", "title": "T", "qty": 1, "price_cents": 5000}]),
+        _sale("S1", datetime(YEAR, 1, 15, 15), [{"item_id": 9, "sku": "Z", "title": "T", "qty": 1, "price_cents": 7000}],
+              channel=Channel.SHOPEE),
+    ])
+    db.add(AdDaily(campaign_id="shopee", day=date(YEAR, 1, 5), cost_cents=400, channel=Channel.SHOPEE))
+    db.add(AdDaily(campaign_id="c1", day=date(YEAR, 1, 6), cost_cents=250, channel=Channel.ML))
+    db.add(Expense(name="Aluguel", category="aluguel", amount_cents=10000, recurring=True, start_month=date(YEAR, 1, 1)))
+    db.commit()
+    shopee = year_report(db, YEAR, channel=Channel.SHOPEE)
+    assert shopee.months[0].revenue == 7000 and shopee.months[0].ads == 400 and shopee.months[0].expenses == 0
+    assert year_report(db, YEAR).months[0].revenue == 12000
+    html = logged_client.get("/relatorios/ano?canal=shopee").text
+    assert "Só as vendas e a publicidade da Shopee" in html and 'canal=shopee#year-months-title" aria-current="true"' in html
+    assert "R$ 70,00" in html
