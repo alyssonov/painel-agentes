@@ -65,6 +65,7 @@ class Totals:
 @dataclass
 class MonthRow(Totals):
     month: date = date(2000, 1, 1)
+    ads_by: dict[str, int] = field(default_factory=dict)  # publicidade do mês por marketplace
 
     @property
     def label(self) -> str:
@@ -250,6 +251,7 @@ def year_report(db: Session, year: int, *, top: int = 10) -> YearReport:
         month = months.get(first)
         if month is not None:
             month.ads += round(cost)
+            month.ads_by[channel] = month.ads_by.get(channel, 0) + round(cost)
             channels.setdefault(channel, Totals()).ads += round(cost)
     expense_months = 0
     for month in months.values():

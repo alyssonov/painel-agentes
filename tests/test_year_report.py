@@ -316,3 +316,12 @@ def test_por_marketplace_mostra_tarifas_ainda_nao_lidas(db, logged_client):
     db.commit()
     assert year_report(db, YEAR).coverage.fees_pending_by == {Channel.SHOPEE: 1}
     assert "faltam 1 venda" in logged_client.get("/relatorios/ano").text
+
+
+def test_publicidade_por_mes_e_marketplace(db, logged_client):
+    db.add(AdDaily(campaign_id="shopee", day=date(YEAR, 1, 5), cost_cents=400, channel=Channel.SHOPEE))
+    db.add(AdDaily(campaign_id="c1", day=date(YEAR, 1, 6), cost_cents=250, channel=Channel.ML))
+    db.add(_sale("1", datetime(YEAR, 1, 15, 15), [{"item_id": "X", "sku": "Z", "title": "T", "qty": 1, "price_cents": 5000}]))
+    db.commit()
+    assert year_report(db, YEAR).months[0].ads_by == {Channel.SHOPEE: 400, Channel.ML: 250}
+    assert "Publicidade mês a mês, por marketplace" in logged_client.get("/relatorios/ano").text

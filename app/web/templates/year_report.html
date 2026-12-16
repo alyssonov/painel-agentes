@@ -81,9 +81,10 @@
     <h2 id="year-ch-title" class="card-title">Por marketplace</h2>
     <div class="table-wrap">
       <table class="table">
-        <thead><tr><th>Marketplace</th><th class="num">Pedidos</th><th class="num">Vendas</th><th class="num">Taxas e frete</th><th class="num">Lucro das vendas</th></tr></thead>
+        <thead><tr><th>Marketplace</th><th class="num">Pedidos</th><th class="num">Vendas</th><th class="num">Taxas e frete</th><th class="num">Publicidade</th><th class="num">Lucro das vendas</th></tr></thead>
         <tbody>{% for name, c in r.channels %}
           <tr><td>{{ name }}</td><td class="num">{{ c.orders }}</td><td class="num">{{ c.revenue|brl }}</td><td class="num">{{ (c.fees + c.shipping)|brl }}{% set pend = r.coverage.fees_pending_by.get('ml' if name == 'Mercado Livre' else 'shopee', 0) %}{% if pend %}<br><span class="small muted">faltam {{ pend|plural('venda') }}</span>{% endif %}</td>
+            <td class="num">{{ c.ads|brl }}</td>
             <td class="num"><strong class="{{ 'text-danger' if c.gross_profit < 0 }}">{{ c.gross_profit|brl }}</strong> <span class="muted small">{{ c.pct(c.gross_profit)|pct if c.revenue else '' }}</span></td></tr>
         {% endfor %}</tbody>
       </table>
@@ -103,6 +104,15 @@
 </div>
 {% endif %}
 
+{% if r.total.ads %}
+<details class="howto">
+  <summary>Publicidade mês a mês, por marketplace</summary>
+  <div class="table-wrap"><table class="table small">
+    <thead><tr><th>Mês</th><th class="num">Mercado Livre</th><th class="num">Shopee</th></tr></thead>
+    <tbody>{% for m in r.months %}<tr><td>{{ m.label }}</td><td class="num">{{ m.ads_by.get('ml', 0)|brl }}</td><td class="num">{{ m.ads_by.get('shopee', 0)|brl }}</td></tr>{% endfor %}</tbody>
+  </table></div>
+</details>
+{% endif %}
 {% if 'ml' in connected %}
 <details class="howto">
   <summary>De onde vem a publicidade do Mercado Livre?</summary>
