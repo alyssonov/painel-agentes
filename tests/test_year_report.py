@@ -342,3 +342,15 @@ def test_publicidade_lancada_a_mao_substitui_o_mes(db, logged_client):
     month = year_report(db, YEAR).months[0]
     assert month.ads_by == {"shopee": 123450} and month.ads == 123450
     assert 'value="1.234,50"' in logged_client.get("/relatorios/ano").text
+
+
+def test_mais_vendidos_por_valor_ou_unidades(db, logged_client):
+    db.add_all([
+        _sale("1", datetime(YEAR, 1, 15, 15), [{"item_id": "A", "sku": "CARO", "title": "Caro", "qty": 1, "price_cents": 90000}]),
+        _sale("2", datetime(YEAR, 1, 16, 15), [{"item_id": "B", "sku": "BARATO", "title": "Barato", "qty": 9, "price_cents": 1000}]),
+    ])
+    db.commit()
+    assert year_report(db, YEAR).products[0].title == "Caro"
+    assert year_report(db, YEAR, top_by="unidades").products[0].title == "Barato"
+    html = logged_client.get("/relatorios/ano?mais=unidades").text
+    assert html.index("Barato") < html.index("Caro") and 'mais=unidades#year-top-title" aria-current="true"' in html

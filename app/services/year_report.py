@@ -181,7 +181,8 @@ def manual_ads(db: Session, year: int) -> dict[str, dict[str, int]]:
             if ch in (Channel.ML, Channel.SHOPEE)}
 
 
-def year_report(db: Session, year: int, *, top: int = 10) -> YearReport:
+def year_report(db: Session, year: int, *, top: int = 10, top_by: str = "valor") -> YearReport:
+    """Relatório do ano. `top_by`: \"valor\" (vendas em R$) ou \"unidades\" para os mais vendidos."""
     first, last = year_bounds(year)
     today = local_today()
     tax_rate = float(get_setting(db, "tax_rate_pct") or 0)
@@ -279,7 +280,10 @@ def year_report(db: Session, year: int, *, top: int = 10) -> YearReport:
     total = Totals()
     for month in months.values():
         total.add(month)
-    top_rows = sorted(products.values(), key=lambda r: r.revenue, reverse=True)[:top]
+    if top_by == "unidades":
+        top_rows = sorted(products.values(), key=lambda r: (r.units, r.revenue), reverse=True)[:top]
+    else:
+        top_rows = sorted(products.values(), key=lambda r: (r.revenue, r.units), reverse=True)[:top]
     channel_rows = [(CHANNEL_LABELS.get(k, k), channels[k]) for k in (Channel.ML, Channel.SHOPEE) if k in channels]
     return YearReport(year=year, total=total, months=list(months.values()), channels=channel_rows,
                       products=top_rows, coverage=coverage, partial=today.year == year,

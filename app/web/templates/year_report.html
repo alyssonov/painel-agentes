@@ -11,7 +11,7 @@
 </nav>
 
 <div class="year-head">
-  <form method="get" action="/relatorios/ano" class="inline-form hist-filters">
+  <form method="get" action="/relatorios/ano" class="inline-form hist-filters"><input type="hidden" name="mais" value="{{ top_by }}">
     <label class="field field-inline"><span>Ano</span>
       <select name="ano">{% for y in years %}<option value="{{ y }}"{% if y == r.year %} selected{% endif %}>{{ y }}</option>{% endfor %}</select></label>
   </form>
@@ -91,7 +91,14 @@
     </div>
   </section>
   <section class="card" aria-labelledby="year-top-title">
-    <h2 id="year-top-title" class="card-title">Mais vendidos do ano</h2>
+    <div class="card-head">
+      <h2 id="year-top-title" class="card-title">Mais vendidos do ano</h2>
+      <div class="segmented segmented-mini" role="group" aria-label="Ordenar por">
+        {% for value, label in [('valor', 'Valor'), ('unidades', 'Unidades')] %}
+        <a class="seg{% if top_by == value %} is-active{% endif %}" href="/relatorios/ano?ano={{ r.year }}&amp;mais={{ value }}#year-top-title"{% if top_by == value %} aria-current="true"{% endif %}>{{ label }}</a>
+        {% endfor %}
+      </div>
+    </div>
     <div class="table-wrap">
       <table class="table">
         <thead><tr><th>Produto</th><th class="num">Unidades</th><th class="num">Vendas</th></tr></thead>
