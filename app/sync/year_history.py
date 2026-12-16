@@ -46,10 +46,10 @@ logger = logging.getLogger("sync.ano")
 
 ML_WINDOW = timedelta(days=31)
 ML_WINDOWS_PER_RUN = 2
-ML_COSTS_PER_RUN = 200  # fretes do ML: uma consulta por envio
+ML_COSTS_PER_RUN = 600  # fretes do ML: uma consulta por envio (alguns minutos por rodada)
 SHOPEE_WINDOW = timedelta(days=15)  # máximo aceito pela Shopee
 SHOPEE_WINDOWS_PER_RUN = 4
-SHOPEE_ESCROW_PER_RUN = 120  # tarifas da Shopee: uma consulta por pedido
+SHOPEE_ESCROW_PER_RUN = 600  # tarifas da Shopee: uma consulta por pedido (alguns minutos por rodada)
 REFRESH_BACK = timedelta(days=3)  # ano já lido: relê os últimos dias (vendas novas e mudanças)
 ML_SKIP = {"cancelled", "invalid"}
 BILLING_EVERY = timedelta(hours=20)  # a doc. da fatura recomenda poucas consultas: 1 por dia basta

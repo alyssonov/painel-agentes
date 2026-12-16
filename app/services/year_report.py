@@ -85,6 +85,7 @@ class Coverage:
     ml_until: datetime | None = None
     shopee_until: datetime | None = None
     fees_pending: int = 0  # vendas com tarifa/frete ainda não lidos
+    fees_pending_by: dict[str, int] = field(default_factory=dict)  # canal → vendas com tarifa/frete por ler
     missing_cost: int = 0  # vendas com algum produto sem custo
     ads_since: dict[str, date] = field(default_factory=dict)  # canal → primeiro dia com publicidade
 
@@ -206,6 +207,8 @@ def year_report(db: Session, year: int, *, top: int = 10) -> YearReport:
         pending = sale.fee_cents is None or (sale.shipping_cents is None and
                                              (sale.channel != Channel.ML or bool(sale.shipment_id)))
         coverage.fees_pending += pending
+        if pending:
+            coverage.fees_pending_by[sale.channel] = coverage.fees_pending_by.get(sale.channel, 0) + 1
         coverage.missing_cost += missing
         part = Totals(orders=int(new_pack), units=sale.units, revenue=sale.revenue_cents,
                       fees=sale.fee_cents or 0, shipping=sale.shipping_cents or 0,

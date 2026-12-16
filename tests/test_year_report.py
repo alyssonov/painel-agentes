@@ -308,3 +308,11 @@ def test_fatura_com_erro_tenta_de_novo_na_rodada_seguinte(db):
     now = utcnow()
     assert fetch_ml_billing(db, Denied(), now) == {"ml_fatura_erro": 1}
     assert fetch_ml_billing(db, FakeBilling(), now + timedelta(minutes=10)) == {"ml_fatura": 2}
+
+
+def test_por_marketplace_mostra_tarifas_ainda_nao_lidas(db, logged_client):
+    db.add(YearSale(channel=Channel.SHOPEE, order_ref="S1", pack_ref="S1", sold_at=datetime(YEAR, 1, 5, 15), revenue_cents=1000,
+                    units=1, fee_cents=None, items=[{"item_id": 1, "sku": "Z", "title": "T", "qty": 1, "price_cents": 1000}]))
+    db.commit()
+    assert year_report(db, YEAR).coverage.fees_pending_by == {Channel.SHOPEE: 1}
+    assert "faltam 1 venda" in logged_client.get("/relatorios/ano").text
