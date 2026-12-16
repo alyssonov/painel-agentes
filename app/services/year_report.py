@@ -170,6 +170,17 @@ def _month_of(dt_utc: datetime) -> date:
     return date(local.year, local.month, 1)
 
 
+def manual_key(year: int) -> str:
+    return f"ano_{year}_publicidade_manual"
+
+
+def manual_ads(db: Session, year: int) -> dict[str, dict[str, int]]:
+    """Publicidade lançada à mão: {"shopee": {"2026-01": centavos}, "ml": {...}}."""
+    value = get_setting(db, manual_key(year)) or {}
+    return {ch: {k: int(v) for k, v in (months or {}).items()} for ch, months in value.items()
+            if ch in (Channel.ML, Channel.SHOPEE)}
+
+
 def year_report(db: Session, year: int, *, top: int = 10) -> YearReport:
     first, last = year_bounds(year)
     today = local_today()
@@ -247,6 +258,14 @@ def year_report(db: Session, year: int, *, top: int = 10) -> YearReport:
             since = coverage.ads_since.get(channel)
             if cost and (since is None or day < since):
                 coverage.ads_since[channel] = day
+    # Publicidade lançada à mão (meses que a API não informa — a Shopee só volta 6 meses):
+    # onde há valor lançado, ele substitui o que veio da API naquele mês e marketplace.
+    manual = manual_ads(db, year)
+    for channel, values in manual.items():
+        for key, cents in values.items():
+            first_day = date.fromisoformat(key + "-01")
+            if first_day in months:
+                month_ads[(first_day, channel)] = cents
     for (first, channel), cost in month_ads.items():
         month = months.get(first)
         if month is not None:
@@ -275,4 +294,4 @@ def loading(report: YearReport, now: datetime, channels: list[str]) -> bool:
     until = {Channel.ML: c.ml_until, Channel.SHOPEE: c.shopee_until}
     return any(until.get(ch) is None or until[ch] < end for ch in channels) or c.fees_pending > 0
 
-__all__ = ["year_report", "YearReport", "Totals", "MonthRow", "ProductRow", "Coverage", "loading", "progress_key"]
+__all__ = ["year_report", "manual_ads", "manual_key", "YearReport", "Totals", "MonthRow", "ProductRow", "Coverage", "loading", "progress_key"]

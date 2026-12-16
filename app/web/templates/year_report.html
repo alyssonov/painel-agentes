@@ -104,15 +104,24 @@
 </div>
 {% endif %}
 
-{% if r.total.ads %}
-<details class="howto">
+<details class="howto" id="publicidade-manual"{% if manual %} open{% endif %}>
   <summary>Publicidade mês a mês, por marketplace</summary>
-  <div class="table-wrap"><table class="table small">
-    <thead><tr><th>Mês</th><th class="num">Mercado Livre</th><th class="num">Shopee</th></tr></thead>
-    <tbody>{% for m in r.months %}<tr><td>{{ m.label }}</td><td class="num">{{ m.ads_by.get('ml', 0)|brl }}</td><td class="num">{{ m.ads_by.get('shopee', 0)|brl }}</td></tr>{% endfor %}</tbody>
-  </table></div>
+  <p class="small muted">A Shopee só informa os últimos 6 meses de anúncios. Nos meses que faltam, digite o gasto (está na fatura ou no extrato de recargas de anúncios da Shopee) e salve: o valor digitado substitui o do painel naquele mês. Deixe em branco para usar o do painel.</p>
+  <form method="post" action="/relatorios/ano/publicidade">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="ano" value="{{ r.year }}">
+    <div class="table-wrap"><table class="table small year-ads">
+      <thead><tr><th>Mês</th><th class="num">Mercado Livre</th><th>Digitar (ML)</th><th class="num">Shopee</th><th>Digitar (Shopee)</th></tr></thead>
+      <tbody>{% for m in r.months %}{% set key = m.month.strftime('%Y-%m') %}{% set mm = m.month.strftime('%m') %}
+        <tr><td>{{ m.label }}</td>
+          <td class="num">{{ m.ads_by.get('ml', 0)|brl }}</td>
+          <td><input class="field" name="ml_{{ mm }}" inputmode="decimal" placeholder="—" aria-label="Publicidade do Mercado Livre em {{ m.label }}" value="{{ (manual.get('ml', {}).get(key)|brl(with_symbol=false)) if manual.get('ml', {}).get(key) is not none else '' }}"></td>
+          <td class="num">{{ m.ads_by.get('shopee', 0)|brl }}</td>
+          <td><input class="field" name="shopee_{{ mm }}" inputmode="decimal" placeholder="—" aria-label="Publicidade da Shopee em {{ m.label }}" value="{{ (manual.get('shopee', {}).get(key)|brl(with_symbol=false)) if manual.get('shopee', {}).get(key) is not none else '' }}"></td></tr>
+      {% endfor %}</tbody>
+    </table></div>
+    <button class="btn btn-primary" type="submit">Salvar publicidade</button>
+  </form>
 </details>
-{% endif %}
 {% if 'ml' in connected %}
 <details class="howto">
   <summary>De onde vem a publicidade do Mercado Livre?</summary>

@@ -1722,3 +1722,5 @@ select.is-open { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent
 .year-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--gap); align-items: start; }
 @media (max-width: 900px) { .year-grid { grid-template-columns: minmax(0, 1fr); } }
 @media print { .year-head, .pricing-tabs { display: none; } }
+.year-ads .field { max-width: 150px; padding-top: 6px; padding-bottom: 6px; }
+.year-ads td { vertical-align: middle; }

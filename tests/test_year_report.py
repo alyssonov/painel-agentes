@@ -325,3 +325,20 @@ def test_publicidade_por_mes_e_marketplace(db, logged_client):
     db.commit()
     assert year_report(db, YEAR).months[0].ads_by == {Channel.SHOPEE: 400, Channel.ML: 250}
     assert "Publicidade mês a mês, por marketplace" in logged_client.get("/relatorios/ano").text
+
+
+def test_publicidade_lancada_a_mao_substitui_o_mes(db, logged_client):
+    from app.services.store_settings import get_setting
+    from app.services.year_report import manual_key
+    db.add(AdDaily(campaign_id="shopee", day=date(YEAR, 1, 5), cost_cents=400, channel=Channel.SHOPEE))
+    db.commit()
+    html = logged_client.get("/relatorios/ano").text
+    token = html.split('name="csrf_token" value="')[1].split('"')[0]
+    r = logged_client.post("/relatorios/ano/publicidade", data={"csrf_token": token, "ano": str(YEAR), "shopee_01": "1.234,50",
+                                                                "ml_01": ""}, follow_redirects=False)
+    assert r.status_code == 303
+    db.expire_all()
+    assert get_setting(db, manual_key(YEAR)) == {"shopee": {f"{YEAR}-01": 123450}}
+    month = year_report(db, YEAR).months[0]
+    assert month.ads_by == {"shopee": 123450} and month.ads == 123450
+    assert 'value="1.234,50"' in logged_client.get("/relatorios/ano").text

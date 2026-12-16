@@ -62,7 +62,7 @@ def year_page(request: Request, ano: int | None = None, db: Session = Depends(ge
     from app.integrations.shopee.auth import get_shopee_account
     from app.models.enums import Channel
     from app.services.store_settings import get_setting
-    from app.services.year_report import loading, year_report
+    from app.services.year_report import loading, manual_ads, year_report
     from app.sync.year_history import BILLING_INFO, BILLING_KEY, error_key
 
     try:
@@ -77,6 +77,7 @@ def year_page(request: Request, ano: int | None = None, db: Session = Depends(ge
             "until": {"ml": report.coverage.ml_until and to_local(report.coverage.ml_until),
                       "shopee": report.coverage.shopee_until and to_local(report.coverage.shopee_until)},
             "errors": {ch: get_setting(db, error_key(year, ch)) for ch in connected},
+            "manual": manual_ads(db, year),
             "billing": get_setting(db, BILLING_INFO) if Channel.ML in connected else None,
             "billing_error": get_setting(db, BILLING_KEY + "_erro") if Channel.ML in connected else None,
             "aba": "ano",
@@ -88,6 +89,35 @@ def year_page(request: Request, ano: int | None = None, db: Session = Depends(ge
             "error": f"{type(exc).__name__}: {str(exc).splitlines()[0][:300] if str(exc) else ''}",
             "missing_table": "no such table" in str(exc) or "does not exist" in str(exc),
             "aba": "ano"}, db=db, status_code=200)
+
+
+@router.post("/ano/publicidade", dependencies=[Depends(verify_csrf)])
+async def save_manual_ads(request: Request, db: Session = Depends(get_db), user: User = Depends(current_user)):
+    """Publicidade lançada à mão no Relatório do ano (meses que a API do marketplace não informa)."""
+    from app.models.enums import Channel
+    from app.services.pricing_calc import parse_money
+    from app.services.year_report import manual_ads, manual_key
+
+    form = await request.form()
+    this_year = local_today().year
+    try:
+        year = int(form.get("ano") or this_year)
+    except ValueError:
+        year = this_year
+    if year not in (this_year, this_year - 1):
+        year = this_year
+    before = manual_ads(db, year)
+    after: dict[str, dict[str, int]] = {}
+    for channel in (Channel.ML, Channel.SHOPEE):
+        for month in range(1, 13):
+            cents = parse_money(str(form.get(f"{channel}_{month:02d}") or ""))
+            if cents is not None:
+                after.setdefault(str(channel), {})[f"{year}-{month:02d}"] = cents
+    set_setting(db, manual_key(year), after)
+    audit.record(db, actor=f"user:{user.id}", event="relatorio.publicidade_manual", target_type="relatorio",
+                 target_id=str(year), details={"antes": before, "depois": after})
+    db.commit()
+    return RedirectResponse(f"/relatorios/ano?ano={year}#publicidade-manual", status_code=303)
 
 
 @router.get("/baixar")
