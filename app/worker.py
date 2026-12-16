@@ -216,7 +216,10 @@ def main() -> None:
     scheduler.add_job(job_agent_postsale, "interval", minutes=1, id="agent_postsale",
                       max_instances=1, coalesce=True)
     scheduler.add_job(job_checks, "interval", minutes=5, id="checks", max_instances=1, coalesce=True)
-    scheduler.add_job(job_year_history, "interval", minutes=10, id="year_history", max_instances=1, coalesce=True)
+    # Primeira rodada 1 minuto depois de ligar: o painel reinicia a cada atualização e, sem isso,
+    # a busca do ano esperaria 10 minutos de novo a cada reinício.
+    scheduler.add_job(job_year_history, "interval", minutes=10, id="year_history", max_instances=1, coalesce=True,
+                      next_run_time=datetime.now(settings.tz) + timedelta(minutes=1))
     scheduler.add_job(job_margin, "interval", minutes=60, id="margin", max_instances=1, coalesce=True)
     scheduler.add_job(job_daily_report, "interval", minutes=10, id="daily_report", max_instances=1, coalesce=True)
     scheduler.add_job(job_automations, "interval", minutes=1, id="automations", max_instances=1, coalesce=True)

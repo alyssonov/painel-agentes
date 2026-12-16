@@ -27,6 +27,10 @@
   {% if r.coverage.fees_pending %}Tarifas e frete ainda em leitura em {{ r.coverage.fees_pending|plural('venda') }}.{% endif %}</p>
 {% endif %}
 
+{% for ch, err in errors.items() if err %}
+<p class="notice">A busca {{ 'do Mercado Livre' if ch == 'ml' else 'da Shopee' }} parou na última tentativa e tenta de novo sozinha em 10 minutos. Motivo: {{ err }}</p>
+{% endfor %}
+
 {% if not r.has_sales %}
 <p class="empty-friendly">Nenhuma venda de {{ r.year }} lida ainda.</p>
 {% else %}

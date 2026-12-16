@@ -235,3 +235,27 @@ def test_cliente_do_ml_le_a_fatura():
         params = periods.calls[0].request.url.params
         assert params["group"] == "ML" and params["document_type"] == "BILL" and params["limit"] == "12"
         assert summary.called
+
+
+def test_parada_da_busca_aparece_na_pagina(db, logged_client, monkeypatch):
+    from app.integrations.errors import IntegrationError
+    from app.sync import year_history
+
+    class Boom:
+        def __enter__(self):
+            raise IntegrationError("sem permissão")
+
+        def __exit__(self, *a):
+            return False
+
+    class Acc:
+        access_token_enc, external_id = "x", "42"
+
+    monkeypatch.setattr(year_history, "get_ml_account", lambda _db: Acc())
+    monkeypatch.setattr(year_history, "get_shopee_account", lambda _db: None)
+    from sqlalchemy.orm import sessionmaker
+    factory = sessionmaker(bind=db.get_bind())
+    assert year_history.run_year_history(factory, YEAR, ml_factory=Boom)["ml_erro"] == 1
+    db.expire_all()
+    from app.services.store_settings import get_setting
+    assert get_setting(db, year_history.error_key(YEAR, Channel.ML)) == "sem permissão"

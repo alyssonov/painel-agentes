@@ -59,7 +59,9 @@ def year_page(request: Request, ano: int | None = None, db: Session = Depends(ge
     from app.integrations.mercadolivre.auth import get_ml_account
     from app.integrations.shopee.auth import get_shopee_account
     from app.models.enums import Channel
+    from app.services.store_settings import get_setting
     from app.services.year_report import loading, year_report
+    from app.sync.year_history import error_key
 
     this_year = local_today().year
     year = ano if ano in (this_year, this_year - 1) else this_year
@@ -71,6 +73,7 @@ def year_page(request: Request, ano: int | None = None, db: Session = Depends(ge
         "is_loading": bool(connected) and loading(report, utcnow(), connected),
         "until": {"ml": report.coverage.ml_until and to_local(report.coverage.ml_until),
                   "shopee": report.coverage.shopee_until and to_local(report.coverage.shopee_until)},
+        "errors": {ch: get_setting(db, error_key(year, ch)) for ch in connected},
         "aba": "ano",
     }, db=db)
 

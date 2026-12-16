@@ -317,6 +317,19 @@ def fetch_shopee_ads(db: Session, client: ShopeeClient, windows: int = 2) -> dic
     return {"shopee_ads": read}
 
 
+def error_key(year: int, channel: str) -> str:
+    return progress_key(year, channel) + "_erro"
+
+
+def _save_error(session_factory: sessionmaker[Session], year: int, channel: str, exc: Exception | None) -> None:
+    """Guarda (ou apaga) o motivo da última parada, para a página do relatório mostrar."""
+    with session_factory() as db:
+        text = str(exc)[:200] if exc is not None else None
+        if get_setting(db, error_key(year, channel)) != text:
+            set_setting(db, error_key(year, channel), text)
+            db.commit()
+
+
 def run_year_history(session_factory: sessionmaker[Session], year: int | None = None, *,
                      ml_factory: Callable[[], MLClient] | None = None,
                      shopee_factory: Callable[[str], ShopeeClient] | None = None) -> dict[str, int]:
@@ -338,19 +351,23 @@ def run_year_history(session_factory: sessionmaker[Session], year: int | None = 
                 sid = seller_id or str((client.get_me() or {}).get("id") or "")
                 if sid:
                     counts.update(fetch_ml(db, client, sid, year, now))
+                    _save_error(session_factory, year, Channel.ML, None)
             with make() as client, session_factory() as db:
                 counts.update(fetch_ml_billing(db, client, now))
         except (IntegrationError, NotConnected) as exc:
             logger.warning("Relatório do ano: leitura do Mercado Livre parou (%s). Continua na próxima rodada.", exc)
             counts["ml_erro"] = 1
+            _save_error(session_factory, year, Channel.ML, exc)
     if shop_id:
         try:
             make_shopee = shopee_factory or (lambda shop: ShopeeClient(ShopeeTokenProvider(session_factory), shop))
             with make_shopee(shop_id) as client, session_factory() as db:
                 counts.update(fetch_shopee(db, client, year, now))
+                _save_error(session_factory, year, Channel.SHOPEE, None)
                 counts.update(fetch_shopee_ads(db, client))
         except (IntegrationError, NotConnected) as exc:
             logger.warning("Relatório do ano: leitura da Shopee parou (%s). Continua na próxima rodada.", exc)
             counts["shopee_erro"] = 1
+            _save_error(session_factory, year, Channel.SHOPEE, exc)
     return counts
 
