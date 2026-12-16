@@ -131,6 +131,23 @@
 </details>
 {% endif %}
 
+<details class="howto" id="despesas-mes"{% if manual_exp %} open{% endif %}>
+  <summary>Despesas mês a mês</summary>
+  <p class="small muted">O painel usa as despesas cadastradas em Financeiro → Despesas. Se em algum mês a despesa foi diferente (ex.: nos primeiros meses era menor), digite o total daquele mês: ele substitui o cadastrado só neste relatório. Deixe em branco para usar o cadastrado.</p>
+  <form method="post" action="/relatorios/ano/despesas">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="ano" value="{{ r.year }}">
+    <div class="table-wrap"><table class="table small year-ads">
+      <thead><tr><th>Mês</th><th class="num">Cadastradas</th><th>Digitar o total do mês</th><th class="num">Usado no relatório</th></tr></thead>
+      <tbody>{% for m in r.months %}{% set key = m.month.strftime('%Y-%m') %}
+        <tr><td>{{ m.label }}</td><td class="num">{{ m.expenses_registered|brl }}</td>
+          <td><input class="field" name="despesa_{{ m.month.strftime('%m') }}" inputmode="decimal" placeholder="—" aria-label="Despesas de {{ m.label }}" value="{{ manual_exp[key]|brl(with_symbol=false) if key in manual_exp else '' }}"></td>
+          <td class="num">{{ m.expenses|brl }}</td></tr>
+      {% endfor %}</tbody>
+    </table></div>
+    <button class="btn btn-primary" type="submit">Salvar despesas</button>
+  </form>
+</details>
+
 <details class="howto" id="publicidade-manual"{% if manual %} open{% endif %}>
   <summary>Publicidade mês a mês, por marketplace</summary>
   <p class="small muted">A Shopee só informa os últimos 6 meses de anúncios. Nos meses que faltam, digite o gasto (está na fatura ou no extrato de recargas de anúncios da Shopee) e salve: o valor digitado substitui o do painel naquele mês. Deixe em branco para usar o do painel.</p>

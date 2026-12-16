@@ -381,3 +381,21 @@ def test_lista_de_vendas_sem_custo_e_custo_digitado(db, logged_client):
     r = year_report(db, YEAR)
     assert r.coverage.missing_cost == 1 and r.months[0].cost == 2000
     assert 'value="10,00"' in logged_client.get("/relatorios/ano").text
+
+
+def test_despesa_digitada_por_mes(db, logged_client):
+    from app.services.store_settings import get_setting
+    from app.services.year_report import expenses_key
+    db.add(Expense(name="Aluguel", category="aluguel", amount_cents=10000, recurring=True, start_month=date(YEAR, 1, 1)))
+    db.commit()
+    html = logged_client.get("/relatorios/ano").text
+    assert "Despesas mês a mês" in html
+    token = html.split('name="csrf_token" value="')[1].split('"')[0]
+    logged_client.post("/relatorios/ano/despesas", data={"csrf_token": token, "ano": str(YEAR), "despesa_01": "50,00",
+                                                         "despesa_02": ""}, follow_redirects=False)
+    db.expire_all()
+    assert get_setting(db, expenses_key(YEAR)) == {f"{YEAR}-01": 5000}
+    r = year_report(db, YEAR)
+    assert r.months[0].expenses == 5000 and r.months[0].expenses_registered == 10000
+    if len(r.months) > 1:
+        assert r.months[1].expenses == 10000

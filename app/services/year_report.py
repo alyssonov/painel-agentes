@@ -66,6 +66,7 @@ class Totals:
 class MonthRow(Totals):
     month: date = date(2000, 1, 1)
     ads_by: dict[str, int] = field(default_factory=dict)  # publicidade do mês por marketplace
+    expenses_registered: int = 0  # despesas cadastradas em Financeiro → Despesas (antes do valor digitado)
 
     @property
     def label(self) -> str:
@@ -209,6 +210,15 @@ def manual_key(year: int) -> str:
     return f"ano_{year}_publicidade_manual"
 
 
+def expenses_key(year: int) -> str:
+    return f"ano_{year}_despesas_manual"
+
+
+def manual_expenses(db: Session, year: int) -> dict[str, int]:
+    """Despesas do mês digitadas no Relatório do ano: {"2026-01": centavos}."""
+    return {str(k): int(v) for k, v in (get_setting(db, expenses_key(year)) or {}).items()}
+
+
 def manual_ads(db: Session, year: int) -> dict[str, dict[str, int]]:
     """Publicidade lançada à mão: {"shopee": {"2026-01": centavos}, "ml": {...}}."""
     value = get_setting(db, manual_key(year)) or {}
@@ -321,8 +331,11 @@ def year_report(db: Session, year: int, *, top: int = 10, top_by: str = "valor")
             month.ads_by[channel] = month.ads_by.get(channel, 0) + round(cost)
             channels.setdefault(channel, Totals()).ads += round(cost)
     expense_months = 0
+    manual_exp = manual_expenses(db, year)  # total do mês digitado no relatório substitui o das Despesas
     for month in months.values():
-        month.expenses = sum(e.amount_cents for e in expenses_for(db, month.month))
+        key = month.month.strftime("%Y-%m")
+        month.expenses_registered = sum(e.amount_cents for e in expenses_for(db, month.month))
+        month.expenses = manual_exp[key] if key in manual_exp else month.expenses_registered
         expense_months += month.expenses > 0
     total = Totals()
     for month in months.values():
@@ -346,4 +359,4 @@ def loading(report: YearReport, now: datetime, channels: list[str]) -> bool:
     until = {Channel.ML: c.ml_until, Channel.SHOPEE: c.shopee_until}
     return any(until.get(ch) is None or until[ch] < end for ch in channels) or c.fees_pending > 0
 
-__all__ = ["year_report", "manual_ads", "manual_key", "manual_costs", "missing_key", "MANUAL_COSTS_KEY", "MissingRow", "YearReport", "Totals", "MonthRow", "ProductRow", "Coverage", "loading", "progress_key"]
+__all__ = ["year_report", "manual_expenses", "expenses_key", "manual_ads", "manual_key", "manual_costs", "missing_key", "MANUAL_COSTS_KEY", "MissingRow", "YearReport", "Totals", "MonthRow", "ProductRow", "Coverage", "loading", "progress_key"]

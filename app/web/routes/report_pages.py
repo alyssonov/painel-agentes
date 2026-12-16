@@ -62,7 +62,7 @@ def year_page(request: Request, ano: int | None = None, mais: str = "valor", db:
     from app.integrations.shopee.auth import get_shopee_account
     from app.models.enums import Channel
     from app.services.store_settings import get_setting
-    from app.services.year_report import loading, manual_ads, manual_costs, year_report
+    from app.services.year_report import loading, manual_ads, manual_costs, manual_expenses, year_report
     from app.sync.year_history import BILLING_INFO, BILLING_KEY, error_key
 
     try:
@@ -81,6 +81,7 @@ def year_page(request: Request, ano: int | None = None, mais: str = "valor", db:
             "manual": manual_ads(db, year),
             "top_by": top_by,
             "manual_costs": manual_costs(db),
+            "manual_exp": manual_expenses(db, year),
             "billing": get_setting(db, BILLING_INFO) if Channel.ML in connected else None,
             "billing_error": get_setting(db, BILLING_KEY + "_erro") if Channel.ML in connected else None,
             "aba": "ano",
@@ -121,6 +122,33 @@ async def save_manual_ads(request: Request, db: Session = Depends(get_db), user:
                  target_id=str(year), details={"antes": before, "depois": after})
     db.commit()
     return RedirectResponse(f"/relatorios/ano?ano={year}#publicidade-manual", status_code=303)
+
+
+@router.post("/ano/despesas", dependencies=[Depends(verify_csrf)])
+async def save_year_expenses(request: Request, db: Session = Depends(get_db), user: User = Depends(current_user)):
+    """Despesas de cada mês digitadas no Relatório do ano (substituem o total das Despesas naquele mês)."""
+    from app.services.pricing_calc import parse_money
+    from app.services.year_report import expenses_key, manual_expenses
+
+    form = await request.form()
+    this_year = local_today().year
+    try:
+        year = int(form.get("ano") or this_year)
+    except ValueError:
+        year = this_year
+    if year not in (this_year, this_year - 1):
+        year = this_year
+    before = manual_expenses(db, year)
+    after = {}
+    for month in range(1, 13):
+        cents = parse_money(str(form.get(f"despesa_{month:02d}") or ""))
+        if cents is not None:
+            after[f"{year}-{month:02d}"] = cents
+    set_setting(db, expenses_key(year), after)
+    audit.record(db, actor=f"user:{user.id}", event="relatorio.despesas_digitadas", target_type="relatorio",
+                 target_id=str(year), details={"antes": before, "depois": after})
+    db.commit()
+    return RedirectResponse(f"/relatorios/ano?ano={year}#despesas-mes", status_code=303)
 
 
 @router.post("/ano/custos", dependencies=[Depends(verify_csrf)])
