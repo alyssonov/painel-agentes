@@ -56,17 +56,19 @@
 <section class="card" aria-labelledby="year-months-title">
   <h2 id="year-months-title" class="card-title">Mês a mês</h2>
   <details class="howto"><summary>Como é calculado?</summary>
-    <p class="small muted">Vendas = preço × quantidade de cada pedido pago (cancelados ficam de fora). Taxa e frete = comissão do marketplace + o que a loja pagou de envio. Impostos = alíquota da loja sobre as vendas. Custo = custo do produto no Onix ou no Olist (no Olist, o da época da venda). Lucro = vendas − taxa e frete − impostos − custo − outros custos por venda − publicidade − despesas.</p>
+    <p class="small muted">Vendas = preço × quantidade de cada pedido pago (cancelados ficam de fora). Taxa e frete = comissão do marketplace + o que a loja pagou de envio. Impostos = alíquota da loja sobre as vendas. Custo = custo do produto no Onix ou no Olist (no Olist, o da época da venda). Lucro das vendas = vendas − taxa e frete − impostos − custo − outros custos por venda − publicidade. Lucro final = lucro das vendas − despesas.</p>
   </details>
   <div class="table-wrap">
     <table class="table year-table">
       <thead><tr><th>Mês</th><th class="num">Pedidos</th><th class="num">Vendas</th><th class="num">Taxa e frete</th>
-        <th class="num">Impostos</th><th class="num">Custo dos produtos</th><th class="num">Publicidade</th><th class="num">Despesas</th><th class="num">Lucro</th><th class="num">Margem</th></tr></thead>
+        <th class="num">Impostos</th><th class="num">Custo dos produtos</th><th class="num">Publicidade</th><th class="num">Lucro das vendas</th><th class="num">Margem</th><th class="num">Despesas</th><th class="num">Lucro final</th><th class="num">Margem</th></tr></thead>
       <tbody>
         {% macro row(m, label, strong=false) %}
         <tr{% if strong %} class="dre-sub"{% endif %}><td>{% if strong %}<strong>{{ label }}</strong>{% else %}{{ label }}{% endif %}</td>
           <td class="num">{{ m.orders }}</td><td class="num">{{ m.revenue|brl }}</td><td class="num">{{ (m.fees + m.shipping)|brl }}</td>
-          <td class="num">{{ m.taxes|brl }}</td><td class="num">{{ (m.cost + m.other)|brl }}</td><td class="num">{{ m.ads|brl }}</td><td class="num">{{ m.expenses|brl }}</td>
+          <td class="num">{{ m.taxes|brl }}</td><td class="num">{{ (m.cost + m.other)|brl }}</td><td class="num">{{ m.ads|brl }}</td>
+          <td class="num"><span class="{{ 'text-danger' if m.gross_profit < 0 }}">{{ m.gross_profit|brl }}</span></td><td class="num">{{ m.pct(m.gross_profit)|pct if m.revenue else '—' }}</td>
+          <td class="num">{{ m.expenses|brl }}</td>
           <td class="num"><strong class="{{ 'text-danger' if m.profit < 0 }}">{{ m.profit|brl }}</strong></td><td class="num">{{ m.pct(m.profit)|pct if m.revenue else '—' }}</td></tr>
         {% endmacro %}
         {% for m in r.months %}{{ row(m, m.label|capitalize) }}{% endfor %}
