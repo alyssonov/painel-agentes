@@ -63,7 +63,7 @@ def year_page(request: Request, ano: int | None = None, db: Session = Depends(ge
     from app.models.enums import Channel
     from app.services.store_settings import get_setting
     from app.services.year_report import loading, year_report
-    from app.sync.year_history import error_key
+    from app.sync.year_history import BILLING_INFO, BILLING_KEY, error_key
 
     try:
         this_year = local_today().year
@@ -77,6 +77,8 @@ def year_page(request: Request, ano: int | None = None, db: Session = Depends(ge
             "until": {"ml": report.coverage.ml_until and to_local(report.coverage.ml_until),
                       "shopee": report.coverage.shopee_until and to_local(report.coverage.shopee_until)},
             "errors": {ch: get_setting(db, error_key(year, ch)) for ch in connected},
+            "billing": get_setting(db, BILLING_INFO) if Channel.ML in connected else None,
+            "billing_error": get_setting(db, BILLING_KEY + "_erro") if Channel.ML in connected else None,
             "aba": "ano",
         }, db=db)
     except Exception as exc:  # noqa: BLE001 - mostra o motivo em vez de "Internal Server Error"

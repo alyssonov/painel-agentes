@@ -278,3 +278,21 @@ def test_venda_do_ml_com_frete_ainda_nao_lido_conta_como_pendente(db):
                     items=[{"item_id": "X", "sku": "Z", "title": "T", "qty": 1, "price_cents": 1000}]))
     db.commit()
     assert year_report(db, YEAR).coverage.fees_pending == 1
+
+
+def test_pagina_mostra_o_que_a_fatura_trouxe(db, logged_client):
+    from app.models import IntegrationAccount
+    db.add(IntegrationAccount(provider="ml", access_token_enc="x", external_id="1", account_name="a"))
+    db.commit()
+    fetch_ml_billing(db, FakeBilling(), utcnow())
+    html = logged_client.get("/relatorios/ano").text
+    assert "De onde vem a publicidade" in html and "Campanhas de publicidade - Product Ads (PADS)" in html
+    assert "19/01/2026 a 18/02/2026" in html
+
+
+def test_fatura_com_zero_nao_apaga_o_mercado_ads(db):
+    db.add(AdsBilling(channel=Channel.ML, period_key="x", date_from=date(YEAR, 1, 1), date_to=date(YEAR, 1, 31),
+                      cost_cents=0, closed=True))
+    db.add(AdDaily(campaign_id="c1", day=date(YEAR, 1, 5), cost_cents=999, channel=Channel.ML))
+    db.commit()
+    assert year_report(db, YEAR).months[0].ads == 999

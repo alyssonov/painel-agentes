@@ -53,7 +53,8 @@ SHOPEE_ESCROW_PER_RUN = 120  # tarifas da Shopee: uma consulta por pedido
 REFRESH_BACK = timedelta(days=3)  # ano já lido: relê os últimos dias (vendas novas e mudanças)
 ML_SKIP = {"cancelled", "invalid"}
 BILLING_EVERY = timedelta(hours=20)  # a doc. da fatura recomenda poucas consultas: 1 por dia basta
-BILLING_KEY = "ano_fatura_ml"  # quando a fatura do ML foi lida pela última vez
+BILLING_KEY = "ano_fatura_ml_v2"  # quando a fatura do ML foi lida pela última vez
+BILLING_INFO = "ano_fatura_ml_info"  # o que a fatura trouxe (nomes dos encargos e valores), para conferir
 ADS_TYPE = "PADS"  # "Campanhas de publicidade - Product Ads" na fatura do ML
 SHOPEE_ADS_BACK = timedelta(days=179)  # Shopee Ads: a API só volta 6 meses
 SHOPEE_ADS_WINDOW = timedelta(days=29)  # e no máximo 1 mês por consulta
@@ -258,17 +259,25 @@ def fetch_ml_billing(db: Session, client: MLClient, now: datetime) -> dict[str, 
         set_setting(db, BILLING_KEY + "_erro", str(exc)[:200])
         db.commit()
         return {"ml_fatura_erro": 1}
+    info = get_setting(db, BILLING_INFO) or {}
+    seen = {p["key"]: p for p in info.get("periodos") or [] if isinstance(p, dict) and p.get("key")}
     for period in periods:
-        key = str(period.get("key") or "")[:10]
         dates = period.get("period") or {}
+        key = str(period.get("key") or dates.get("key") or "")[:10]
         start, end = _day(dates.get("date_from")), _day(dates.get("date_to"))
         if not key or not start or not end:
             continue
         row = db.scalar(select(AdsBilling).where(AdsBilling.channel == Channel.ML,
                                                  AdsBilling.period_key == key))
-        if row is not None and row.closed:
+        if row is not None and row.closed and key in seen:
             continue
-        summary = client.get_billing_summary(key)
+        try:
+            summary = client.get_billing_summary(key)
+        except (TemporaryError, AuthExpired):
+            raise
+        except IntegrationError as exc:
+            seen[key] = {"key": key, "de": start.isoformat(), "ate": end.isoformat(), "erro": str(exc)[:200]}
+            continue
         bill = summary.get("bill_includes") or {}
         cost = _ads_amount(bill.get("charges")) - _ads_amount(bill.get("bonuses"))
         if row is None:
@@ -276,7 +285,15 @@ def fetch_ml_billing(db: Session, client: MLClient, now: datetime) -> dict[str, 
             db.add(row)
         row.date_from, row.date_to, row.cost_cents = start, end, max(cost, 0)
         row.closed = str(period.get("period_status") or "").upper() == "CLOSED"
+        # Só os nomes dos encargos e os valores (nada de cliente), para conferir com a fatura do ML.
+        seen[key] = {"key": key, "de": start.isoformat(), "ate": end.isoformat(), "publicidade": row.cost_cents,
+                     "encargos": [[str(c.get("label") or "")[:80], str(c.get("type") or "")[:20],
+                                   round(float(c.get("amount") or 0) * 100)]
+                                  for c in (bill.get("charges") or []) + (bill.get("bonuses") or [])
+                                  if isinstance(c, dict)][:60]}
         read += 1
+    set_setting(db, BILLING_INFO, {"lida_em": now.isoformat(), "total_periodos": len(periods),
+                                   "periodos": sorted(seen.values(), key=lambda p: p["key"])[-12:]})
     set_setting(db, BILLING_KEY, now.isoformat())
     set_setting(db, BILLING_KEY + "_erro", None)
     db.commit()

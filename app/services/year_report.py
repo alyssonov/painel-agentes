@@ -218,7 +218,8 @@ def year_report(db: Session, year: int, *, top: int = 10) -> YearReport:
     year_start, year_end = date(year, 1, 1), min(today, date(year, 12, 31))
     ads_by_day: dict[tuple[date, str], float] = {}
     billed: set[date] = set()
-    for bill in db.scalars(select(AdsBilling).where(AdsBilling.date_to >= year_start,
+    # Período com R$ 0 na fatura não apaga o que o Mercado Ads informou naqueles dias.
+    for bill in db.scalars(select(AdsBilling).where(AdsBilling.date_to >= year_start, AdsBilling.cost_cents > 0,
                                                     AdsBilling.date_from <= year_end)):
         end = min(bill.date_to, today)
         days = (end - bill.date_from).days + 1

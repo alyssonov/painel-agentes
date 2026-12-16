@@ -102,4 +102,24 @@
   </section>
 </div>
 {% endif %}
+
+{% if 'ml' in connected %}
+<details class="howto">
+  <summary>De onde vem a publicidade do Mercado Livre?</summary>
+  <p class="small muted">Da fatura do Mercado Livre (encargo "Campanhas de publicidade - Product Ads"), dividida pelos dias de cada período. Onde a fatura não tem valor, entra o que o Mercado Ads informou (só os últimos 90 dias).</p>
+  {% if billing_error %}<p class="notice small">A fatura não pôde ser lida: {{ billing_error }}</p>
+  {% elif not billing %}<p class="small muted">A fatura ainda não foi lida (a busca roda a cada 10 minutos com o painel ligado).</p>
+  {% else %}
+  <p class="small muted">Lida em {{ billing.lida_em[8:10] }}/{{ billing.lida_em[5:7] }} às {{ billing.lida_em[11:16] }} (UTC) · {{ billing.total_periodos|plural('período') }} na fatura.</p>
+  <div class="table-wrap"><table class="table small">
+    <thead><tr><th>Período da fatura</th><th class="num">Publicidade</th><th>Encargos da fatura</th></tr></thead>
+    <tbody>{% for p in billing.periodos|reverse %}
+      <tr><td>{{ p.de[8:10] }}/{{ p.de[5:7] }}/{{ p.de[:4] }} a {{ p.ate[8:10] }}/{{ p.ate[5:7] }}/{{ p.ate[:4] }}</td>
+        <td class="num">{% if p.erro %}—{% else %}{{ p.publicidade|brl }}{% endif %}</td>
+        <td>{% if p.erro %}Não deu para ler: {{ p.erro }}{% elif not p.encargos %}Nenhum encargo{% else %}{% for e in p.encargos %}{{ e[0] or '?' }} ({{ e[1] or '?' }}): {{ e[2]|brl }}{% if not loop.last %} · {% endif %}{% endfor %}{% endif %}</td></tr>
+    {% endfor %}</tbody>
+  </table></div>
+  {% endif %}
+</details>
+{% endif %}
 {% endblock %}

@@ -238,7 +238,8 @@ class MLClient(ReadOnlyApiClient):
         """GET /billing/integration/monthly/periods — últimos períodos da fatura (máx. 12)."""
         data = self._get("/billing/integration/monthly/periods",
                          {"group": "ML", "document_type": "BILL", "offset": 0, "limit": limit})
-        return [r for r in (data or {}).get("results") or [] if isinstance(r, dict)]
+        rows = data if isinstance(data, list) else (data or {}).get("results") or []
+        return [r for r in rows if isinstance(r, dict)]
 
     def get_billing_summary(self, key: str) -> dict:
         """GET /billing/integration/periods/key/{key}/summary/details — encargos e bonificações do período."""
