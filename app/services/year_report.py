@@ -204,7 +204,7 @@ def year_report(db: Session, year: int, *, top: int = 10) -> YearReport:
             row.revenue += int(item.get("qty") or 0) * int(item.get("price_cents") or 0)
             row.cost += cost or 0
         pending = sale.fee_cents is None or (sale.shipping_cents is None and
-                                             (sale.channel != Channel.ML or sale.shipment_id))
+                                             (sale.channel != Channel.ML or bool(sale.shipment_id)))
         coverage.fees_pending += pending
         coverage.missing_cost += missing
         part = Totals(orders=int(new_pack), units=sale.units, revenue=sale.revenue_cents,

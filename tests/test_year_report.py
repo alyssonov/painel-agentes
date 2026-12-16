@@ -270,3 +270,11 @@ def test_erro_no_relatorio_mostra_o_motivo(db, logged_client, monkeypatch):
     monkeypatch.setattr(yr, "year_report", boom)
     r = logged_client.get("/relatorios/ano")
     assert r.status_code == 200 and "Feche a janela preta" in r.text and "no such table" in r.text
+
+
+def test_venda_do_ml_com_frete_ainda_nao_lido_conta_como_pendente(db):
+    db.add(YearSale(channel=Channel.ML, order_ref="9", pack_ref="9", sold_at=datetime(YEAR, 1, 5, 15), revenue_cents=1000,
+                    units=1, fee_cents=100, shipment_id="4455", shipping_cents=None,
+                    items=[{"item_id": "X", "sku": "Z", "title": "T", "qty": 1, "price_cents": 1000}]))
+    db.commit()
+    assert year_report(db, YEAR).coverage.fees_pending == 1
