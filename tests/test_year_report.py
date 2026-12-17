@@ -280,14 +280,17 @@ def test_venda_do_ml_com_frete_ainda_nao_lido_conta_como_pendente(db):
     assert year_report(db, YEAR).coverage.fees_pending == 1
 
 
-def test_pagina_mostra_o_que_a_fatura_trouxe(db, logged_client):
+def test_pagina_sem_os_quadros_tirados_e_com_despesa_mes_a_mes(db, logged_client):
+    """17/12/2026: na página ficou só "Informar despesa mês a mês" (sem custos, publicidade e fatura)."""
     from app.models import IntegrationAccount
     db.add(IntegrationAccount(provider="ml", access_token_enc="x", external_id="1", account_name="a"))
     db.commit()
     fetch_ml_billing(db, FakeBilling(), utcnow())
+    db.add(_sale("1", datetime(YEAR, 1, 15, 15), [{"item_id": "MLB7", "sku": "A", "title": "A", "qty": 1, "price_cents": 5000}]))
+    db.commit()
     html = logged_client.get("/relatorios/ano").text
-    assert "De onde vem a publicidade" in html and "Campanhas de publicidade - Product Ads (PADS)" in html
-    assert "19/01/2026 a 18/02/2026" in html
+    assert "De onde vem a publicidade" not in html and "Publicidade mês a mês" not in html
+    assert 'id="custos-faltando"' not in html and "Informar despesa mês a mês" in html
 
 
 def test_fatura_com_zero_nao_apaga_o_mercado_ads(db):
@@ -324,7 +327,6 @@ def test_publicidade_por_mes_e_marketplace(db, logged_client):
     db.add(_sale("1", datetime(YEAR, 1, 15, 15), [{"item_id": "X", "sku": "Z", "title": "T", "qty": 1, "price_cents": 5000}]))
     db.commit()
     assert year_report(db, YEAR).months[0].ads_by == {Channel.SHOPEE: 400, Channel.ML: 250}
-    assert "Publicidade mês a mês, por marketplace" in logged_client.get("/relatorios/ano").text
 
 
 def test_publicidade_lancada_a_mao_substitui_o_mes(db, logged_client):
@@ -341,7 +343,6 @@ def test_publicidade_lancada_a_mao_substitui_o_mes(db, logged_client):
     assert get_setting(db, manual_key(YEAR)) == {"shopee": {f"{YEAR}-01": 123450}}
     month = year_report(db, YEAR).months[0]
     assert month.ads_by == {"shopee": 123450} and month.ads == 123450
-    assert 'value="1.234,50"' in logged_client.get("/relatorios/ano").text
 
 
 def test_mais_vendidos_por_valor_ou_unidades(db, logged_client):
@@ -375,17 +376,13 @@ def test_lista_de_vendas_sem_custo_e_custo_digitado(db, logged_client):
     rows = {m.title: m for m in r.missing}
     assert rows["Tem cadastro"].product_id == p.id and rows["Sumido"].product_id is None
     assert rows["Sumido"].units == 2 and rows["Sumido"].key == "ml:MLB8"
-    html = logged_client.get("/relatorios/ano").text
-    assert "Produtos vendidos sem custo (2)" in html and f'href="/produtos/{p.id}"' in html
-    token = html.split('name="csrf_token" value="')[1].split('"')[0]
-    idx = html.split('value="ml:MLB8"')[0].rsplit('name="chave_', 1)[1].split('"')[0]
-    logged_client.post("/relatorios/ano/custos", data={"csrf_token": token, "ano": str(YEAR), f"chave_{idx}": "ml:MLB8",
-                                                       f"custo_{idx}": "10,00"}, follow_redirects=False)
+    token = logged_client.get("/relatorios/ano").text.split('name="csrf_token" value="')[1].split('"')[0]
+    logged_client.post("/relatorios/ano/custos", data={"csrf_token": token, "ano": str(YEAR), "chave_1": "ml:MLB8",
+                                                       "custo_1": "10,00"}, follow_redirects=False)
     db.expire_all()
     assert manual_costs(db) == {"ml:MLB8": 1000}
     r = year_report(db, YEAR)
     assert r.coverage.missing_cost == 1 and r.months[0].cost == 2000
-    assert 'value="10,00"' in logged_client.get("/relatorios/ano").text
 
 
 def test_despesa_digitada_por_mes(db, logged_client):
@@ -394,7 +391,6 @@ def test_despesa_digitada_por_mes(db, logged_client):
     db.add(Expense(name="Aluguel", category="aluguel", amount_cents=10000, recurring=True, start_month=date(YEAR, 1, 1)))
     db.commit()
     html = logged_client.get("/relatorios/ano").text
-    assert "Despesas mês a mês" in html
     token = html.split('name="csrf_token" value="')[1].split('"')[0]
     logged_client.post("/relatorios/ano/despesas", data={"csrf_token": token, "ano": str(YEAR), "despesa_01": "50,00",
                                                          "despesa_02": ""}, follow_redirects=False)

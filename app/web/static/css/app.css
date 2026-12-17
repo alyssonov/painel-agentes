@@ -1720,6 +1720,9 @@ select.is-open { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent
 .year-notes { margin: 0; padding-left: 18px; display: grid; gap: 4px; }
 .year-table td, .year-table th { white-space: nowrap; }
 .year-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--gap); align-items: start; }
+.year-grid { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
+.year-col { display: grid; gap: var(--gap); align-content: start; }
+.year-exp .howto { margin-top: 4px; }
 @media (max-width: 900px) { .year-grid { grid-template-columns: minmax(0, 1fr); } }
 @media print { .year-head, .pricing-tabs { display: none; } }
 .year-ads .field { max-width: 150px; padding-top: 6px; padding-bottom: 6px; }
@@ -1765,7 +1768,7 @@ select.is-open { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent
   .year-print .stat-value { font-size: 15px; margin: 1px 0; }
   .year-print .year-months td, .year-print .year-months th { padding-top: 2px; padding-bottom: 2px; }
   .year-print .year-print-bottom { grid-template-columns: 1fr 1fr !important; gap: 8px; }
-  .year-print .year-print-bottom > .card:first-child { grid-column: 1 / -1; }
+  .year-print .year-print-bottom > .year-col { grid-column: 1 / -1; }
   .year-print .year-print-bottom .table td, .year-print .year-print-bottom .table th { padding-left: 3px; padding-right: 3px; }
   .year-print .year-top5 { width: 100%; table-layout: fixed; }
   .year-print .year-top5 th:first-child, .year-print .year-top5 td:first-child { width: auto; }
@@ -1812,3 +1815,10 @@ select.is-open { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent
   .year-print .year-months th { font-size: 7.6px; }
   .year-print .year-months td, .year-print .year-months th { padding-left: 5px; padding-right: 5px; }
 }
+/* "Informar despesa mês a mês" compacto, para caber ao lado dos mais vendidos. */
+.year-exp .year-ads td, .year-exp .year-ads th { padding-top: 3px; padding-bottom: 3px; }
+.year-exp .year-ads .field { padding-top: 3px; padding-bottom: 3px; min-height: 0; }
+.year-exp-cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-bottom: 10px; }
+@media (max-width: 700px) { .year-exp-cols { grid-template-columns: minmax(0, 1fr); } }
+.year-exp .year-ads .field { max-width: 120px; }
+.year-ch td, .year-ch th { white-space: nowrap; padding-left: 8px; padding-right: 8px; }

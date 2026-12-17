@@ -52,7 +52,7 @@
 </section>
 
 {% set notes = [] %}{% set ad_notes = [] %}
-{% if r.coverage.missing_cost %}{% set _ = notes.append(r.coverage.missing_cost|plural('venda') ~ ' com produto sem custo cadastrado (o custo delas conta como zero). A lista está em "Produtos vendidos sem custo", no fim da página.') %}{% endif %}
+{% if r.coverage.missing_cost %}{% set _ = notes.append(r.coverage.missing_cost|plural('venda') ~ ' com produto sem custo cadastrado (o custo delas conta como zero). Cadastre o custo em Produtos.') %}{% endif %}
 {% if not t.expenses %}{% set _ = notes.append('Nenhuma despesa lançada: o lucro do ano ainda não desconta aluguel, salários etc. (Financeiro → Despesas).') %}{% endif %}
 {% for ch in connected %}{% set since = r.coverage.ads_since.get(ch) %}{% set nome = 'do Mercado Livre' if ch == 'ml' else 'da Shopee' %}{% set antes = ' A Shopee só informa os últimos 6 meses: se anunciou antes, lance o gasto em Despesas.' if ch == 'shopee' else '' %}
 {% if not since %}{% set _ = ad_notes.append('Publicidade ' ~ nome ~ ': nenhum gasto encontrado neste ano ainda.' ~ antes) %}{% elif since > r.year_start %}{% set _ = ad_notes.append('Publicidade ' ~ nome ~ ': o painel tem os gastos desde ' ~ since.strftime('%d/%m') ~ '; antes disso ela não entra na conta.' ~ antes) %}{% endif %}
@@ -96,7 +96,8 @@
 </section>
 
 <div class="year-grid year-print-bottom">
-  <section class="card" aria-labelledby="year-ch-title">
+  <div class="year-col">
+  <section class="card year-ch" aria-labelledby="year-ch-title">
     <h2 id="year-ch-title" class="card-title">Por marketplace</h2>
     <div class="table-wrap">
       <table class="table">
@@ -104,11 +105,33 @@
         <tbody>{% for name, c in r.channels %}
           <tr><td>{{ name }}</td><td class="num">{{ c.orders }}</td><td class="num">{{ c.revenue|brl }}</td><td class="num">{{ (c.fees + c.shipping)|brl }}{% set pend = r.coverage.fees_pending_by.get('ml' if name == 'Mercado Livre' else 'shopee', 0) %}{% if pend %}<br><span class="small muted">faltam {{ pend|plural('venda') }}</span>{% endif %}</td>
             <td class="num">{{ c.ads|brl }}</td>
-            <td class="num"><strong class="{{ 'text-danger' if c.gross_profit < 0 }}">{{ c.gross_profit|brl }}</strong> <span class="muted small">{{ c.pct(c.gross_profit)|pct if c.revenue else '' }}</span></td></tr>
+            <td class="num"><strong class="{{ 'text-danger' if c.gross_profit < 0 }}">{{ c.gross_profit|brl }}</strong><br class="no-print"> <span class="muted small">{{ c.pct(c.gross_profit)|pct if c.revenue else '' }}</span></td></tr>
         {% endfor %}</tbody>
       </table>
     </div>
   </section>
+  <section class="card no-print year-exp" aria-labelledby="year-exp-title">
+    <h2 id="year-exp-title" class="card-title">Despesas da empresa</h2>
+    <p class="small muted">{{ t.expenses|brl }} no ano{% if t.expenses %}, {{ t.pct(t.expenses)|pct }} das vendas{% endif %}.</p>
+<details class="howto" id="despesas-mes" open>
+  <summary>Informar despesa mês a mês</summary>
+  <p class="small muted">Em branco = usa o cadastrado em Financeiro → Despesas (aparece apagado na caixa). Digite o total do mês só onde foi diferente.</p>
+  <form method="post" action="/relatorios/ano/despesas">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="ano" value="{{ r.year }}">
+    <div class="year-exp-cols">{% for half in r.months|batch(6) %}
+    <table class="table small year-ads">
+      <thead><tr><th>Mês</th><th>Total do mês</th><th class="num">Usado</th></tr></thead>
+      <tbody>{% for m in half %}{% set key = m.month.strftime('%Y-%m') %}
+        <tr><td>{{ m.label|capitalize }}</td>
+          <td><input class="field" name="despesa_{{ m.month.strftime('%m') }}" inputmode="decimal" placeholder="{{ m.expenses_registered|brl(with_symbol=false) }}" aria-label="Despesas de {{ m.label }} (cadastrado: {{ m.expenses_registered|brl }})" value="{{ manual_exp[key]|brl(with_symbol=false) if key in manual_exp else '' }}"></td>
+          <td class="num">{{ m.expenses|brl }}</td></tr>
+      {% endfor %}</tbody>
+    </table>{% endfor %}</div>
+    <button class="btn btn-primary" type="submit">Salvar despesas</button>
+  </form>
+</details>
+  </section>
+  </div>
   <section class="card no-print" aria-labelledby="year-top-title">
     <div class="card-head">
       <h2 id="year-top-title" class="card-title">Mais vendidos do ano</h2>
@@ -141,78 +164,4 @@
 {% endif %}
 </div>
 
-{% if r.missing %}
-<details class="howto no-print" id="custos-faltando"{% if r.coverage.missing_cost %} open{% endif %}>
-  <summary>Produtos vendidos sem custo ({{ r.missing|length }})</summary>
-  <p class="small muted">O painel não achou o custo destes itens. Com link: o produto existe e só falta o custo — cadastre em Produtos (vale para todo o painel). Sem link: o painel não achou o produto (anúncio sem ligação ou SKU diferente) — digite o custo por unidade aqui (vale só para este relatório).</p>
-  <form method="post" action="/relatorios/ano/custos">
-    <input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="ano" value="{{ r.year }}">
-    <div class="table-wrap"><table class="table small year-ads">
-      <thead><tr><th>Produto</th><th>Marketplace</th><th class="num">Vendas</th><th class="num">Unidades</th><th class="num">Valor vendido</th><th>Custo por unidade (R$)</th></tr></thead>
-      <tbody>{% for m in r.missing[:500] %}
-        <tr><td>{% if m.product_id %}<a class="link" href="/produtos/{{ m.product_id }}">{{ m.title }}</a>{% else %}{{ m.title }}{% endif %}<br><span class="muted">{{ m.sku or 'sem SKU' }}{% if not m.product_id %} · produto não encontrado{% endif %}</span></td>
-          <td>{{ 'Mercado Livre' if m.channel == 'ml' else 'Shopee' }}</td>
-          <td class="num">{{ m.sales }}</td><td class="num">{{ m.units }}</td><td class="num">{{ m.revenue|brl }}</td>
-          <td><input type="hidden" name="chave_{{ loop.index }}" value="{{ m.key }}"><input class="field" name="custo_{{ loop.index }}" inputmode="decimal" placeholder="ex.: 18,90" aria-label="Custo por unidade de {{ m.title }}" value="{{ manual_costs[m.key]|brl(with_symbol=false) if manual_costs.get(m.key) else '' }}"></td></tr>
-      {% endfor %}</tbody>
-    </table></div>
-    <button class="btn btn-primary" type="submit">Salvar custos</button>
-  </form>
-</details>
-{% endif %}
-
-<details class="howto no-print" id="despesas-mes"{% if manual_exp %} open{% endif %}>
-  <summary>Despesas mês a mês</summary>
-  <p class="small muted">O painel usa as despesas cadastradas em Financeiro → Despesas. Se em algum mês a despesa foi diferente (ex.: nos primeiros meses era menor), digite o total daquele mês: ele substitui o cadastrado só neste relatório. Deixe em branco para usar o cadastrado.</p>
-  <form method="post" action="/relatorios/ano/despesas">
-    <input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="ano" value="{{ r.year }}">
-    <div class="table-wrap"><table class="table small year-ads">
-      <thead><tr><th>Mês</th><th class="num">Cadastradas</th><th>Digitar o total do mês</th><th class="num">Usado no relatório</th></tr></thead>
-      <tbody>{% for m in r.months %}{% set key = m.month.strftime('%Y-%m') %}
-        <tr><td>{{ m.label }}</td><td class="num">{{ m.expenses_registered|brl }}</td>
-          <td><input class="field" name="despesa_{{ m.month.strftime('%m') }}" inputmode="decimal" placeholder="—" aria-label="Despesas de {{ m.label }}" value="{{ manual_exp[key]|brl(with_symbol=false) if key in manual_exp else '' }}"></td>
-          <td class="num">{{ m.expenses|brl }}</td></tr>
-      {% endfor %}</tbody>
-    </table></div>
-    <button class="btn btn-primary" type="submit">Salvar despesas</button>
-  </form>
-</details>
-
-<details class="howto no-print" id="publicidade-manual"{% if manual %} open{% endif %}>
-  <summary>Publicidade mês a mês, por marketplace</summary>
-  <p class="small muted">A Shopee só informa os últimos 6 meses de anúncios. Nos meses que faltam, digite o gasto (está na fatura ou no extrato de recargas de anúncios da Shopee) e salve: o valor digitado substitui o do painel naquele mês. Deixe em branco para usar o do painel.</p>
-  <form method="post" action="/relatorios/ano/publicidade">
-    <input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="ano" value="{{ r.year }}">
-    <div class="table-wrap"><table class="table small year-ads">
-      <thead><tr><th>Mês</th><th class="num">Mercado Livre</th><th>Digitar (ML)</th><th class="num">Shopee</th><th>Digitar (Shopee)</th></tr></thead>
-      <tbody>{% for m in r.months %}{% set key = m.month.strftime('%Y-%m') %}{% set mm = m.month.strftime('%m') %}
-        <tr><td>{{ m.label }}</td>
-          <td class="num">{{ m.ads_by.get('ml', 0)|brl }}</td>
-          <td><input class="field" name="ml_{{ mm }}" inputmode="decimal" placeholder="—" aria-label="Publicidade do Mercado Livre em {{ m.label }}" value="{{ (manual.get('ml', {}).get(key)|brl(with_symbol=false)) if manual.get('ml', {}).get(key) is not none else '' }}"></td>
-          <td class="num">{{ m.ads_by.get('shopee', 0)|brl }}</td>
-          <td><input class="field" name="shopee_{{ mm }}" inputmode="decimal" placeholder="—" aria-label="Publicidade da Shopee em {{ m.label }}" value="{{ (manual.get('shopee', {}).get(key)|brl(with_symbol=false)) if manual.get('shopee', {}).get(key) is not none else '' }}"></td></tr>
-      {% endfor %}</tbody>
-    </table></div>
-    <button class="btn btn-primary" type="submit">Salvar publicidade</button>
-  </form>
-</details>
-{% if 'ml' in connected %}
-<details class="howto no-print">
-  <summary>De onde vem a publicidade do Mercado Livre?</summary>
-  <p class="small muted">Da fatura do Mercado Livre (encargo "Campanhas de publicidade - Product Ads"), dividida pelos dias de cada período. Onde a fatura não tem valor, entra o que o Mercado Ads informou (só os últimos 90 dias).</p>
-  {% if billing_error %}<p class="notice small">A fatura não pôde ser lida: {{ billing_error }}</p>
-  {% elif not billing %}<p class="small muted">A fatura ainda não foi lida (a busca roda a cada 10 minutos com o painel ligado).</p>
-  {% else %}
-  <p class="small muted">Lida em {{ billing.lida_em[8:10] }}/{{ billing.lida_em[5:7] }} às {{ billing.lida_em[11:16] }} (UTC) · {{ billing.total_periodos|plural('período') }} na fatura.</p>
-  <div class="table-wrap"><table class="table small">
-    <thead><tr><th>Período da fatura</th><th class="num">Publicidade</th><th>Encargos da fatura</th></tr></thead>
-    <tbody>{% for p in billing.periodos|reverse %}
-      <tr><td>{{ p.de[8:10] }}/{{ p.de[5:7] }}/{{ p.de[:4] }} a {{ p.ate[8:10] }}/{{ p.ate[5:7] }}/{{ p.ate[:4] }}</td>
-        <td class="num">{% if p.erro %}—{% else %}{{ p.publicidade|brl }}{% endif %}</td>
-        <td>{% if p.erro %}Não deu para ler: {{ p.erro }}{% elif not p.encargos %}Nenhum encargo{% else %}{% for e in p.encargos %}{{ e[0] or '?' }} ({{ e[1] or '?' }}): {{ e[2]|brl }}{% if not loop.last %} · {% endif %}{% endfor %}{% endif %}</td></tr>
-    {% endfor %}</tbody>
-  </table></div>
-  {% endif %}
-</details>
-{% endif %}
 {% endblock %}
