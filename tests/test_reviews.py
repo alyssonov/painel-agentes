@@ -99,3 +99,28 @@ def test_pagina_de_avaliacoes(logged_client, db):
     html = logged_client.get("/pos-venda/avaliacoes").text
     assert "Avaliações e devoluções" in html and "Chegou com a alça torta." in html and "style=" not in html
     assert "Avaliações e devoluções por produto" in logged_client.get("/pos-venda").text
+
+
+@respx.mock
+def test_historico_de_reclamacoes_le_todas_as_paginas_mesmo_curtas():
+    """O ML pode mandar menos reclamações por página que o pedido: o painel segue até o total."""
+    import httpx
+
+    from app.integrations.mercadolivre.client import MLClient
+
+    pages = {0: [{"id": n} for n in range(1, 21)], 20: [{"id": n} for n in range(21, 41)],
+             40: [{"id": n} for n in range(41, 46)]}
+
+    def answer(request):
+        offset = int(request.url.params["offset"])
+        return httpx.Response(200, json={"paging": {"total": 45}, "data": pages.get(offset, [])})
+
+    respx.get("https://api.mercadolibre.com/post-purchase/v1/claims/search").mock(side_effect=answer)
+
+    class Tokens:
+        def get_token(self, force_refresh=False):
+            return "x"
+
+    with MLClient(Tokens()) as client:
+        ids = [c["id"] for c in client.iter_claims_since("1", utcnow() - timedelta(days=90))]
+    assert ids == list(range(1, 46))

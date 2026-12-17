@@ -379,7 +379,8 @@ class MLClient(ReadOnlyApiClient):
             yield from results
             offset += len(results)
             total = (data.get("paging") or {}).get("total")
-            if not results or len(results) < CLAIMS_PAGE or (total is not None and offset >= int(total)):
+            # Não para numa página menor que o pedido: o ML pode mandar menos por página que o limite.
+            if not results or (total is not None and offset >= int(total)):
                 return
 
     def get_claim_reason(self, reason_id: str) -> dict:

@@ -128,6 +128,7 @@ python tarefas.py test       # roda os testes
 python tarefas.py diagnostico  # situação dos envios do Mercado Livre (sem dados de clientes)
 python tarefas.py diagnostico-recebimentos  # de onde prever os recebimentos (sem dados de clientes)
 python tarefas.py diagnostico-precos  # referências de preço do ML para os anúncios (só leitura)
+python tarefas.py diagnostico-devolucoes  # como o ML entrega reclamações/devoluções (sem dados de clientes)
 python tarefas.py backup     # cópia de segurança do banco (data/backups/)
 python tarefas.py atualizar  # git pull + dependências novas + cópia do banco + migrações
 python tarefas.py iniciar    # atualizar + liga o painel + abre o navegador; depois se atualiza sozinho (git a cada minuto)

@@ -379,6 +379,62 @@ def cmd_copy_db(args) -> int:
     return 0
 
 
+def cmd_diag_devolucoes(_args) -> int:
+    """Como o Mercado Livre entrega as reclamações e devoluções (só leitura, sem dados de clientes).
+
+    Mostra totais por tipo, etapa, situação e motivo, para conferir se o painel lê todas.
+    """
+    from datetime import timedelta
+
+    from app.core.db import get_sessionmaker
+    from app.core.db import utcnow
+    from app.integrations.mercadolivre.auth import MLTokenProvider, get_ml_account
+    from app.integrations.mercadolivre.client import MLClient
+
+    sm = get_sessionmaker()
+    with sm() as db:
+        ml = get_ml_account(db)
+        seller = ml.external_id if ml else None
+    if not seller:
+        print("Mercado Livre não está conectado.")
+        return 1
+    stamp = (utcnow() - timedelta(days=90)).strftime("%Y-%m-%dT%H:%M:%S.000+00:00")
+    tries = [
+        ("90 dias (como o painel lê)", {"players.user_id": seller, "players.role": "respondent",
+                                        "range": f"date_created:after:{stamp}"}),
+        ("sem filtro de data", {"players.user_id": seller, "players.role": "respondent"}),
+        ("90 dias, sem papel", {"players.user_id": seller, "range": f"date_created:after:{stamp}"}),
+    ]
+    with MLClient(MLTokenProvider(sm)) as client:
+        for label, base in tries:
+            print(f"\n== Reclamações: {label} ==")
+            counts: dict[str, dict[str, int]] = {"tipo": {}, "etapa": {}, "situação": {}, "motivo": {}, "mês": {}}
+            offset, read, total = 0, 0, None
+            while offset < 3000:
+                try:
+                    data = client._get("/post-purchase/v1/claims/search", {**base, "limit": 30, "offset": offset}) or {}
+                except Exception as exc:  # noqa: BLE001 - diagnóstico: mostra e segue
+                    print(f"  ERRO na página {offset // 30 + 1}: {type(exc).__name__}: {str(exc)[:200]}")
+                    break
+                results = data.get("data") or []
+                total = (data.get("paging") or {}).get("total", total)
+                if offset == 0:
+                    print(f"  total informado pelo ML: {total} · por página: {len(results)}")
+                for c in results:
+                    for key, value in (("tipo", c.get("type")), ("etapa", c.get("stage")),
+                                       ("situação", c.get("status")), ("motivo", (c.get("reason_id") or "")[:3]),
+                                       ("mês", (c.get("date_created") or "")[:7])):
+                        counts[key][str(value)] = counts[key].get(str(value), 0) + 1
+                read += len(results)
+                offset += len(results)
+                if not results or (total is not None and offset >= int(total)):
+                    break
+            print(f"  lidas: {read}")
+            for key, values in counts.items():
+                print(f"  {key}: {dict(sorted(values.items(), key=lambda kv: -kv[1]))}")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m app.cli", description="Administração do painel")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -392,6 +448,7 @@ def main(argv: list[str] | None = None) -> int:
     sub.add_parser("diag-envios").set_defaults(func=cmd_diag_envios)
     sub.add_parser("diag-recebimentos").set_defaults(func=cmd_diag_recebimentos)
     sub.add_parser("diag-precos").set_defaults(func=cmd_diag_precos)
+    sub.add_parser("diag-devolucoes").set_defaults(func=cmd_diag_devolucoes)
     p_backup = sub.add_parser("backup-db")
     p_backup.add_argument("--sempre", action="store_true", help="copia mesmo sem atualização pendente")
     p_backup.set_defaults(func=cmd_backup_db)
