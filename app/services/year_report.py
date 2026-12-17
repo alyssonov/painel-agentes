@@ -186,6 +186,19 @@ class _Costs:
             return int(item.get("qty") or 0) * manual if manual else None
         return int(item.get("qty") or 0) * sum(c * qty for c, qty in costs)
 
+    def olist_name(self, channel: str, item: dict) -> tuple[str, str] | None:
+        """(chave, nome) do produto como está no Olist; kit vira "2× A + 1× B". None = não achou."""
+        parts = self._product_ids(channel, item)
+        if not parts:
+            return None
+        names = []
+        for pid, qty in parts:
+            product = self.products.get(pid)
+            if product is None or not product.name:
+                return None
+            names.append(product.name if qty == 1 and len(parts) == 1 else f"{qty}× {product.name}")
+        return "p:" + "+".join(f"{qty}x{pid}" for pid, qty in parts), " + ".join(names)
+
     def product_of(self, channel: str, item: dict) -> int | None:
         """Produto do item (o primeiro, se for kit), para o link "cadastrar custo"."""
         parts = self._product_ids(channel, item)
@@ -288,8 +301,10 @@ def year_report(db: Session, year: int, *, top: int = 10, top_by: str = "valor",
                 miss.sales += 1
                 miss.units += int(item.get("qty") or 0)
                 miss.revenue += int(item.get("qty") or 0) * int(item.get("price_cents") or 0)
-            key = item.get("sku") or item.get("title") or "?"
-            row = products.setdefault(key, ProductRow(title=item.get("title") or key))
+            # Nome igual ao do Olist (pedido do dono, 17/12/2026); o mesmo produto no ML e na Shopee soma junto.
+            named = costs.olist_name(sale.channel, item)
+            key = named[0] if named else (item.get("sku") or item.get("title") or "?")
+            row = products.setdefault(key, ProductRow(title=named[1] if named else (item.get("title") or key)))
             row.units += int(item.get("qty") or 0)
             row.revenue += int(item.get("qty") or 0) * int(item.get("price_cents") or 0)
             row.cost += cost or 0

@@ -444,3 +444,16 @@ def test_imposto_digitado_por_mes(db, logged_client):
     assert rep.months[0].taxes == 2000 and rep.months[0].taxes_calculated == 4000
     assert dict(rep.channels)["Mercado Livre"].taxes == 1500 and dict(rep.channels)["Shopee"].taxes == 500
     assert year_report(db, YEAR, channel=Channel.SHOPEE).months[0].taxes == 500
+
+
+def test_mais_vendidos_com_o_nome_do_olist(db):
+    """O nome vem do cadastro (Olist), e o mesmo produto no ML e na Shopee soma junto (17/12/2026)."""
+    db.add(Product(sku="ABC", name="Retrovisor CG 160 (Olist)", cost_cents=1000))
+    db.add_all([
+        _sale("1", datetime(YEAR, 1, 15, 15), [{"item_id": "MLB7", "sku": "ABC", "title": "Retrovisor anúncio ML", "qty": 2, "price_cents": 5000}]),
+        _sale("2", datetime(YEAR, 1, 16, 15), [{"item_id": "9", "sku": "ABC", "title": "Retrovisor anúncio Shopee", "qty": 1, "price_cents": 5000}],
+              channel=Channel.SHOPEE),
+    ])
+    db.commit()
+    top = year_report(db, YEAR).products
+    assert [(p.title, p.units) for p in top] == [("Retrovisor CG 160 (Olist)", 3)]
