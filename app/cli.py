@@ -399,11 +399,16 @@ def cmd_diag_devolucoes(_args) -> int:
         print("Mercado Livre não está conectado.")
         return 1
     stamp = (utcnow() - timedelta(days=90)).strftime("%Y-%m-%dT%H:%M:%S.000+00:00")
+    now_stamp = utcnow().strftime("%Y-%m-%dT%H:%M:%S.000+00:00")
+    after = f"date_created:after:{stamp},before:{now_stamp}"
     tries = [
-        ("90 dias (como o painel lê)", {"players.user_id": seller, "players.role": "respondent",
-                                        "range": f"date_created:after:{stamp}"}),
-        ("sem filtro de data", {"players.user_id": seller, "players.role": "respondent"}),
-        ("90 dias, sem papel", {"players.user_id": seller, "range": f"date_created:after:{stamp}"}),
+        ("encerradas, 90 dias", {"status": "closed", "range": after}),
+        ("abertas, 90 dias", {"status": "opened", "range": after}),
+        ("encerradas, sem data", {"status": "closed"}),
+        ("só a data (range)", {"range": after}),
+        ("só a data (date_created)", {"date_created": stamp}),
+        ("devoluções (tipo returns), 90 dias", {"type": "returns", "range": after}),
+        ("mediações, 90 dias", {"type": "mediations", "range": after}),
     ]
     with MLClient(MLTokenProvider(sm)) as client:
         for label, base in tries:
@@ -420,6 +425,9 @@ def cmd_diag_devolucoes(_args) -> int:
                 total = (data.get("paging") or {}).get("total", total)
                 if offset == 0:
                     print(f"  total informado pelo ML: {total} · por página: {len(results)}")
+                    if results:
+                        print(f"  1ª da lista criada em {(results[0].get('date_created') or '')[:10]}, "
+                              f"última da página em {(results[-1].get('date_created') or '')[:10]}")
                 for c in results:
                     for key, value in (("tipo", c.get("type")), ("etapa", c.get("stage")),
                                        ("situação", c.get("status")), ("motivo", (c.get("reason_id") or "")[:3]),
