@@ -23,6 +23,7 @@ logger = logging.getLogger("sync.ml.avaliacoes")
 
 EVERY = timedelta(hours=24)
 CLAIMS_DAYS = 90
+CLAIMS_CURSOR = "cursor_reclamacoes_v2"
 REVIEWS_DAYS = 180
 LOW_RATE = 3
 MAX_ITEMS = 400
@@ -30,6 +31,7 @@ MAX_ITEMS = 400
 
 def sync_reviews(db: Session, client: MLClient, account, seller_id: str, started) -> int:
     """Avaliações dos anúncios ativos + histórico de reclamações dos últimos 90 dias."""
+    _claim_history_due(db, client, account, seller_id, started)
     last = get_cursor(account, "cursor_avaliacoes")
     if last and started - last < EVERY:
         return 0
@@ -81,15 +83,28 @@ def sync_reviews(db: Session, client: MLClient, account, seller_id: str, started
         if read % 20 == 0:
             db.commit()
     db.commit()
+    set_cursor(account, "cursor_avaliacoes", started)
+    db.commit()
+    return read
+
+
+def _claim_history_due(db: Session, client: MLClient, account, seller_id: str, started) -> None:
+    """Histórico de reclamações, 1 vez por dia, com marcador próprio (v2: busca com filtro de situação).
+
+    Se der erro, não marca: tenta de novo na próxima sincronização.
+    """
+    last = get_cursor(account, CLAIMS_CURSOR)
+    if last and started - last < EVERY:
+        return
     try:
         _sync_claim_history(db, client, seller_id, started)
     except (AuthExpired, TemporaryError):
         raise
     except IntegrationError as exc:
         logger.warning("Histórico de reclamações não pôde ser lido: %s", exc)
-    set_cursor(account, "cursor_avaliacoes", started)
+        return
+    set_cursor(account, CLAIMS_CURSOR, started)
     db.commit()
-    return read
 
 
 def _sync_claim_history(db: Session, client: MLClient, seller_id: str, started) -> None:

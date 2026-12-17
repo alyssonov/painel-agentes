@@ -112,6 +112,9 @@ def test_historico_de_reclamacoes_le_todas_as_paginas_mesmo_curtas():
              40: [{"id": n} for n in range(41, 46)]}
 
     def answer(request):
+        assert "after:" in request.url.params["range"] and ",before:" in request.url.params["range"]
+        if request.url.params["status"] == "opened":
+            return httpx.Response(200, json={"paging": {"total": 1}, "data": [{"id": 99}]})
         offset = int(request.url.params["offset"])
         return httpx.Response(200, json={"paging": {"total": 45}, "data": pages.get(offset, [])})
 
@@ -123,4 +126,4 @@ def test_historico_de_reclamacoes_le_todas_as_paginas_mesmo_curtas():
 
     with MLClient(Tokens()) as client:
         ids = [c["id"] for c in client.iter_claims_since("1", utcnow() - timedelta(days=90))]
-    assert ids == list(range(1, 46))
+    assert ids == list(range(1, 46)) + [99]

@@ -367,21 +367,30 @@ class MLClient(ReadOnlyApiClient):
         return self._get(f"/reviews/item/{item_id}", {"limit": limit, "offset": 0}) or {}
 
     def iter_claims_since(self, seller_id: int | str, created_after: datetime) -> Iterator[dict]:
-        """GET /post-purchase/v1/claims/search — reclamações (abertas e encerradas) criadas desde a data."""
-        stamp = created_after.replace(tzinfo=_UTC).strftime("%Y-%m-%dT%H:%M:%S.000+00:00")
-        offset = 0
-        while offset < MAX_CLAIMS_HISTORY:
-            data = self._get("/post-purchase/v1/claims/search", {
-                "players.user_id": seller_id, "players.role": "respondent",
-                "range": f"date_created:after:{stamp}", "limit": CLAIMS_PAGE, "offset": offset,
-            }) or {}
-            results = data.get("data") or []
-            yield from results
-            offset += len(results)
-            total = (data.get("paging") or {}).get("total")
-            # Não para numa página menor que o pedido: o ML pode mandar menos por página que o limite.
-            if not results or (total is not None and offset >= int(total)):
-                return
+        """GET /post-purchase/v1/claims/search — reclamações (encerradas e abertas) criadas desde a data.
+
+        Desde 12/2026 o ML recusa a busca só com players.* e range ("at least one filter parameter must be
+        provided"): é preciso um filtro de situação. Por isso lê "closed" e depois "opened", cada uma com
+        range=date_created:after:...,before:... (formato conferido com o diagnóstico em 17/12/2026).
+        """
+        def stamp(value: datetime) -> str:
+            return value.replace(tzinfo=_UTC).strftime("%Y-%m-%dT%H:%M:%S.000+00:00")
+
+        window = f"date_created:after:{stamp(created_after)},before:{stamp(datetime.now(_UTC).replace(tzinfo=None))}"
+        for status in ("closed", "opened"):
+            offset = 0
+            while offset < MAX_CLAIMS_HISTORY:
+                data = self._get("/post-purchase/v1/claims/search", {
+                    "players.user_id": seller_id, "players.role": "respondent", "status": status,
+                    "range": window, "limit": CLAIMS_PAGE, "offset": offset,
+                }) or {}
+                results = data.get("data") or []
+                yield from results
+                offset += len(results)
+                total = (data.get("paging") or {}).get("total")
+                # Não para numa página menor que o pedido: o ML pode mandar menos por página que o limite.
+                if not results or (total is not None and offset >= int(total)):
+                    break
 
     def get_claim_reason(self, reason_id: str) -> dict:
         """GET /post-purchase/v1/claims/reasons/{id} — explicação do motivo da reclamação."""
