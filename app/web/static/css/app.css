@@ -1796,9 +1796,19 @@ select.is-open { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent
   .year-print .card-title { font-size: 15px; margin-bottom: 8px; }
   .year-print .year-months { font-size: 8.8px; }
   .year-print .year-months th { font-size: 7.2px; padding-bottom: 5px; }
-  .year-print .year-months td { padding-top: 7px; padding-bottom: 7px; }
+  .year-print .year-months td { padding-top: 6px; padding-bottom: 6px; }
   .year-print .year-print-bottom { gap: 12px; }
   .year-print .year-print-bottom .table { font-size: 10.5px; }
   .year-print .year-print-bottom .table th { font-size: 8.5px; }
   .year-print .year-print-bottom .table td { padding-top: 7px; padding-bottom: 7px; }
+}
+/* Mês a mês impresso sem "R$" em cada célula, meses e "Custo" abreviados: mais espaço entre os números. */
+.print-inline { display: none; }
+@media print {
+  .print-inline { display: inline; }
+  .year-print .year-months .cur { display: none; }
+  .year-print-unit { font-size: 10px; font-weight: 400; margin-left: 6px; }
+  .year-print .year-months { font-size: 9.4px; }
+  .year-print .year-months th { font-size: 7.6px; }
+  .year-print .year-months td, .year-print .year-months th { padding-left: 5px; padding-right: 5px; }
 }
