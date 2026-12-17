@@ -203,7 +203,11 @@ automáticas, nada manual).
 - Identidade visual (decisão de 26/11/2026, etapa 2): **tema escuro**
   (estrutura da referência "Qo_Shop" + cores da referência "Pi ERP"). **Tema
   único:** o tema claro foi removido em 01/12/2026 (decisão do dono, para
-  reforçar a identidade) — não criar outro tema. Fundo `--bg #0A101C`, cards
+  reforçar a identidade). **Cores por pessoa (17/12/2026, pedido do dono):** além do padrão
+  Azul-noite, cada pessoa pode escolher no botão de paleta do topo um destes 5 temas: Roxo profundo,
+  Petróleo e ciano, Preto e branco, Oceano e Claro azul (`app/core/themes.py`, `users.theme`, variáveis em
+  `html[data-theme="…"]` no app.css e o símbolo em `static/img/robo-<tema>.svg`). As cores de aviso mantêm o
+  significado em todos. Não criar outros temas sem pedido do dono. Fundo `--bg #0A101C`, cards
   `--card #111A2B` com borda `--line`, destaque azul `--accent #3B82F6`, cantos
   12px (cards) / 8px (botões), **um espaço só entre blocos e cartões** (`--gap`, 18px — sem margem
   própria nos blocos da página; decisão de 04/12/2026), fonte **Inter** nas palavras e nos números (a mais parecida com a SF Pro da Apple, que só pode ser usada em aparelhos Apple; pedido do dono em 15/12/2026 — antes Work Sans + Archivo com o 3 da Sora; arquivos em `app/web/static/fonts/`, licença OFL — não trocar sem pedido do dono). Todas as

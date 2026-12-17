@@ -37,6 +37,8 @@ class User(TimestampMixin, Base):
     last_login_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
     # Página que abre depois do login (ex.: "/pedidos"); None = Visão geral. Escolhida em Equipe.
     home_path: Mapped[str | None] = mapped_column(String(80), nullable=True)
+    # Tema de cores escolhido pela própria pessoa (app/core/themes.py); None = Azul-noite.
+    theme: Mapped[str | None] = mapped_column(String(20), nullable=True)
 
     @property
     def effective_permissions(self) -> frozenset[str]:

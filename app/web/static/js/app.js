@@ -836,3 +836,11 @@ document.addEventListener("click", function (ev) {
   });
   document.addEventListener("click", function (e) { if (!form.contains(e.target)) close(); });
 })();
+
+/* Escolha de cores (17/12/2026): a janelinha fecha ao clicar fora ou com Esc. */
+document.addEventListener("click", function (e) {
+  document.querySelectorAll("details.theme-pick[open]").forEach(function (d) { if (!d.contains(e.target)) d.removeAttribute("open"); });
+});
+document.addEventListener("keydown", function (e) {
+  if (e.key === "Escape") document.querySelectorAll("details.theme-pick[open]").forEach(function (d) { d.removeAttribute("open"); });
+});

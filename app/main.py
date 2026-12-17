@@ -31,6 +31,7 @@ from app.web.routes import (
     search,
     automations,
     agents,
+    appearance,
     assistant,
     bulk_listings,
     bulk_pricing,
@@ -107,6 +108,7 @@ def create_app() -> FastAPI:
     app.include_router(returns.router)
     app.include_router(orders.router)
     app.include_router(search.router)
+    app.include_router(appearance.router)
     app.include_router(products.router)
     app.include_router(purchases.router)
     app.include_router(listings.router)

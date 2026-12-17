@@ -1,6 +1,7 @@
 """Configuração dos templates Jinja2 e dados comuns a todas as páginas."""
 
 import time
+from app.core.themes import THEMES, theme_of
 from pathlib import Path
 from typing import Any
 
@@ -178,6 +179,9 @@ def render(request: Request, template: str, context: dict[str, Any] | None = Non
         "integrations": accounts,
         "flash": request.session.pop("flash", None),
         "assistant_suggestions": ASSISTANT_SUGGESTIONS,
+        # Tema de cores de quem está logado (escolha por pessoa, 17/12/2026).
+        "theme": theme_of(getattr(request.state, "user", None)),
+        "themes": THEMES,
     }
     base.update(context or {})
     return templates.TemplateResponse(request, template, base, status_code=status_code)

@@ -4,7 +4,7 @@
 <div class="shell">
   <aside class="sidebar">
     <div class="brand">
-      <img class="brand-logo" src="/static/img/robo.svg?v={{ asset_v }}" width="40" height="40" alt="">
+      <img class="brand-logo" src="/static/img/robo{{ "-" ~ theme if theme and theme != "azul" }}.svg?v={{ asset_v }}" width="40" height="40" alt="">
       <span class="brand-name">Gerente <span class="brand-sub">do ano</span></span>
     </div>
     <nav class="nav" aria-label="Menu principal">
@@ -34,6 +34,22 @@
           <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>
           <input type="search" name="q" value="{{ request.query_params.get('q', '') if current_path == '/busca' else '' }}" placeholder="Buscar" aria-label="Buscar no painel" maxlength="80" autocomplete="off">
         </form>
+        <details class="theme-pick">
+          <summary class="icon-btn" title="Cores do painel" aria-label="Escolher as cores do painel"><svg class="icon" aria-hidden="true"><use href="#i-palette"/></svg></summary>
+          <form class="theme-pop" method="post" action="/aparencia">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <input type="hidden" name="voltar" value="{{ request.url.path }}{{ '?' ~ request.url.query if request.url.query }}">
+            <p class="theme-pop-title">Cores do painel</p>
+            <p class="muted small">Só muda para você.</p>
+            <div class="theme-list">
+              {% for key, name in themes.items() %}
+              <button type="submit" name="tema" value="{{ key }}" class="theme-opt{% if theme == key %} is-on{% endif %}"{% if theme == key %} aria-pressed="true"{% endif %}>
+                <span class="theme-sw theme-sw-{{ key }}" aria-hidden="true"></span><span>{{ name }}</span>
+              </button>
+              {% endfor %}
+            </div>
+          </form>
+        </details>
         {% if store_name %}<span class="store-chip" title="Loja"><svg class="icon" aria-hidden="true"><use href="#i-store"/></svg><span class="sr-only">Loja: </span>{{ store_name }}</span>{% endif %}
         <form method="post" action="/logout">
           <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
@@ -56,7 +72,7 @@
   <div class="card asst-pop" id="asst-pop" role="dialog" aria-label="Assistente de IA" hidden>
     {# Cabeçalho com o robô e botões em ícone (prévia 3, escolhida pelo dono em 04/12/2026). #}
     <div class="asst-pop-head">
-      <div class="asst-pop-title"><img src="/static/img/robo.svg?v={{ asset_v }}" width="34" height="34" alt="">
+      <div class="asst-pop-title"><img src="/static/img/robo{{ "-" ~ theme if theme and theme != "azul" }}.svg?v={{ asset_v }}" width="34" height="34" alt="">
         <div><strong>Assistente</strong><span>Pergunte sobre a sua loja</span></div></div>
       <span class="asst-pop-btns"><a class="asst-ib" href="/assistente" title="Abrir em tela cheia" aria-label="Abrir em tela cheia"><svg class="icon" aria-hidden="true"><use href="#i-expand"/></svg></a>
       <button type="button" class="asst-ib" data-asst-fechar title="Fechar" aria-label="Fechar o assistente"><svg class="icon" aria-hidden="true"><use href="#i-x"/></svg></button></span></div>
