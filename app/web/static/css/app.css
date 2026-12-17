@@ -1782,3 +1782,23 @@ select.is-open { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent
   .year-print .year-months td { padding-top: 3px; padding-bottom: 3px; }
   .year-print .stat-value { font-size: 14px; }
 }
+/* Retrato ocupando a folha toda: mais espaço entre linhas e letra um pouco maior. */
+@media print {
+  .year-print { gap: 12px; }
+  .year-print-head { padding-bottom: 8px; }
+  .year-print-title { font-size: 26px; }
+  .year-print .stats { gap: 10px; }
+  .year-print .stat { padding: 10px 12px; }
+  .year-print .stat-label { font-size: 11px; }
+  .year-print .stat-value { font-size: 18px; margin: 4px 0; }
+  .year-print .stat-foot { font-size: 10px; }
+  .year-print .card { padding: 12px 12px; }
+  .year-print .card-title { font-size: 15px; margin-bottom: 8px; }
+  .year-print .year-months { font-size: 8.8px; }
+  .year-print .year-months th { font-size: 7.2px; padding-bottom: 5px; }
+  .year-print .year-months td { padding-top: 7px; padding-bottom: 7px; }
+  .year-print .year-print-bottom { gap: 12px; }
+  .year-print .year-print-bottom .table { font-size: 10.5px; }
+  .year-print .year-print-bottom .table th { font-size: 8.5px; }
+  .year-print .year-print-bottom .table td { padding-top: 7px; padding-bottom: 7px; }
+}
