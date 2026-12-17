@@ -1726,7 +1726,7 @@ select.is-open { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent
 .year-ads td { vertical-align: middle; }
 /* Folha impressa do Relatório do ano (17/12/2026): A4 deitada, cabeçalho próprio, tudo em uma largura. */
 .print-only { display: none; }
-@page ano { size: A4 landscape; margin: 10mm 10mm 12mm; }
+@page ano { size: A4 portrait; margin: 9mm 8mm 10mm; }
 @media print {
   :root, html, body { background: #fff !important; color-scheme: light; }
   .print-only { display: block; }
@@ -1755,7 +1755,6 @@ select.is-open { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent
   .year-print tr { break-inside: avoid; }
   .year-print .year-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 10px; }
   .year-print .year-notes { font-size: 9.5px; }
-  .year-print-calc { margin: 0; font-size: 9px; }
   .year-print .table .small { font-size: 9px; }
 }
 /* Relatório do ano em 1 folha (17/12/2026): resumo, mês a mês e, embaixo, marketplace + 2 listas de 5. */
@@ -1765,7 +1764,8 @@ select.is-open { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent
   .year-print .stat { padding: 6px 10px; }
   .year-print .stat-value { font-size: 15px; margin: 1px 0; }
   .year-print .year-months td, .year-print .year-months th { padding-top: 2px; padding-bottom: 2px; }
-  .year-print .year-print-bottom { grid-template-columns: 1.55fr 1fr 1fr !important; gap: 8px; }
+  .year-print .year-print-bottom { grid-template-columns: 1fr 1fr !important; gap: 8px; }
+  .year-print .year-print-bottom > .card:first-child { grid-column: 1 / -1; }
   .year-print .year-print-bottom .table td, .year-print .year-print-bottom .table th { padding-left: 3px; padding-right: 3px; }
   .year-print .year-top5 { width: 100%; table-layout: fixed; }
   .year-print .year-top5 th:first-child, .year-print .year-top5 td:first-child { width: auto; }
@@ -1773,4 +1773,42 @@ select.is-open { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent
   .year-print .year-top5 th:nth-child(3), .year-print .year-top5 td:nth-child(3) { width: 78px; }
   .year-print .year-top5 td:first-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .year-print .year-print-bottom .table-wrap { overflow: visible; }
+}
+/* Folha do Relatório do ano em retrato (17/12/2026): mês a mês mais compacto para caber na largura. */
+@media print {
+  .year-print .year-months { font-size: 8.3px; }
+  .year-print .year-months th { font-size: 6.8px; letter-spacing: 0; white-space: normal !important; vertical-align: bottom; }
+  .year-print .year-months td, .year-print .year-months th { padding-left: 2px; padding-right: 2px; }
+  .year-print .year-months td { padding-top: 3px; padding-bottom: 3px; }
+  .year-print .stat-value { font-size: 14px; }
+}
+/* Retrato ocupando a folha toda: mais espaço entre linhas e letra um pouco maior. */
+@media print {
+  .year-print { gap: 12px; }
+  .year-print-head { padding-bottom: 8px; }
+  .year-print-title { font-size: 26px; }
+  .year-print .stats { gap: 10px; }
+  .year-print .stat { padding: 10px 12px; }
+  .year-print .stat-label { font-size: 11px; }
+  .year-print .stat-value { font-size: 18px; margin: 4px 0; }
+  .year-print .stat-foot { font-size: 10px; }
+  .year-print .card { padding: 12px 12px; }
+  .year-print .card-title { font-size: 15px; margin-bottom: 8px; }
+  .year-print .year-months { font-size: 8.8px; }
+  .year-print .year-months th { font-size: 7.2px; padding-bottom: 5px; }
+  .year-print .year-months td { padding-top: 6px; padding-bottom: 6px; }
+  .year-print .year-print-bottom { gap: 12px; }
+  .year-print .year-print-bottom .table { font-size: 10.5px; }
+  .year-print .year-print-bottom .table th { font-size: 8.5px; }
+  .year-print .year-print-bottom .table td { padding-top: 7px; padding-bottom: 7px; }
+}
+/* Mês a mês impresso sem "R$" em cada célula, meses e "Custo" abreviados: mais espaço entre os números. */
+.print-inline { display: none; }
+@media print {
+  .print-inline { display: inline; }
+  .year-print .year-months .cur { display: none; }
+  .year-print-unit { font-size: 10px; font-weight: 400; margin-left: 6px; }
+  .year-print .year-months { font-size: 9.4px; }
+  .year-print .year-months th { font-size: 7.6px; }
+  .year-print .year-months td, .year-print .year-months th { padding-left: 5px; padding-right: 5px; }
 }

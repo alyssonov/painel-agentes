@@ -7,8 +7,8 @@
 <div class="year-print">
 <header class="year-print-head print-only">
   <div><p class="year-print-kicker">{{ store_name or 'Minha loja' }}</p>
-    <h1 class="year-print-title">Relatório do ano {{ r.year }}{% if r.partial %} <span>(até {{ printed_at.strftime('%d/%m') }})</span>{% endif %}</h1></div>
-  <p class="year-print-meta">Vendas do Mercado Livre e da Shopee{% if canal %} · Mês a mês: só {{ 'Mercado Livre' if canal == 'ml' else 'Shopee' }}{% endif %}<br>Emitido em {{ printed_at.strftime('%d/%m/%Y às %H:%M') }}</p>
+    <h1 class="year-print-title">Relatório do ano {{ r.year }}</h1></div>
+  <p class="year-print-meta">{% if canal %}Mês a mês: só {{ 'Mercado Livre' if canal == 'ml' else 'Shopee' }}<br>{% endif %}Emitido em {{ printed_at.strftime('%d/%m/%Y às %H:%M') }}</p>
 </header>
 <nav class="segmented segmented-light pricing-tabs" aria-label="Relatórios">
   <a class="seg" href="/relatorios">Baixar relatórios</a>
@@ -51,17 +51,17 @@
     <p class="stat-value {{ 'text-danger' if t.profit < 0 }}">{{ t.profit|brl }}</p><p class="stat-foot">{{ t.pct(t.profit)|pct }} das vendas</p></article>
 </section>
 
-{% set notes = [] %}
+{% set notes = [] %}{% set ad_notes = [] %}
 {% if r.coverage.missing_cost %}{% set _ = notes.append(r.coverage.missing_cost|plural('venda') ~ ' com produto sem custo cadastrado (o custo delas conta como zero). A lista está em "Produtos vendidos sem custo", no fim da página.') %}{% endif %}
 {% if not t.expenses %}{% set _ = notes.append('Nenhuma despesa lançada: o lucro do ano ainda não desconta aluguel, salários etc. (Financeiro → Despesas).') %}{% endif %}
 {% for ch in connected %}{% set since = r.coverage.ads_since.get(ch) %}{% set nome = 'do Mercado Livre' if ch == 'ml' else 'da Shopee' %}{% set antes = ' A Shopee só informa os últimos 6 meses: se anunciou antes, lance o gasto em Despesas.' if ch == 'shopee' else '' %}
-{% if not since %}{% set _ = notes.append('Publicidade ' ~ nome ~ ': nenhum gasto encontrado neste ano ainda.' ~ antes) %}{% elif since > r.year_start %}{% set _ = notes.append('Publicidade ' ~ nome ~ ': o painel tem os gastos desde ' ~ since.strftime('%d/%m') ~ '; antes disso ela não entra na conta.' ~ antes) %}{% endif %}
+{% if not since %}{% set _ = ad_notes.append('Publicidade ' ~ nome ~ ': nenhum gasto encontrado neste ano ainda.' ~ antes) %}{% elif since > r.year_start %}{% set _ = ad_notes.append('Publicidade ' ~ nome ~ ': o painel tem os gastos desde ' ~ since.strftime('%d/%m') ~ '; antes disso ela não entra na conta.' ~ antes) %}{% endif %}
 {% endfor %}
-{% if notes %}<ul class="year-notes small muted">{% for n in notes %}<li>{{ n }}</li>{% endfor %}</ul>{% endif %}
+{% if notes or ad_notes %}<ul class="year-notes small muted">{% for n in notes %}<li>{{ n }}</li>{% endfor %}{% for n in ad_notes %}<li class="no-print">{{ n }}</li>{% endfor %}</ul>{% endif %}
 
 <section class="card" aria-labelledby="year-months-title">
   <div class="card-head">
-    <h2 id="year-months-title" class="card-title">Mês a mês</h2>
+    <h2 id="year-months-title" class="card-title">Mês a mês <span class="print-inline year-print-unit">valores em R$</span></h2>
     <div class="segmented segmented-mini no-print" role="group" aria-label="Marketplace">
       {% for value, label in [('', 'Tudo'), ('shopee', 'Shopee'), ('ml', 'Mercado Livre')] %}
       <a class="seg{% if canal == value %} is-active{% endif %}" href="/relatorios/ano?ano={{ r.year }}&amp;mais={{ top_by }}{% if value %}&amp;canal={{ value }}{% endif %}#year-months-title"{% if canal == value %} aria-current="true"{% endif %}>{{ label }}</a>
@@ -75,19 +75,21 @@
   <div class="table-wrap">
     <table class="table year-table year-months">
       <thead><tr><th>Mês</th><th class="num">Pedidos</th><th class="num">Vendas</th><th class="num">Taxa e frete</th>
-        <th class="num">Impostos</th><th class="num">Custo dos produtos</th><th class="num">Publicidade</th><th class="num">Lucro das vendas</th><th class="num">Margem</th><th class="num">Despesas</th><th class="num">Lucro final</th><th class="num">Margem</th></tr></thead>
+        <th class="num">Impostos</th><th class="num"><span class="no-print">Custo dos produtos</span><span class="print-inline">Custo</span></th><th class="num">Publicidade</th><th class="num"><span class="no-print">Lucro das vendas</span><span class="print-inline">Lucro</span></th><th class="num">Margem</th><th class="num">Despesas</th><th class="num">Lucro final</th><th class="num">Margem</th></tr></thead>
       <tbody>
-        {% macro row(m, label, strong=false) %}
-        <tr{% if strong %} class="dre-sub"{% endif %}><td>{% if strong %}<strong>{{ label }}</strong>{% else %}{{ label }}{% endif %}</td>
-          <td class="num">{{ m.orders }}</td><td class="num">{{ m.revenue|brl }}</td><td class="num">{{ (m.fees + m.shipping)|brl }}</td>
-          <td class="num">{{ m.taxes|brl }}</td><td class="num">{{ (m.cost + m.other)|brl }}</td><td class="num">{{ m.ads|brl }}</td>
-          <td class="num"><span class="{{ 'text-danger' if m.gross_profit < 0 }}">{{ m.gross_profit|brl }}</span></td><td class="num">{{ m.pct(m.gross_profit)|pct if m.revenue else '—' }}</td>
+        {% macro money(v) %}<span class="cur">R$ </span>{{ v|brl(with_symbol=false) }}{% endmacro %}
+        {% macro row(m, label, strong=false, short=none) %}
+        <tr{% if strong %} class="dre-sub"{% endif %}><td>{% if strong %}<strong>{% endif %}{% if short %}<span class="no-print">{{ label }}</span><span class="print-inline">{{ short }}</span>{% else %}{{ label }}{% endif %}{% if strong %}</strong>{% endif %}</td>
+          <td class="num">{{ m.orders }}</td><td class="num">{{ money(m.revenue) }}</td><td class="num">{{ money(m.fees + m.shipping) }}</td>
+          <td class="num">{{ money(m.taxes) }}</td><td class="num">{{ money(m.cost + m.other) }}</td><td class="num">{{ money(m.ads) }}</td>
+          <td class="num"><span class="{{ 'text-danger' if m.gross_profit < 0 }}">{{ money(m.gross_profit) }}</span></td><td class="num">{{ m.pct(m.gross_profit)|pct if m.revenue else '—' }}</td>
           {% if canal %}<td class="num muted">—</td><td class="num muted">—</td><td class="num muted">—</td>{% else %}
-          <td class="num">{{ m.expenses|brl }}</td>
-          <td class="num"><strong class="{{ 'text-danger' if m.profit < 0 }}">{{ m.profit|brl }}</strong></td><td class="num">{{ m.pct(m.profit)|pct if m.revenue else '—' }}</td>{% endif %}</tr>
+          <td class="num">{{ money(m.expenses) }}</td>
+          <td class="num"><strong class="{{ 'text-danger' if m.profit < 0 }}">{{ money(m.profit) }}</strong></td><td class="num">{{ m.pct(m.profit)|pct if m.revenue else '—' }}</td>{% endif %}</tr>
         {% endmacro %}
-        {% for m in mr.months %}{{ row(m, m.label|capitalize) }}{% endfor %}
-        {{ row(mr.total, 'Total ' ~ r.year, strong=true) }}
+        {% set short_months = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'] %}
+        {% for m in mr.months %}{{ row(m, m.label|capitalize, short=short_months[m.month.month - 1]) }}{% endfor %}
+        {{ row(mr.total, 'Total ' ~ r.year, strong=true, short='Total') }}
       </tbody>
     </table>
   </div>
@@ -136,7 +138,6 @@
   </section>
   {% endfor %}
 </div>
-<p class="year-print-calc small print-only">Lucro das vendas = vendas − taxa e frete − impostos − custo dos produtos − publicidade. Lucro final = lucro das vendas − despesas da empresa.</p>
 {% endif %}
 </div>
 
