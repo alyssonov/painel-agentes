@@ -12,7 +12,7 @@
 <section class="card" aria-labelledby="busca-paginas">
   <div class="card-head"><h2 id="busca-paginas" class="card-title">Páginas</h2></div>
   <div class="search-pages">
-    {% for href, label, icon in pages %}<a class="btn btn-ghost" href="{{ href }}"><svg class="icon" aria-hidden="true"><use href="#i-{{ icon }}"/></svg>{{ label }}</a>{% endfor %}
+    {% for href, label, where, icon in pages %}<a class="btn btn-ghost" href="{{ href }}"><svg class="icon" aria-hidden="true"><use href="#i-{{ icon }}"/></svg>{{ label }}{% if where %} <span class="muted small">· {{ where }}</span>{% endif %}</a>{% endfor %}
   </div>
 </section>
 {% endif %}
@@ -56,4 +56,12 @@
   </ul>
 </section>
 {% endif %}
+{% for group, items in records|groupby('group') %}
+<section class="card" aria-label="{{ group }}">
+  <div class="card-head"><h2 class="card-title">{{ group }}</h2></div>
+  <ul class="search-list">
+    {% for r in items %}<li><a class="link t-strong" href="{{ r.href }}">{{ r.label }}</a>{% if r.sub %}<br><span class="muted small">{{ r.sub }}</span>{% endif %}</li>{% endfor %}
+  </ul>
+</section>
+{% endfor %}
 {% endblock %}

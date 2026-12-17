@@ -15,10 +15,11 @@ from app.core.permissions import required_permission
 from app.models.user import User
 from app.services.orders import OrderFilter, list_orders
 from app.services.products import list_products
-from app.services.search import matches, terms
+from app.services.search import terms
+from app.services.search_index import find_pages, find_records
 from app.web.auth import current_user
 from app.web.routes.listings import search_listings
-from app.web.templating import NAV_ITEMS, render
+from app.web.templating import render
 
 router = APIRouter()
 
@@ -32,12 +33,12 @@ def _can_open(user: User, path: str) -> bool:
 def find(db: Session, user: User, q: str, limit: int) -> dict:
     """Páginas, produtos, anúncios e pedidos com as palavras buscadas (até `limit` de cada tipo)."""
     wanted = terms(q)
-    out = {"pages": [], "products": [], "listings": [], "orders": [],
+    out = {"pages": [], "records": [], "products": [], "listings": [], "orders": [],
            "total": {"produtos": 0, "anuncios": 0, "pedidos": 0}}
     if not wanted:
         return out
-    out["pages"] = [(href, label, icon) for href, label, icon in NAV_ITEMS
-                    if matches(wanted, label) and _can_open(user, href)][:max(limit, 4)]
+    out["pages"] = [page for page in find_pages(wanted) if _can_open(user, page[0])][:max(limit, 4)]
+    out["records"] = find_records(db, wanted, lambda path: _can_open(user, path), limit, user.company_id)
     if _can_open(user, "/produtos"):
         found = list_products(db, q)
         out["total"]["produtos"], out["products"] = len(found), found[:limit]
@@ -55,7 +56,7 @@ def search_page(request: Request, q: str = "", db: Session = Depends(get_db),
                 user: User = Depends(current_user)):
     q = q.strip()[:80]
     found = find(db, user, q, PER_GROUP)
-    anything = found["pages"] or found["products"] or found["listings"] or found["orders"]
+    anything = found["pages"] or found["records"] or found["products"] or found["listings"] or found["orders"]
     return render(request, "search.html", {"q": q, **found, "nothing": bool(terms(q)) and not anything}, db=db)
 
 
@@ -69,7 +70,7 @@ def search_suggestions(q: str = "", db: Session = Depends(get_db), user: User = 
     if len(q) < 2:
         return {"items": []}
     found = find(db, user, q, SUGGEST_PER_GROUP)
-    items = [{"group": "Páginas", "label": label, "sub": "", "href": href} for href, label, _i in found["pages"]]
+    items = [{"group": "Páginas", "label": label, "sub": where, "href": href} for href, label, where, _i in found["pages"]]
     items += [{"group": "Produtos", "label": r.product.name, "sub": r.product.sku or "",
                "href": f"/produtos/{r.product.id}"} for r in found["products"]]
     items += [{"group": "Anúncios", "label": i["l"].title,
@@ -78,4 +79,5 @@ def search_suggestions(q: str = "", db: Session = Depends(get_db), user: User = 
     items += [{"group": "Pedidos", "label": f"{o.channel_label} · {o.number}",
                "sub": f"{o.customer} · {format_brl(o.total_cents)}",
                "href": f"/pedidos?periodo=90&busca={quote_plus(o.number)}"} for o in found["orders"]]
+    items += [{"group": r.group, "label": r.label, "sub": r.sub, "href": r.href} for r in found["records"]]
     return {"items": items, "all": f"/busca?q={quote_plus(q)}"}

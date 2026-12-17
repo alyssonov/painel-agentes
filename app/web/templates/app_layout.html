@@ -32,7 +32,7 @@
       <div class="topbar-user">
         <form class="top-search" method="get" action="/busca" role="search">
           <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>
-          <input type="search" name="q" value="{{ request.query_params.get('q', '') if current_path == '/busca' else '' }}" placeholder="Buscar produto, pedido, página…" aria-label="Buscar no painel" maxlength="80" autocomplete="off">
+          <input type="search" name="q" value="{{ request.query_params.get('q', '') if current_path == '/busca' else '' }}" placeholder="Buscar" aria-label="Buscar no painel" maxlength="80" autocomplete="off">
         </form>
         {% if store_name %}<span class="store-chip" title="Loja"><svg class="icon" aria-hidden="true"><use href="#i-store"/></svg><span class="sr-only">Loja: </span>{{ store_name }}</span>{% endif %}
         <form method="post" action="/logout">

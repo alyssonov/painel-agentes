@@ -1,6 +1,6 @@
 """Busca por palavras em qualquer ordem (sem acento, sem maiúsculas), em todo o painel."""
 
-from datetime import timedelta
+from datetime import date, timedelta
 
 from app.core.db import utcnow
 from app.models import Listing, Order, OrderItem, Product
@@ -85,3 +85,42 @@ def test_sugestoes_enquanto_digita(logged_client, db):
     assert data["all"] == "/busca?q=protetor"
     pages = logged_client.get("/busca/sugestoes?q=despesa").json()["items"]
     assert pages and pages[0]["group"] == "Páginas" and pages[0]["href"] == "/financeiro/despesas"
+    calc = logged_client.get("/busca/sugestoes?q=calculadora").json()["items"]
+    assert calc[0]["href"] == "/precificacao/calculadora" and calc[0]["sub"] == "Operação › Precificação"
+
+
+def test_busca_acha_abas_e_cadastros(logged_client, db):
+    """"Pesquisar absolutamente tudo" (17/12/2026): abas, despesas, fornecedores, equipe…"""
+    from app.models.expense import Expense
+    from app.models.purchase import Supplier
+    db.add(Expense(name="Aluguel do galpão", category="Estrutura", amount_cents=100000, start_month=date(2026, 1, 1)))
+    db.add(Supplier(name="Distribuidora Moto Sul"))
+    db.commit()
+    html = logged_client.get("/busca?q=calculadora").text
+    assert 'href="/precificacao/calculadora"' in html and "Nada encontrado" not in html
+    assert "Aluguel do galpão" in logged_client.get("/busca?q=galpao").text
+    assert "Distribuidora Moto Sul" in logged_client.get("/busca?q=moto+sul").text
+    assert 'placeholder="Buscar"' in html
+
+
+def test_toda_pagina_do_painel_esta_na_busca():
+    """Página nova (GET sem parâmetro) precisa entrar em PAGES de app/services/search_index.py."""
+    import re
+    from pathlib import Path
+    from app.services.search_index import PAGES
+    fora = {"/busca", "/busca/sugestoes", "/login", "/parciais/agentes", "/parciais/pedidos", "/tv/parcial",
+            "/envios/conferir/pedido", "/margem/venda", "/relatorios/previa", "/precificacao/correcao/lista-ml"}
+    known = {href for href, *_ in PAGES}
+    missing = []
+    for f in Path("app/web/routes").glob("*.py"):
+        text = f.read_text(encoding="utf-8")
+        m = re.search(r'APIRouter\(prefix="([^"]*)"', text)
+        prefix = m.group(1) if m else ""
+        for path in re.findall(r'@router\.get\("([^"]*)"', text):
+            full = (prefix + path) or "/"
+            if "{" in full or re.search(r"\.(csv|xlsx|pdf|json|png|ics)$", full) or "/conectar" in full \
+                    or "/retorno" in full or full in fora:
+                continue
+            if full not in known:
+                missing.append(full)
+    assert missing == []
