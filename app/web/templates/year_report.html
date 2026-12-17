@@ -7,8 +7,8 @@
 <div class="year-print">
 <header class="year-print-head print-only">
   <div><p class="year-print-kicker">{{ store_name or 'Minha loja' }}</p>
-    <h1 class="year-print-title">Relatório do ano {{ r.year }}{% if r.partial %} <span>(até {{ printed_at.strftime('%d/%m') }})</span>{% endif %}</h1></div>
-  <p class="year-print-meta">Vendas do Mercado Livre e da Shopee{% if canal %} · Mês a mês: só {{ 'Mercado Livre' if canal == 'ml' else 'Shopee' }}{% endif %}<br>Emitido em {{ printed_at.strftime('%d/%m/%Y às %H:%M') }}</p>
+    <h1 class="year-print-title">Relatório do ano {{ r.year }}</h1></div>
+  <p class="year-print-meta">{% if canal %}Mês a mês: só {{ 'Mercado Livre' if canal == 'ml' else 'Shopee' }}<br>{% endif %}Emitido em {{ printed_at.strftime('%d/%m/%Y às %H:%M') }}</p>
 </header>
 <nav class="segmented segmented-light pricing-tabs" aria-label="Relatórios">
   <a class="seg" href="/relatorios">Baixar relatórios</a>
@@ -51,13 +51,13 @@
     <p class="stat-value {{ 'text-danger' if t.profit < 0 }}">{{ t.profit|brl }}</p><p class="stat-foot">{{ t.pct(t.profit)|pct }} das vendas</p></article>
 </section>
 
-{% set notes = [] %}
+{% set notes = [] %}{% set ad_notes = [] %}
 {% if r.coverage.missing_cost %}{% set _ = notes.append(r.coverage.missing_cost|plural('venda') ~ ' com produto sem custo cadastrado (o custo delas conta como zero). A lista está em "Produtos vendidos sem custo", no fim da página.') %}{% endif %}
 {% if not t.expenses %}{% set _ = notes.append('Nenhuma despesa lançada: o lucro do ano ainda não desconta aluguel, salários etc. (Financeiro → Despesas).') %}{% endif %}
 {% for ch in connected %}{% set since = r.coverage.ads_since.get(ch) %}{% set nome = 'do Mercado Livre' if ch == 'ml' else 'da Shopee' %}{% set antes = ' A Shopee só informa os últimos 6 meses: se anunciou antes, lance o gasto em Despesas.' if ch == 'shopee' else '' %}
-{% if not since %}{% set _ = notes.append('Publicidade ' ~ nome ~ ': nenhum gasto encontrado neste ano ainda.' ~ antes) %}{% elif since > r.year_start %}{% set _ = notes.append('Publicidade ' ~ nome ~ ': o painel tem os gastos desde ' ~ since.strftime('%d/%m') ~ '; antes disso ela não entra na conta.' ~ antes) %}{% endif %}
+{% if not since %}{% set _ = ad_notes.append('Publicidade ' ~ nome ~ ': nenhum gasto encontrado neste ano ainda.' ~ antes) %}{% elif since > r.year_start %}{% set _ = ad_notes.append('Publicidade ' ~ nome ~ ': o painel tem os gastos desde ' ~ since.strftime('%d/%m') ~ '; antes disso ela não entra na conta.' ~ antes) %}{% endif %}
 {% endfor %}
-{% if notes %}<ul class="year-notes small muted">{% for n in notes %}<li>{{ n }}</li>{% endfor %}</ul>{% endif %}
+{% if notes or ad_notes %}<ul class="year-notes small muted">{% for n in notes %}<li>{{ n }}</li>{% endfor %}{% for n in ad_notes %}<li class="no-print">{{ n }}</li>{% endfor %}</ul>{% endif %}
 
 <section class="card" aria-labelledby="year-months-title">
   <div class="card-head">
@@ -136,7 +136,6 @@
   </section>
   {% endfor %}
 </div>
-<p class="year-print-calc small print-only">Lucro das vendas = vendas − taxa e frete − impostos − custo dos produtos − publicidade. Lucro final = lucro das vendas − despesas da empresa.</p>
 {% endif %}
 </div>
 
