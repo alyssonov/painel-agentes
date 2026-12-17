@@ -75,11 +75,11 @@
   <div class="table-wrap">
     <table class="table year-table year-months">
       <thead><tr><th>Mês</th><th class="num">Pedidos</th><th class="num">Vendas</th><th class="num">Taxa e frete</th>
-        <th class="num">Impostos</th><th class="num"><span class="no-print">Custo dos produtos</span><span class="print-inline">Custo</span></th><th class="num">Publicidade</th><th class="num">Lucro das vendas</th><th class="num">Margem</th><th class="num">Despesas</th><th class="num">Lucro final</th><th class="num">Margem</th></tr></thead>
+        <th class="num">Impostos</th><th class="num"><span class="no-print">Custo dos produtos</span><span class="print-inline">Custo</span></th><th class="num">Publicidade</th><th class="num"><span class="no-print">Lucro das vendas</span><span class="print-inline">Lucro</span></th><th class="num">Margem</th><th class="num">Despesas</th><th class="num">Lucro final</th><th class="num">Margem</th></tr></thead>
       <tbody>
         {% macro money(v) %}<span class="cur">R$ </span>{{ v|brl(with_symbol=false) }}{% endmacro %}
         {% macro row(m, label, strong=false, short=none) %}
-        <tr{% if strong %} class="dre-sub"{% endif %}><td>{% if short %}<span class="no-print">{{ label }}</span><span class="print-inline">{{ short }}</span>{% elif strong %}<strong>{{ label }}</strong>{% else %}{{ label }}{% endif %}</td>
+        <tr{% if strong %} class="dre-sub"{% endif %}><td>{% if strong %}<strong>{% endif %}{% if short %}<span class="no-print">{{ label }}</span><span class="print-inline">{{ short }}</span>{% else %}{{ label }}{% endif %}{% if strong %}</strong>{% endif %}</td>
           <td class="num">{{ m.orders }}</td><td class="num">{{ money(m.revenue) }}</td><td class="num">{{ money(m.fees + m.shipping) }}</td>
           <td class="num">{{ money(m.taxes) }}</td><td class="num">{{ money(m.cost + m.other) }}</td><td class="num">{{ money(m.ads) }}</td>
           <td class="num"><span class="{{ 'text-danger' if m.gross_profit < 0 }}">{{ money(m.gross_profit) }}</span></td><td class="num">{{ m.pct(m.gross_profit)|pct if m.revenue else '—' }}</td>
@@ -89,7 +89,7 @@
         {% endmacro %}
         {% set short_months = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'] %}
         {% for m in mr.months %}{{ row(m, m.label|capitalize, short=short_months[m.month.month - 1]) }}{% endfor %}
-        {{ row(mr.total, 'Total ' ~ r.year, strong=true) }}
+        {{ row(mr.total, 'Total ' ~ r.year, strong=true, short='Total') }}
       </tbody>
     </table>
   </div>
