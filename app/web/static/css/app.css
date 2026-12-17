@@ -1758,3 +1758,19 @@ select.is-open { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent
   .year-print-calc { margin: 0; font-size: 9px; }
   .year-print .table .small { font-size: 9px; }
 }
+/* Relatório do ano em 1 folha (17/12/2026): resumo, mês a mês e, embaixo, marketplace + 2 listas de 5. */
+@media print {
+  .year-print { gap: 6px; }
+  .year-print .card.print-only { display: block; }
+  .year-print .stat { padding: 6px 10px; }
+  .year-print .stat-value { font-size: 15px; margin: 1px 0; }
+  .year-print .year-months td, .year-print .year-months th { padding-top: 2px; padding-bottom: 2px; }
+  .year-print .year-print-bottom { grid-template-columns: 1.55fr 1fr 1fr !important; gap: 8px; }
+  .year-print .year-print-bottom .table td, .year-print .year-print-bottom .table th { padding-left: 3px; padding-right: 3px; }
+  .year-print .year-top5 { width: 100%; table-layout: fixed; }
+  .year-print .year-top5 th:first-child, .year-print .year-top5 td:first-child { width: auto; }
+  .year-print .year-top5 th:nth-child(2), .year-print .year-top5 td:nth-child(2) { width: 52px; }
+  .year-print .year-top5 th:nth-child(3), .year-print .year-top5 td:nth-child(3) { width: 78px; }
+  .year-print .year-top5 td:first-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .year-print .year-print-bottom .table-wrap { overflow: visible; }
+}

@@ -93,7 +93,7 @@
   </div>
 </section>
 
-<div class="year-grid">
+<div class="year-grid year-print-bottom">
   <section class="card" aria-labelledby="year-ch-title">
     <h2 id="year-ch-title" class="card-title">Por marketplace</h2>
     <div class="table-wrap">
@@ -107,7 +107,7 @@
       </table>
     </div>
   </section>
-  <section class="card" aria-labelledby="year-top-title">
+  <section class="card no-print" aria-labelledby="year-top-title">
     <div class="card-head">
       <h2 id="year-top-title" class="card-title">Mais vendidos do ano</h2>
       <p class="small muted print-only">por {{ 'unidades' if top_by == 'unidades' else 'valor' }}</p>
@@ -126,6 +126,15 @@
       </table>
     </div>
   </section>
+  {% for title, rows in [('5 mais vendidos em unidades', r.top_units), ('5 mais vendidos em valor', r.top_value)] %}
+  <section class="card print-only">
+    <h2 class="card-title">{{ title }}</h2>
+    <table class="table year-top5">
+      <thead><tr><th>Produto</th><th class="num">Unidades</th><th class="num">Vendas</th></tr></thead>
+      <tbody>{% for p in rows %}<tr><td>{{ p.title }}</td><td class="num">{{ p.units }}</td><td class="num">{{ p.revenue|brl }}</td></tr>{% endfor %}</tbody>
+    </table>
+  </section>
+  {% endfor %}
 </div>
 <p class="year-print-calc small print-only">Lucro das vendas = vendas − taxa e frete − impostos − custo dos produtos − publicidade. Lucro final = lucro das vendas − despesas da empresa.</p>
 {% endif %}

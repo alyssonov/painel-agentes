@@ -118,6 +118,8 @@ class YearReport:
     expense_months: int = 0
     notes: list[str] = field(default_factory=list)
     missing: list[MissingRow] = field(default_factory=list)  # itens sem custo, os que mais venderam primeiro
+    top_units: list[ProductRow] = field(default_factory=list)  # 5 mais vendidos em unidades (folha impressa)
+    top_value: list[ProductRow] = field(default_factory=list)  # 5 mais vendidos em valor (folha impressa)
 
     @property
     def year_start(self) -> date:
@@ -346,15 +348,15 @@ def year_report(db: Session, year: int, *, top: int = 10, top_by: str = "valor",
     total = Totals()
     for month in months.values():
         total.add(month)
-    if top_by == "unidades":
-        top_rows = sorted(products.values(), key=lambda r: (r.units, r.revenue), reverse=True)[:top]
-    else:
-        top_rows = sorted(products.values(), key=lambda r: (r.revenue, r.units), reverse=True)[:top]
+    by_units = sorted(products.values(), key=lambda r: (r.units, r.revenue), reverse=True)
+    by_value = sorted(products.values(), key=lambda r: (r.revenue, r.units), reverse=True)
+    top_rows = (by_units if top_by == "unidades" else by_value)[:top]
     channel_rows = [(CHANNEL_LABELS.get(k, k), channels[k]) for k in (Channel.ML, Channel.SHOPEE) if k in channels]
     return YearReport(year=year, total=total, months=list(months.values()), channels=channel_rows,
                       products=top_rows, coverage=coverage,
                       missing=sorted(missing_rows.values(), key=lambda m: m.revenue, reverse=True), partial=today.year == year,
-                      has_sales=bool(sales), expense_months=expense_months)
+                      has_sales=bool(sales), expense_months=expense_months,
+                      top_units=by_units[:5], top_value=by_value[:5])
 
 
 def loading(report: YearReport, now: datetime, channels: list[str]) -> bool:

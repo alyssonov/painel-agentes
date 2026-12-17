@@ -352,6 +352,11 @@ def test_mais_vendidos_por_valor_ou_unidades(db, logged_client):
     db.commit()
     assert year_report(db, YEAR).products[0].title == "Caro"
     assert year_report(db, YEAR, top_by="unidades").products[0].title == "Barato"
+    # Folha impressa: as duas listas de 5, sempre.
+    both = year_report(db, YEAR)
+    assert both.top_units[0].title == "Barato" and both.top_value[0].title == "Caro"
+    page = logged_client.get("/relatorios/ano").text
+    assert "5 mais vendidos em unidades" in page and "5 mais vendidos em valor" in page
     html = logged_client.get("/relatorios/ano?mais=unidades").text
     assert html.index("Barato") < html.index("Caro") and 'mais=unidades#year-top-title" aria-current="true"' in html
 
