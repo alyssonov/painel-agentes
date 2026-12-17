@@ -1880,3 +1880,6 @@ select.is-open { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent
 .top-suggest-all { margin-top: 4px; border-top: 1px solid var(--line); border-radius: 0 0 var(--radius-sm) var(--radius-sm);
   color: var(--link); font-size: 13px; font-weight: 600; }
 .top-suggest-empty { margin: 8px 10px; color: var(--muted); font-size: 13px; }
+/* Busca e nome da loja com a mesma altura (17/12/2026). */
+.top-search input, .topbar-user .store-chip { height: 32px; box-sizing: border-box; }
+.topbar-user .store-chip { padding-top: 0; padding-bottom: 0; }
