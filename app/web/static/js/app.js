@@ -836,26 +836,3 @@ document.addEventListener("click", function (ev) {
   });
   document.addEventListener("click", function (e) { if (!form.contains(e.target)) close(); });
 })();
-
-/* Botão "Teste" (17/12/2026): troca entre o menu do lado e o menu em cima, só neste navegador
-   (cookie menu_teste), e recarrega a página. No menu em cima, abre um grupo por vez. */
-document.addEventListener("click", function (e) {
-  var btn = e.target.closest("[data-menu-teste]");
-  if (btn) {
-    var on = btn.getAttribute("aria-pressed") === "true";
-    document.cookie = "menu_teste=" + (on ? "0" : "1") + "; path=/; max-age=31536000; SameSite=Lax";
-    window.location.reload();
-    return;
-  }
-  document.querySelectorAll("details[data-tn-group][open]").forEach(function (d) {
-    if (!d.contains(e.target)) d.removeAttribute("open");
-  });
-});
-document.addEventListener("toggle", function (e) {
-  var d = e.target;
-  if (!d.matches || !d.matches("details[data-tn-group]") || !d.open) return;
-  document.querySelectorAll("details[data-tn-group][open]").forEach(function (o) { if (o !== d) o.removeAttribute("open"); });
-}, true);
-document.addEventListener("keydown", function (e) {
-  if (e.key === "Escape") document.querySelectorAll("details[data-tn-group][open]").forEach(function (d) { d.removeAttribute("open"); });
-});

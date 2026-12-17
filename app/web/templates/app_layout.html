@@ -1,46 +1,7 @@
 {% extends "base.html" %}
 {% block body_class %}page-app{% endblock %}
 {% block body %}
-{% macro top_tools(menu_topo) %}
-      <div class="topbar-user">
-  <form class="top-search" method="get" action="/busca" role="search">
-    <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>
-    <input type="search" name="q" value="{{ request.query_params.get('q', '') if current_path == '/busca' else '' }}" placeholder="Buscar" aria-label="Buscar no painel" maxlength="80" autocomplete="off">
-  </form>
-  {% if store_name %}<span class="store-chip" title="Loja"><svg class="icon" aria-hidden="true"><use href="#i-store"/></svg><span class="sr-only">Loja: </span>{{ store_name }}</span>{% endif %}
-  <button type="button" class="btn btn-ghost{% if menu_topo %} is-on{% endif %}" data-menu-teste aria-pressed="{{ 'true' if menu_topo else 'false' }}" title="{{ 'Voltar para o menu do lado' if menu_topo else 'Testar o menu em cima' }}">Teste</button>
-  <form method="post" action="/logout">
-    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-    <button class="btn btn-ghost" type="submit" title="Sair">
-      <svg class="icon"><use href="#i-logout"/></svg><span>Sair</span>
-    </button>
-  </form>
-</div>
-{% endmacro %}
-{# Menu em cima, para testar (botão "Teste", pedido do dono em 17/12/2026): cookie menu_teste=1. #}
-{% set menu_topo = request.cookies.get('menu_teste') == '1' %}
-<div class="shell{% if menu_topo %} menu-topo{% endif %}">
-  {% if menu_topo %}
-  <header class="tn">
-    <a class="tn-brand" href="/"><img src="/static/img/robo.svg?v={{ asset_v }}" width="32" height="32" alt="">Gerente <span>do ano</span></a>
-    <nav class="tn-menu" aria-label="Menu principal">
-      {% for title, items in nav_groups %}
-        {% if not title %}
-          {% for href, label, icon in items %}<a href="{{ href }}" class="tn-b{% if active_nav == href %} on{% endif %}"{% if active_nav == href %} aria-current="page"{% endif %}><svg class="icon"><use href="#i-{{ icon }}"/></svg>{{ label }}</a>{% endfor %}
-        {% else %}
-          {% set ns = namespace(on=false) %}{% for href, _l, _i in items %}{% if active_nav == href %}{% set ns.on = true %}{% endif %}{% endfor %}
-          <details class="tn-g" data-tn-group>
-            <summary class="tn-b{% if ns.on %} on{% endif %}"><svg class="icon"><use href="#i-{{ {'Operação': 'cart', 'Atendimento': 'chat', 'Financeiro': 'coins', 'Inteligência': 'bot', 'Administração': 'users'}.get(title, items[0][2]) }}"/></svg>{{ title }}<svg class="icon tn-chev" aria-hidden="true"><use href="#i-chevron"/></svg></summary>
-            <div class="tn-dd">
-              {% for href, label, icon in items %}<a href="{{ href }}" class="{% if active_nav == href %}on{% endif %}"{% if active_nav == href %} aria-current="page"{% endif %}><svg class="icon"><use href="#i-{{ icon }}"/></svg>{{ label }}</a>{% endfor %}
-            </div>
-          </details>
-        {% endif %}
-      {% endfor %}
-    </nav>
-    <div class="tn-right">{{ top_tools(menu_topo) }}</div>
-  </header>
-  {% endif %}
+<div class="shell">
   <aside class="sidebar">
     <div class="brand">
       <img class="brand-logo" src="/static/img/robo.svg?v={{ asset_v }}" width="40" height="40" alt="">
@@ -68,7 +29,19 @@
         <h1 class="page-title{% if page_icon %} has-icon{% endif %}">{% if page_icon %}<span class="page-icon" aria-hidden="true"><svg class="icon"><use href="#i-{{ page_icon }}"/></svg></span>{% endif %}{% block page_title %}{% endblock %}</h1>
         {% block page_subtitle %}{% endblock %}
       </div>
-      {% if not menu_topo %}{{ top_tools(menu_topo) }}{% endif %}
+      <div class="topbar-user">
+        <form class="top-search" method="get" action="/busca" role="search">
+          <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>
+          <input type="search" name="q" value="{{ request.query_params.get('q', '') if current_path == '/busca' else '' }}" placeholder="Buscar" aria-label="Buscar no painel" maxlength="80" autocomplete="off">
+        </form>
+        {% if store_name %}<span class="store-chip" title="Loja"><svg class="icon" aria-hidden="true"><use href="#i-store"/></svg><span class="sr-only">Loja: </span>{{ store_name }}</span>{% endif %}
+        <form method="post" action="/logout">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <button class="btn btn-ghost" type="submit" title="Sair">
+            <svg class="icon"><use href="#i-logout"/></svg><span>Sair</span>
+          </button>
+        </form>
+      </div>
     </header>
     {% if flash %}
     <div class="flash flash-{{ flash.kind }}" role="status">{{ flash.message }}</div>
