@@ -1837,3 +1837,9 @@ select.is-open { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent
 .top-barline { display: flex; align-items: center; gap: 8px; }
 .top-barline .top-bar { flex: 1; min-width: 0; }
 .top-pct { flex: none; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; min-width: 38px; text-align: right; }
+/* Avisos da Visão geral (17/12/2026): todos os cartões no mesmo formato (os escondidos pelo "Ver mais"
+   ficavam em linha, com o texto empurrado para o lado) e a frase menor inteira, sem cortar. */
+.ov-grid #atencao .attention-item, .ov-grid #atencao .attention-item[hidden] { display: grid; grid-template-columns: minmax(0, 1fr); }
+.ov-grid #atencao .attention-list { grid-auto-rows: minmax(calc((100% - 10px) / 2), auto); }
+.ov-grid #atencao .attention-item { overflow: visible; }
+.ov-grid #atencao .attention-detail { display: block; -webkit-line-clamp: unset; overflow: visible; }
