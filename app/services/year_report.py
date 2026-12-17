@@ -67,6 +67,7 @@ class MonthRow(Totals):
     month: date = date(2000, 1, 1)
     ads_by: dict[str, int] = field(default_factory=dict)  # publicidade do mês por marketplace
     expenses_registered: int = 0  # despesas cadastradas em Financeiro → Despesas (antes do valor digitado)
+    taxes_calculated: int = 0  # imposto pela alíquota da loja (antes do valor digitado)
 
     @property
     def label(self) -> str:
@@ -221,6 +222,15 @@ def manual_expenses(db: Session, year: int) -> dict[str, int]:
     return {str(k): int(v) for k, v in (get_setting(db, expenses_key(year)) or {}).items()}
 
 
+def taxes_key(year: int) -> str:
+    return f"ano_{year}_impostos_manual"
+
+
+def manual_taxes(db: Session, year: int) -> dict[str, int]:
+    """Imposto do mês digitado no Relatório do ano (pedido do dono, 17/12/2026): {"2026-01": centavos}."""
+    return {str(k): int(v) for k, v in (get_setting(db, taxes_key(year)) or {}).items()}
+
+
 def manual_ads(db: Session, year: int) -> dict[str, dict[str, int]]:
     """Publicidade lançada à mão: {"shopee": {"2026-01": centavos}, "ml": {...}}."""
     value = get_setting(db, manual_key(year)) or {}
@@ -254,6 +264,7 @@ def year_report(db: Session, year: int, *, top: int = 10, top_by: str = "valor",
         query = query.where(YearSale.channel == channel)
     sales = db.scalars(query.order_by(YearSale.sold_at)).all()
     packs: set[tuple[str, str]] = set()
+    ch_month: dict[tuple[str, str], list[int]] = {}  # (mês, canal) → [vendas, imposto calculado]
     for sale in sales:
         month = months.get(_month_of(sale.sold_at))
         if month is None:
@@ -294,6 +305,29 @@ def year_report(db: Session, year: int, *, top: int = 10, top_by: str = "valor",
                       other=other if new_pack and sale.revenue_cents > 0 else 0)
         month.add(part)
         ch.add(part)
+        acc = ch_month.setdefault((month.month.strftime("%Y-%m"), sale.channel), [0, 0])
+        acc[0] += part.revenue
+        acc[1] += part.taxes
+    # Imposto digitado no mês substitui o calculado; dividido entre os marketplaces pela parte das vendas.
+    manual_tax = manual_taxes(db, year)
+    all_revenue: dict[str, int] = {}
+    if manual_tax:
+        for sold_at, revenue in db.execute(select(YearSale.sold_at, YearSale.revenue_cents)
+                                           .where(YearSale.sold_at >= first, YearSale.sold_at < last)):
+            key = sold_at.strftime("%Y-%m")
+            all_revenue[key] = all_revenue.get(key, 0) + (revenue or 0)
+    for month in months.values():
+        month.taxes_calculated = month.taxes
+        key = month.month.strftime("%Y-%m")
+        if key not in manual_tax:
+            continue
+        month.taxes = 0
+        for (mkey, ch_name), (revenue, calculated) in ch_month.items():
+            if mkey != key:
+                continue
+            share = round(manual_tax[key] * revenue / all_revenue[key]) if all_revenue.get(key) else 0
+            channels[ch_name].taxes += share - calculated
+            month.taxes += share
     # Publicidade, mês a mês e por canal. Mercado Livre: a fatura (12 períodos, dividida pelos
     # dias de cada período); onde a fatura não cobre, as métricas do Mercado Ads. Shopee: Shopee Ads.
     year_start, year_end = date(year, 1, 1), min(today, date(year, 12, 31))
@@ -367,4 +401,4 @@ def loading(report: YearReport, now: datetime, channels: list[str]) -> bool:
     until = {Channel.ML: c.ml_until, Channel.SHOPEE: c.shopee_until}
     return any(until.get(ch) is None or until[ch] < end for ch in channels) or c.fees_pending > 0
 
-__all__ = ["year_report", "manual_expenses", "expenses_key", "manual_ads", "manual_key", "manual_costs", "missing_key", "MANUAL_COSTS_KEY", "MissingRow", "YearReport", "Totals", "MonthRow", "ProductRow", "Coverage", "loading", "progress_key"]
+__all__ = ["year_report", "manual_expenses", "expenses_key", "manual_taxes", "taxes_key", "manual_ads", "manual_key", "manual_costs", "missing_key", "MANUAL_COSTS_KEY", "MissingRow", "YearReport", "Totals", "MonthRow", "ProductRow", "Coverage", "loading", "progress_key"]

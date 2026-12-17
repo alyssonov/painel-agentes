@@ -418,3 +418,29 @@ def test_mes_a_mes_filtra_por_marketplace(db, logged_client):
     html = logged_client.get("/relatorios/ano?canal=shopee").text
     assert "Só as vendas e a publicidade da Shopee" in html and 'canal=shopee#year-months-title" aria-current="true"' in html
     assert "R$ 70,00" in html
+
+
+def test_imposto_digitado_por_mes(db, logged_client):
+    """Imposto do mês informado substitui o calculado e é dividido entre os marketplaces (17/12/2026)."""
+    from app.services.store_settings import get_setting, set_setting
+    from app.services.year_report import taxes_key
+    set_setting(db, "tax_rate_pct", "10")
+    db.add_all([
+        _sale("1", datetime(YEAR, 1, 15, 15), [{"item_id": "MLB7", "sku": "A", "title": "A", "qty": 1, "price_cents": 30000}]),
+        _sale("2", datetime(YEAR, 1, 16, 15), [{"item_id": "9", "sku": "B", "title": "B", "qty": 1, "price_cents": 10000}],
+              channel=Channel.SHOPEE),
+    ])
+    db.commit()
+    assert year_report(db, YEAR).months[0].taxes == 4000
+    html = logged_client.get("/relatorios/ano").text
+    assert "Informar imposto mês a mês" in html and 'placeholder="40,00"' in html
+    token = html.split('name="csrf_token" value="')[1].split('"')[0]
+    r = logged_client.post("/relatorios/ano/impostos", data={"csrf_token": token, "ano": str(YEAR), "imposto_01": "20,00"},
+                           follow_redirects=False)
+    assert r.status_code == 303
+    db.expire_all()
+    assert get_setting(db, taxes_key(YEAR)) == {f"{YEAR}-01": 2000}
+    rep = year_report(db, YEAR)
+    assert rep.months[0].taxes == 2000 and rep.months[0].taxes_calculated == 4000
+    assert dict(rep.channels)["Mercado Livre"].taxes == 1500 and dict(rep.channels)["Shopee"].taxes == 500
+    assert year_report(db, YEAR, channel=Channel.SHOPEE).months[0].taxes == 500
