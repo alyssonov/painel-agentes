@@ -235,6 +235,9 @@ automáticas, nada manual).
   dinheiro; no celular vira lista); Equipe com **um cartão por pessoa** (iniciais, papel, "Editar" abre o
   cartão na linha toda, cartão tracejado "Adicionar pessoa"); Agentes com a faixa de situação no topo
   (verde funcionando, âmbar precisa de você, vermelho erro). A saudação com resumo (15) foi recusada.
+- **Botão "Teste"** (17/12/2026, pedido do dono): no topo, troca o menu do lado pelo menu **em cima** (grupos em
+  listinhas `details[data-tn-group]`) só naquele navegador (cookie `menu_teste=1`, lido no `app_layout.html`). É um teste:
+  o padrão continua o menu do lado até o dono decidir.
 - **Cores de status, com significado fixo** (variáveis `--ok`, `--warn`,
   `--danger`, `--info` e versões `-soft`): verde = tudo certo; âmbar = atenção
   / precisa de você; vermelho = problema / urgente; azul = informação / em

@@ -166,3 +166,15 @@ def test_tarefas_e_equipe_recolhiveis(logged_client):
 def test_compras_vazia_com_sugestao(logged_client):
     html = logged_client.get("/compras?situacao=aberto").text
     assert "Novo pedido com a sugestão" in html
+
+
+def test_botao_teste_troca_para_menu_em_cima(logged_client):
+    """Botão "Teste" (17/12/2026): com o cookie menu_teste=1 o menu vai para cima, com os grupos em listinhas."""
+    html = logged_client.get("/").text
+    assert "data-menu-teste" in html and 'aria-pressed="false"' in html and 'class="tn"' not in html
+    logged_client.cookies.set("menu_teste", "1")
+    topo = logged_client.get("/pedidos").text
+    assert 'class="shell menu-topo"' in topo and 'class="tn"' in topo and 'aria-pressed="true"' in topo
+    assert topo.count("data-tn-group") == 5 and 'href="/pedidos" class="on"' in topo
+    assert topo.count('class="top-search"') == 1
+    logged_client.cookies.set("menu_teste", "0")
