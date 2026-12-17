@@ -189,6 +189,8 @@ automáticas, nada manual).
   ferramenta que escreva ou fale com cliente.
   Visual (prévia 3, 04/12/2026): cabeçalho com o robô e botões em ícone; sugestões em
   lista com ícone e seta logo acima da caixa de pergunta arredondada (enviar = seta dentro dela).
+- **Busca geral** (17/12/2026, pedido do dono): caixa no topo, ao lado do nome da loja, abre `/busca`
+  (`app/web/routes/search.py`): páginas do menu, produtos, anúncios e pedidos de 90 dias, só o que a pessoa pode abrir.
 - **Busca:** toda caixa de busca usa `app/services/search.py` (palavras em
   qualquer ordem, sem acento) — nunca `LIKE '%frase inteira%'`.
 - Sem scripts/estilos inline nem de terceiros (CSP `'self'`): JS e CSS ficam

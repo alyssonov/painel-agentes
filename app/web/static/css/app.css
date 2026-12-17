@@ -1854,3 +1854,15 @@ select.is-open { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent
    cresce o quanto precisa, com no mínimo metade da área (17/12/2026). */
 .ov-grid #atencao .attention-list { display: flex; flex-direction: column; gap: 10px; }
 .ov-grid #atencao .attention-item { flex: none; }
+/* Busca geral no topo, ao lado do nome da loja (pedido do dono, 17/12/2026). */
+.top-search { position: relative; display: flex; align-items: center; }
+.top-search .icon { position: absolute; left: 12px; width: 15px; height: 15px; color: var(--muted); pointer-events: none; }
+.top-search input { width: 260px; height: 34px; padding: 0 12px 0 34px; border-radius: 999px; border: 1px solid var(--line);
+  background: var(--card); color: var(--ink); font: inherit; font-size: 13px; }
+.top-search input::placeholder { color: var(--muted); }
+.top-search input:focus { outline: none; border-color: var(--accent); box-shadow: var(--focus); }
+@media (max-width: 700px) { .top-search, .top-search input { flex: 1 1 100%; width: 100%; } }
+.search-pages { display: flex; flex-wrap: wrap; gap: 8px; }
+.search-list { list-style: none; margin: 0; padding: 0; display: grid; }
+.search-list li { padding: 10px 0; border-top: 1px solid var(--line); }
+.search-list li:first-child { border-top: 0; padding-top: 0; }

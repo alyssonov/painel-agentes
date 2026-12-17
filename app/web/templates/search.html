@@ -1,0 +1,59 @@
+{% extends "app_layout.html" %}
+{% block title %}Busca{% endblock %}
+{% block page_title %}Busca{% endblock %}
+{% block page_subtitle %}<p class="muted">{% if q %}Resultados para "{{ q }}"{% else %}Digite o que procura na caixa do topo: produto, anúncio, pedido ou página.{% endif %}</p>{% endblock %}
+{% block content %}
+{% from "partials/thumb.html" import thumb %}
+{% if nothing %}
+<p class="empty-friendly">Nada encontrado para "{{ q }}". Tente outras palavras.</p>
+{% endif %}
+
+{% if pages %}
+<section class="card" aria-labelledby="busca-paginas">
+  <div class="card-head"><h2 id="busca-paginas" class="card-title">Páginas</h2></div>
+  <div class="search-pages">
+    {% for href, label, icon in pages %}<a class="btn btn-ghost" href="{{ href }}"><svg class="icon" aria-hidden="true"><use href="#i-{{ icon }}"/></svg>{{ label }}</a>{% endfor %}
+  </div>
+</section>
+{% endif %}
+
+{% if products %}
+<section class="card" aria-labelledby="busca-produtos">
+  <div class="card-head"><h2 id="busca-produtos" class="card-title">Produtos <span class="count">{{ total.produtos }}</span></h2>
+    {% if total.produtos > products|length %}<a class="link" href="/produtos?busca={{ q|urlencode }}">Ver todos →</a>{% endif %}</div>
+  <ul class="search-list">
+    {% for r in products %}
+    <li><div class="with-thumb">{{ thumb(r.thumbnail) }}<div><a class="product-link" href="/produtos/{{ r.product.id }}">{{ r.product.name }}</a><br><span class="muted small">{{ r.product.sku }}{% if r.stock is not none %} · estoque {{ r.stock }}{% endif %}</span></div></div></li>
+    {% endfor %}
+  </ul>
+</section>
+{% endif %}
+
+{% if listings %}
+<section class="card" aria-labelledby="busca-anuncios">
+  <div class="card-head"><h2 id="busca-anuncios" class="card-title">Anúncios <span class="count">{{ total.anuncios }}</span></h2>
+    {% if total.anuncios > listings|length %}<a class="link" href="/anuncios?busca={{ q|urlencode }}">Ver todos →</a>{% endif %}</div>
+  <ul class="search-list">
+    {% for item in listings %}{% set l = item.l %}
+    <li><div class="with-thumb">{{ thumb(l.thumbnail) }}<div><span class="chip chip-{{ l.channel }}">{{ 'Mercado Livre' if l.channel == 'ml' else ('Shopee' if l.channel == 'shopee' else l.channel) }}</span>
+      {% if l.permalink %}<a class="link t-strong" href="{{ l.permalink }}" target="_blank" rel="noopener noreferrer">{{ l.title }}</a>{% else %}<span class="t-strong">{{ l.title }}</span>{% endif %}
+      <br><span class="muted small">{{ l.item_id }}{% if l.sku %} · {{ l.sku }}{% endif %} · {{ l.price_cents|brl }}</span></div></div></li>
+    {% endfor %}
+  </ul>
+</section>
+{% endif %}
+
+{% if orders %}
+<section class="card" aria-labelledby="busca-pedidos">
+  <div class="card-head"><h2 id="busca-pedidos" class="card-title">Pedidos dos últimos 90 dias <span class="count">{{ total.pedidos }}</span></h2>
+    {% if total.pedidos > orders|length %}<a class="link" href="/pedidos?periodo=90&busca={{ q|urlencode }}">Ver todos →</a>{% endif %}</div>
+  <ul class="search-list">
+    {% for o in orders %}
+    <li><div><a class="link t-strong" href="/pedidos?periodo=90&busca={{ o.number|urlencode }}">{{ o.channel_label }} · {{ o.number }}</a>
+      <span class="badge badge-{{ o.tone }}">{{ o.situation_label }}</span>
+      <br><span class="muted small">{{ o.ordered_at.strftime('%d/%m/%Y %H:%M') }} · {{ o.customer }} · {{ o.total_cents|brl }}</span></div></li>
+    {% endfor %}
+  </ul>
+</section>
+{% endif %}
+{% endblock %}

@@ -55,3 +55,22 @@ def test_tela_anuncios_busca_todos(logged_client, db):
     assert "Protetor Escapamento Biz 125" in html and "Protetor de Carter CG" not in html and "Pastilha Biz" not in html
     assert "Nenhum anúncio tem todas essas palavras" in logged_client.get("/anuncios?busca=xyz+abc").text
     assert 'name="busca"' in logged_client.get("/anuncios").text
+
+
+def test_busca_geral_do_topo(logged_client, db):
+    """Caixa de busca no topo (17/12/2026): páginas, produtos, anúncios e pedidos numa tela só."""
+    db.add(Product(sku="PROT-BIZ", name="Protetor Escapamento Biz", cost_cents=100))
+    db.add(Listing(channel=Channel.ML, external_id="MLB9", item_id="MLB9", title="Protetor Biz 125",
+                   price_cents=4990, status="active", synced_at=utcnow()))
+    o = Order(channel=Channel.ML, external_id="2000999", customer_short_name="Ana P.", items_total_cents=1,
+              kanban_status=KanbanStatus.TO_PICK, ordered_at=utcnow() - timedelta(hours=1))
+    o.items.append(OrderItem(sku="PROT-BIZ", title="Protetor Escapamento Biz", quantity=1, unit_price_cents=1))
+    db.add(o)
+    db.commit()
+    assert 'action="/busca"' in logged_client.get("/").text
+    html = logged_client.get("/busca?q=biz+protetor").text
+    assert "Protetor Escapamento Biz" in html and "Protetor Biz 125" in html and "2000999" in html
+    assert 'value="biz protetor"' in html
+    pages = logged_client.get("/busca?q=recebimento").text
+    assert 'href="/margem/recebimentos"' in pages
+    assert "Nada encontrado" in logged_client.get("/busca?q=xyzxyz").text
