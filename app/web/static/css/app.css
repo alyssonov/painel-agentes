@@ -1846,3 +1846,11 @@ select.is-open { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent
 /* Etiqueta (Urgente/Atenção) sempre no canto de cima à esquerda, com o mesmo respiro da borda (17/12/2026). */
 .ov-grid #atencao .attention-item { align-content: start; align-items: start; padding: 14px 16px; }
 .ov-grid #atencao .attention-item .sev-pill { align-self: start; justify-self: start; margin: 0; }
+/* Avisos (17/12/2026): cada cartão tem pelo menos metade da área (2 por vez), mas cresce com o texto
+   em vez de deixá-lo sair do quadrado; etiqueta mais perto da quina. */
+.ov-grid #atencao .attention-list { container-type: size; grid-auto-rows: auto; }
+.ov-grid #atencao .attention-item { min-height: calc(50cqh - 5px); height: auto; padding: 10px 14px 12px 12px; }
+/* A grade não deixava o cartão crescer com o texto (o texto passava da borda); em coluna, cada cartão
+   cresce o quanto precisa, com no mínimo metade da área (17/12/2026). */
+.ov-grid #atencao .attention-list { display: flex; flex-direction: column; gap: 10px; }
+.ov-grid #atencao .attention-item { flex: none; }
