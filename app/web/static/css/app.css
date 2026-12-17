@@ -1843,3 +1843,6 @@ select.is-open { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent
 .ov-grid #atencao .attention-list { grid-auto-rows: minmax(calc((100% - 10px) / 2), auto); }
 .ov-grid #atencao .attention-item { overflow: visible; }
 .ov-grid #atencao .attention-detail { display: block; -webkit-line-clamp: unset; overflow: visible; }
+/* Etiqueta (Urgente/Atenção) sempre no canto de cima à esquerda, com o mesmo respiro da borda (17/12/2026). */
+.ov-grid #atencao .attention-item { align-content: start; align-items: start; padding: 14px 16px; }
+.ov-grid #atencao .attention-item .sev-pill { align-self: start; justify-self: start; margin: 0; }
