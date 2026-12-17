@@ -4,13 +4,19 @@
 {% block page_subtitle %}<p class="muted">Quanto vendeu e quanto lucrou no ano, com as vendas lidas direto do Mercado Livre e da Shopee.</p>{% endblock %}
 {% block content %}
 {% set t = r.total %}
+<div class="year-print">
+<header class="year-print-head print-only">
+  <div><p class="year-print-kicker">{{ store_name or 'Minha loja' }}</p>
+    <h1 class="year-print-title">Relatório do ano {{ r.year }}{% if r.partial %} <span>(até {{ printed_at.strftime('%d/%m') }})</span>{% endif %}</h1></div>
+  <p class="year-print-meta">Vendas do Mercado Livre e da Shopee{% if canal %} · Mês a mês: só {{ 'Mercado Livre' if canal == 'ml' else 'Shopee' }}{% endif %}<br>Emitido em {{ printed_at.strftime('%d/%m/%Y às %H:%M') }}</p>
+</header>
 <nav class="segmented segmented-light pricing-tabs" aria-label="Relatórios">
   <a class="seg" href="/relatorios">Baixar relatórios</a>
   <a class="seg" href="/relatorios?aba=email">Por e-mail</a>
   <a class="seg is-active" href="/relatorios/ano" aria-current="page">Relatório do ano</a>
 </nav>
 
-<div class="year-head">
+<div class="year-head no-print">
   <form method="get" action="/relatorios/ano" class="inline-form hist-filters"><input type="hidden" name="mais" value="{{ top_by }}">{% if canal %}<input type="hidden" name="canal" value="{{ canal }}">{% endif %}
     <label class="field field-inline"><span>Ano</span>
       <select name="ano">{% for y in years %}<option value="{{ y }}"{% if y == r.year %} selected{% endif %}>{{ y }}</option>{% endfor %}</select></label>
@@ -19,16 +25,16 @@
 </div>
 
 {% if not connected %}
-<p class="notice">Conecte o Mercado Livre e a Shopee em <a class="link" href="/integracoes">Contas conectadas</a> para o painel buscar as vendas do ano.</p>
+<p class="notice no-print">Conecte o Mercado Livre e a Shopee em <a class="link" href="/integracoes">Contas conectadas</a> para o painel buscar as vendas do ano.</p>
 {% elif is_loading %}
-<p class="notice">Buscando as vendas de {{ r.year }} no Mercado Livre e na Shopee, aos poucos (a cada 10 minutos, com o painel ligado). Os números se completam sozinhos.
+<p class="notice no-print">Buscando as vendas de {{ r.year }} no Mercado Livre e na Shopee, aos poucos (a cada 10 minutos, com o painel ligado). Os números se completam sozinhos.
   {% if 'ml' in connected %}Mercado Livre: {% if until.ml %}lido até {{ until.ml.strftime('%d/%m') }}{% else %}começando{% endif %}.{% endif %}
   {% if 'shopee' in connected %}Shopee: {% if until.shopee %}lido até {{ until.shopee.strftime('%d/%m') }}{% else %}começando{% endif %}.{% endif %}
   {% if r.coverage.fees_pending %}Tarifas e frete ainda em leitura em {{ r.coverage.fees_pending|plural('venda') }}.{% endif %}</p>
 {% endif %}
 
 {% for ch, err in errors.items() if err %}
-<p class="notice">A busca {{ 'do Mercado Livre' if ch == 'ml' else 'da Shopee' }} parou na última tentativa e tenta de novo sozinha em 10 minutos. Motivo: {{ err }}</p>
+<p class="notice no-print">A busca {{ 'do Mercado Livre' if ch == 'ml' else 'da Shopee' }} parou na última tentativa e tenta de novo sozinha em 10 minutos. Motivo: {{ err }}</p>
 {% endfor %}
 
 {% if not r.has_sales %}
@@ -56,18 +62,18 @@
 <section class="card" aria-labelledby="year-months-title">
   <div class="card-head">
     <h2 id="year-months-title" class="card-title">Mês a mês</h2>
-    <div class="segmented segmented-mini" role="group" aria-label="Marketplace">
+    <div class="segmented segmented-mini no-print" role="group" aria-label="Marketplace">
       {% for value, label in [('', 'Tudo'), ('shopee', 'Shopee'), ('ml', 'Mercado Livre')] %}
       <a class="seg{% if canal == value %} is-active{% endif %}" href="/relatorios/ano?ano={{ r.year }}&amp;mais={{ top_by }}{% if value %}&amp;canal={{ value }}{% endif %}#year-months-title"{% if canal == value %} aria-current="true"{% endif %}>{{ label }}</a>
       {% endfor %}
     </div>
   </div>
-  {% if canal %}<p class="small muted">Só as vendas e a publicidade {{ 'do Mercado Livre' if canal == 'ml' else 'da Shopee' }}. As despesas são da empresa toda e aparecem em "Tudo".</p>{% endif %}
-  <details class="howto"><summary>Como é calculado?</summary>
+  {% if canal %}<p class="small muted no-print">Só as vendas e a publicidade {{ 'do Mercado Livre' if canal == 'ml' else 'da Shopee' }}. As despesas são da empresa toda e aparecem em "Tudo".</p>{% endif %}
+  <details class="howto no-print"><summary>Como é calculado?</summary>
     <p class="small muted">Vendas = preço × quantidade de cada pedido pago (cancelados ficam de fora). Taxa e frete = comissão do marketplace + o que a loja pagou de envio. Impostos = alíquota da loja sobre as vendas. Custo = custo do produto no Onix ou no Olist (no Olist, o da época da venda). Lucro das vendas = vendas − taxa e frete − impostos − custo − outros custos por venda − publicidade. Lucro final = lucro das vendas − despesas.</p>
   </details>
   <div class="table-wrap">
-    <table class="table year-table">
+    <table class="table year-table year-months">
       <thead><tr><th>Mês</th><th class="num">Pedidos</th><th class="num">Vendas</th><th class="num">Taxa e frete</th>
         <th class="num">Impostos</th><th class="num">Custo dos produtos</th><th class="num">Publicidade</th><th class="num">Lucro das vendas</th><th class="num">Margem</th><th class="num">Despesas</th><th class="num">Lucro final</th><th class="num">Margem</th></tr></thead>
       <tbody>
@@ -104,7 +110,8 @@
   <section class="card" aria-labelledby="year-top-title">
     <div class="card-head">
       <h2 id="year-top-title" class="card-title">Mais vendidos do ano</h2>
-      <div class="segmented segmented-mini" role="group" aria-label="Ordenar por">
+      <p class="small muted print-only">por {{ 'unidades' if top_by == 'unidades' else 'valor' }}</p>
+      <div class="segmented segmented-mini no-print" role="group" aria-label="Ordenar por">
         {% for value, label in [('valor', 'Valor'), ('unidades', 'Unidades')] %}
         <a class="seg{% if top_by == value %} is-active{% endif %}" href="/relatorios/ano?ano={{ r.year }}&amp;mais={{ value }}{% if canal %}&amp;canal={{ canal }}{% endif %}#year-top-title"{% if top_by == value %} aria-current="true"{% endif %}>{{ label }}</a>
         {% endfor %}
@@ -120,10 +127,12 @@
     </div>
   </section>
 </div>
+<p class="year-print-calc small print-only">Lucro das vendas = vendas − taxa e frete − impostos − custo dos produtos − publicidade. Lucro final = lucro das vendas − despesas da empresa.</p>
 {% endif %}
+</div>
 
 {% if r.missing %}
-<details class="howto" id="custos-faltando"{% if r.coverage.missing_cost %} open{% endif %}>
+<details class="howto no-print" id="custos-faltando"{% if r.coverage.missing_cost %} open{% endif %}>
   <summary>Produtos vendidos sem custo ({{ r.missing|length }})</summary>
   <p class="small muted">O painel não achou o custo destes itens. Com link: o produto existe e só falta o custo — cadastre em Produtos (vale para todo o painel). Sem link: o painel não achou o produto (anúncio sem ligação ou SKU diferente) — digite o custo por unidade aqui (vale só para este relatório).</p>
   <form method="post" action="/relatorios/ano/custos">
@@ -142,7 +151,7 @@
 </details>
 {% endif %}
 
-<details class="howto" id="despesas-mes"{% if manual_exp %} open{% endif %}>
+<details class="howto no-print" id="despesas-mes"{% if manual_exp %} open{% endif %}>
   <summary>Despesas mês a mês</summary>
   <p class="small muted">O painel usa as despesas cadastradas em Financeiro → Despesas. Se em algum mês a despesa foi diferente (ex.: nos primeiros meses era menor), digite o total daquele mês: ele substitui o cadastrado só neste relatório. Deixe em branco para usar o cadastrado.</p>
   <form method="post" action="/relatorios/ano/despesas">
@@ -159,7 +168,7 @@
   </form>
 </details>
 
-<details class="howto" id="publicidade-manual"{% if manual %} open{% endif %}>
+<details class="howto no-print" id="publicidade-manual"{% if manual %} open{% endif %}>
   <summary>Publicidade mês a mês, por marketplace</summary>
   <p class="small muted">A Shopee só informa os últimos 6 meses de anúncios. Nos meses que faltam, digite o gasto (está na fatura ou no extrato de recargas de anúncios da Shopee) e salve: o valor digitado substitui o do painel naquele mês. Deixe em branco para usar o do painel.</p>
   <form method="post" action="/relatorios/ano/publicidade">
@@ -178,7 +187,7 @@
   </form>
 </details>
 {% if 'ml' in connected %}
-<details class="howto">
+<details class="howto no-print">
   <summary>De onde vem a publicidade do Mercado Livre?</summary>
   <p class="small muted">Da fatura do Mercado Livre (encargo "Campanhas de publicidade - Product Ads"), dividida pelos dias de cada período. Onde a fatura não tem valor, entra o que o Mercado Ads informou (só os últimos 90 dias).</p>
   {% if billing_error %}<p class="notice small">A fatura não pôde ser lida: {{ billing_error }}</p>

@@ -82,7 +82,7 @@ def year_page(request: Request, ano: int | None = None, mais: str = "valor", can
             "errors": {ch: get_setting(db, error_key(year, ch)) for ch in connected},
             "manual": manual_ads(db, year),
             "top_by": top_by,
-            "canal": canal, "mr": months_report,
+            "canal": canal, "mr": months_report, "printed_at": to_local(utcnow()),
             "manual_costs": manual_costs(db),
             "manual_exp": manual_expenses(db, year),
             "billing": get_setting(db, BILLING_INFO) if Channel.ML in connected else None,
