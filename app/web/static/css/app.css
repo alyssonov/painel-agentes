@@ -357,6 +357,8 @@ input[type=checkbox], input[type=radio] { accent-color: var(--accent); width: 16
 /* --- Abas segmentadas ------------------------------------------------------------- */
 .segmented { display: inline-flex; background: var(--card-2); border: 1px solid var(--line); border-radius: var(--radius-sm);
   padding: 3px; gap: 2px; margin-bottom: 14px; flex-wrap: wrap; }
+/* Só do tamanho dos botões (17/12/2026): dentro de grade/coluna ele esticava até a largura toda. */
+.segmented { width: fit-content; max-width: 100%; }
 .seg { font: inherit; font-size: 13px; font-weight: 600; border: 0; background: transparent; color: var(--muted);
   padding: 6px 13px; border-radius: 6px; cursor: pointer; }
 .seg:hover { color: var(--ink); }
@@ -1823,7 +1825,7 @@ select.is-open { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent
 .year-exp .year-ads .field { max-width: 120px; }
 .year-ch td, .year-ch th { white-space: nowrap; padding-left: 8px; padding-right: 8px; }
 /* Relatório do ano: o embrulho da folha impressa mantém o espaço padrão entre os blocos na tela. */
-@media screen { .year-print { display: grid; gap: var(--gap); min-width: 0; } }
+@media screen { .year-print { display: grid; gap: var(--gap); min-width: 0; } .year-print > * { margin-top: 0; margin-bottom: 0; } }
 .year-pct { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
 .year-exp .year-pct .field { max-width: 80px; }
 /* Folha impressa: pedidos, produtos e ticket médio um por linha (17/12/2026). */
