@@ -745,3 +745,94 @@ document.addEventListener("click", function (ev) {
   window.addEventListener("resize", fit);
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit);
 })();
+
+/* Busca do topo: sugestões enquanto digita (pedido do dono, 17/12/2026).
+   Pede /busca/sugestoes (só leitura) e monta a lista com textContent (sem HTML vindo do servidor).
+   Setas sobem/descem, Enter abre a escolhida (ou a busca completa), Esc fecha. */
+(function () {
+  var form = document.querySelector(".top-search");
+  if (!form) return;
+  var input = form.querySelector("input[name=q]");
+  var box = document.createElement("div");
+  box.className = "top-suggest";
+  box.id = "top-suggest";
+  box.setAttribute("role", "listbox");
+  box.hidden = true;
+  form.appendChild(box);
+  input.setAttribute("aria-controls", "top-suggest");
+  input.setAttribute("aria-autocomplete", "list");
+  var timer = null, seq = 0, active = -1;
+
+  function links() { return box.querySelectorAll("a.top-suggest-item"); }
+  function close() { box.hidden = true; active = -1; input.setAttribute("aria-expanded", "false"); }
+  function mark(i) {
+    var all = links();
+    if (!all.length) return;
+    active = (i + all.length) % all.length;
+    all.forEach(function (a, n) { a.classList.toggle("is-active", n === active); a.setAttribute("aria-selected", n === active ? "true" : "false"); });
+    all[active].scrollIntoView({ block: "nearest" });
+  }
+  function show(data, q) {
+    box.textContent = "";
+    active = -1;
+    var group = null;
+    (data.items || []).forEach(function (it) {
+      if (it.group !== group) {
+        group = it.group;
+        var h = document.createElement("p");
+        h.className = "top-suggest-group";
+        h.textContent = group;
+        box.appendChild(h);
+      }
+      var a = document.createElement("a");
+      a.className = "top-suggest-item";
+      a.href = it.href;
+      a.setAttribute("role", "option");
+      var t = document.createElement("span");
+      t.className = "top-suggest-label";
+      t.textContent = it.label;
+      a.appendChild(t);
+      if (it.sub) {
+        var s = document.createElement("span");
+        s.className = "top-suggest-sub";
+        s.textContent = it.sub;
+        a.appendChild(s);
+      }
+      box.appendChild(a);
+    });
+    if (!(data.items || []).length) {
+      var empty = document.createElement("p");
+      empty.className = "top-suggest-empty";
+      empty.textContent = "Nada encontrado para \u201c" + q + "\u201d.";
+      box.appendChild(empty);
+    } else {
+      var all = document.createElement("a");
+      all.className = "top-suggest-item top-suggest-all";
+      all.href = data.all;
+      all.setAttribute("role", "option");
+      all.textContent = "Ver todos os resultados \u2192";
+      box.appendChild(all);
+    }
+    box.hidden = false;
+    input.setAttribute("aria-expanded", "true");
+  }
+  function ask() {
+    var q = input.value.trim();
+    if (q.length < 2) { close(); return; }
+    var mine = ++seq;
+    fetch("/busca/sugestoes?q=" + encodeURIComponent(q), { headers: { "Accept": "application/json" }, credentials: "same-origin" })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (data) { if (data && mine === seq && document.activeElement === input) show(data, q); })
+      .catch(function () {});
+  }
+  input.addEventListener("input", function () { clearTimeout(timer); timer = setTimeout(ask, 220); });
+  input.addEventListener("focus", function () { if (input.value.trim().length >= 2) ask(); });
+  input.addEventListener("keydown", function (e) {
+    if (box.hidden) return;
+    if (e.key === "ArrowDown") { e.preventDefault(); mark(active + 1); }
+    else if (e.key === "ArrowUp") { e.preventDefault(); mark(active - 1); }
+    else if (e.key === "Escape") { close(); }
+    else if (e.key === "Enter" && active >= 0) { e.preventDefault(); window.location.href = links()[active].href; }
+  });
+  document.addEventListener("click", function (e) { if (!form.contains(e.target)) close(); });
+})();

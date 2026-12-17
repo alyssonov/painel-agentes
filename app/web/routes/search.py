@@ -4,10 +4,13 @@ Só leitura. Usa a mesma busca do resto do painel (`app/services/search.py`: pal
 qualquer ordem, sem acento) e só mostra o que a pessoa pode abrir.
 """
 
+from urllib.parse import quote_plus
+
 from fastapi import APIRouter, Depends, Request
 from sqlalchemy.orm import Session
 
 from app.core.db import get_db
+from app.core.money import format_brl
 from app.core.permissions import required_permission
 from app.models.user import User
 from app.services.orders import OrderFilter, list_orders
@@ -26,26 +29,53 @@ def _can_open(user: User, path: str) -> bool:
     return user.can(required_permission("GET", path))
 
 
+def find(db: Session, user: User, q: str, limit: int) -> dict:
+    """Páginas, produtos, anúncios e pedidos com as palavras buscadas (até `limit` de cada tipo)."""
+    wanted = terms(q)
+    out = {"pages": [], "products": [], "listings": [], "orders": [],
+           "total": {"produtos": 0, "anuncios": 0, "pedidos": 0}}
+    if not wanted:
+        return out
+    out["pages"] = [(href, label, icon) for href, label, icon in NAV_ITEMS
+                    if matches(wanted, label) and _can_open(user, href)][:max(limit, 4)]
+    if _can_open(user, "/produtos"):
+        found = list_products(db, q)
+        out["total"]["produtos"], out["products"] = len(found), found[:limit]
+    if _can_open(user, "/anuncios"):
+        found = search_listings(db, q)
+        out["total"]["anuncios"], out["listings"] = len(found), found[:limit]
+    if _can_open(user, "/pedidos"):
+        result = list_orders(db, OrderFilter(period="90", q=q), paginate=False)
+        out["total"]["pedidos"], out["orders"] = result.total, result.rows[:limit]
+    return out
+
+
 @router.get("/busca")
 def search_page(request: Request, q: str = "", db: Session = Depends(get_db),
                 user: User = Depends(current_user)):
     q = q.strip()[:80]
-    wanted = terms(q)
-    pages, products, listings, orders = [], [], [], []
-    total = {"produtos": 0, "anuncios": 0, "pedidos": 0}
-    if wanted:
-        pages = [(href, label, icon) for href, label, icon in NAV_ITEMS
-                 if matches(wanted, label) and _can_open(user, href)]
-        if _can_open(user, "/produtos"):
-            found = list_products(db, q)
-            total["produtos"], products = len(found), found[:PER_GROUP]
-        if _can_open(user, "/anuncios"):
-            found = search_listings(db, q)
-            total["anuncios"], listings = len(found), found[:PER_GROUP]
-        if _can_open(user, "/pedidos"):
-            result = list_orders(db, OrderFilter(period="90", q=q), paginate=False)
-            total["pedidos"], orders = result.total, result.rows[:PER_GROUP]
-    return render(request, "search.html", {
-        "q": q, "pages": pages, "products": products, "listings": listings, "orders": orders,
-        "total": total, "nothing": bool(wanted) and not (pages or products or listings or orders),
-    }, db=db)
+    found = find(db, user, q, PER_GROUP)
+    anything = found["pages"] or found["products"] or found["listings"] or found["orders"]
+    return render(request, "search.html", {"q": q, **found, "nothing": bool(terms(q)) and not anything}, db=db)
+
+
+SUGGEST_PER_GROUP = 3  # sugestões enquanto digita: poucas de cada tipo
+
+
+@router.get("/busca/sugestoes")
+def search_suggestions(q: str = "", db: Session = Depends(get_db), user: User = Depends(current_user)):
+    """Sugestões da caixa do topo enquanto a pessoa digita (JSON; o app.js monta a lista)."""
+    q = q.strip()[:80]
+    if len(q) < 2:
+        return {"items": []}
+    found = find(db, user, q, SUGGEST_PER_GROUP)
+    items = [{"group": "Páginas", "label": label, "sub": "", "href": href} for href, label, _i in found["pages"]]
+    items += [{"group": "Produtos", "label": r.product.name, "sub": r.product.sku or "",
+               "href": f"/produtos/{r.product.id}"} for r in found["products"]]
+    items += [{"group": "Anúncios", "label": i["l"].title,
+               "sub": ("Mercado Livre" if i["l"].channel == "ml" else "Shopee") + " · " + format_brl(i["l"].price_cents),
+               "href": f"/anuncios?busca={quote_plus(i['l'].item_id or i['l'].title)}"} for i in found["listings"]]
+    items += [{"group": "Pedidos", "label": f"{o.channel_label} · {o.number}",
+               "sub": f"{o.customer} · {format_brl(o.total_cents)}",
+               "href": f"/pedidos?periodo=90&busca={quote_plus(o.number)}"} for o in found["orders"]]
+    return {"items": items, "all": f"/busca?q={quote_plus(q)}"}

@@ -74,3 +74,14 @@ def test_busca_geral_do_topo(logged_client, db):
     pages = logged_client.get("/busca?q=recebimento").text
     assert 'href="/margem/recebimentos"' in pages
     assert "Nada encontrado" in logged_client.get("/busca?q=xyzxyz").text
+
+
+def test_sugestoes_enquanto_digita(logged_client, db):
+    db.add(Product(sku="PROT-BIZ", name="Protetor Escapamento Biz", cost_cents=100))
+    db.commit()
+    assert logged_client.get("/busca/sugestoes?q=p").json() == {"items": []}
+    data = logged_client.get("/busca/sugestoes?q=protetor").json()
+    assert {"group": "Produtos", "label": "Protetor Escapamento Biz", "sub": "PROT-BIZ"}.items() <= data["items"][0].items()
+    assert data["all"] == "/busca?q=protetor"
+    pages = logged_client.get("/busca/sugestoes?q=despesa").json()["items"]
+    assert pages and pages[0]["group"] == "Páginas" and pages[0]["href"] == "/financeiro/despesas"
