@@ -1826,3 +1826,8 @@ select.is-open { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent
 @media screen { .year-print { display: grid; gap: var(--gap); min-width: 0; } }
 .year-pct { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
 .year-exp .year-pct .field { max-width: 80px; }
+/* Folha impressa: pedidos, produtos e ticket médio um por linha (17/12/2026). */
+@media print {
+  .year-print .year-foot span { display: block; }
+  .year-print .year-foot .year-sep { display: none; }
+}

@@ -41,14 +41,15 @@
 <p class="empty-friendly">Nenhuma venda de {{ r.year }} lida ainda.</p>
 {% else %}
 <section class="stats" aria-label="Resumo de {{ r.year }}">
-  <article class="card stat"><p class="stat-label">Vendas em {{ r.year }}{% if r.partial %} (até hoje){% endif %}</p>
-    <p class="stat-value">{{ t.revenue|brl }}</p><p class="stat-foot">{{ t.orders|plural('pedido') }} · {{ t.units|plural('unidade') }} · ticket médio {{ t.ticket|brl }}</p></article>
-  <article class="card stat"><p class="stat-label">Lucro das vendas</p>
-    <p class="stat-value {{ 'text-danger' if t.gross_profit < 0 }}">{{ t.gross_profit|brl }}</p><p class="stat-foot">{{ t.pct(t.gross_profit)|pct }} das vendas, antes das despesas</p></article>
-  <article class="card stat"><p class="stat-label">Despesas da empresa</p>
-    <p class="stat-value">{{ t.expenses|brl }}</p><p class="stat-foot">{% if t.expenses %}{{ t.pct(t.expenses)|pct }} das vendas{% else %}nenhuma lançada{% endif %}</p></article>
-  <article class="card stat"><p class="stat-label">Lucro do ano</p>
-    <p class="stat-value {{ 'text-danger' if t.profit < 0 }}">{{ t.profit|brl }}</p><p class="stat-foot">{{ t.pct(t.profit)|pct }} das vendas</p></article>
+  {% set received = t.revenue - t.fees - t.shipping %}
+  <article class="card stat"><p class="stat-label">Faturamento em {{ r.year }}{% if r.partial %}<span class="no-print"> (até hoje)</span>{% endif %}</p>
+    <p class="stat-value">{{ t.revenue|brl }}</p><p class="stat-foot year-foot"><span>{{ t.orders|plural('pedido') }}</span><span class="year-sep"> · </span><span>{{ t.units|plural('produto') }}</span><span class="year-sep"> · </span><span>ticket médio {{ t.ticket|brl }}</span></p></article>
+  <article class="card stat"><p class="stat-label">Valor recebido</p>
+    <p class="stat-value">{{ received|brl }}</p><p class="stat-foot">{{ t.pct(received)|pct }} do faturamento, depois de taxa e frete</p></article>
+  <article class="card stat"><p class="stat-label">Lucro sem despesa</p>
+    <p class="stat-value {{ 'text-danger' if t.gross_profit < 0 }}">{{ t.gross_profit|brl }}</p><p class="stat-foot">{{ t.pct(t.gross_profit)|pct }} do faturamento</p></article>
+  <article class="card stat"><p class="stat-label">Lucro com despesa</p>
+    <p class="stat-value {{ 'text-danger' if t.profit < 0 }}">{{ t.profit|brl }}</p><p class="stat-foot">{{ t.pct(t.profit)|pct }} do faturamento · despesas {{ t.expenses|brl }}</p></article>
 </section>
 
 {% set notes = [] %}{% set ad_notes = [] %}
