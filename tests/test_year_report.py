@@ -421,7 +421,7 @@ def test_mes_a_mes_filtra_por_marketplace(db, logged_client):
 
 
 def test_imposto_digitado_por_mes(db, logged_client):
-    """Imposto do mês informado substitui o calculado e é dividido entre os marketplaces (17/12/2026)."""
+    """Alíquota do mês em % substitui a da loja naquele mês (pedido do dono, 17/12/2026)."""
     from app.services.store_settings import get_setting, set_setting
     from app.services.year_report import taxes_key
     set_setting(db, "tax_rate_pct", "10")
@@ -433,17 +433,17 @@ def test_imposto_digitado_por_mes(db, logged_client):
     db.commit()
     assert year_report(db, YEAR).months[0].taxes == 4000
     html = logged_client.get("/relatorios/ano").text
-    assert "Informar imposto mês a mês" in html and 'placeholder="40,00"' in html
+    assert "Informar imposto mês a mês" in html and 'placeholder="10"' in html
     token = html.split('name="csrf_token" value="')[1].split('"')[0]
-    r = logged_client.post("/relatorios/ano/impostos", data={"csrf_token": token, "ano": str(YEAR), "imposto_01": "20,00"},
+    r = logged_client.post("/relatorios/ano/impostos", data={"csrf_token": token, "ano": str(YEAR), "imposto_01": "6,5"},
                            follow_redirects=False)
     assert r.status_code == 303
     db.expire_all()
-    assert get_setting(db, taxes_key(YEAR)) == {f"{YEAR}-01": 2000}
+    assert get_setting(db, taxes_key(YEAR)) == {f"{YEAR}-01": 6.5}
     rep = year_report(db, YEAR)
-    assert rep.months[0].taxes == 2000 and rep.months[0].taxes_calculated == 4000
-    assert dict(rep.channels)["Mercado Livre"].taxes == 1500 and dict(rep.channels)["Shopee"].taxes == 500
-    assert year_report(db, YEAR, channel=Channel.SHOPEE).months[0].taxes == 500
+    assert rep.months[0].taxes == 2600 and rep.months[0].tax_rate == 6.5
+    assert dict(rep.channels)["Mercado Livre"].taxes == 1950 and dict(rep.channels)["Shopee"].taxes == 650
+    assert 'value="6,5"' in logged_client.get("/relatorios/ano").text
 
 
 def test_mais_vendidos_com_o_nome_do_olist(db):

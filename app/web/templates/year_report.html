@@ -70,7 +70,7 @@
   </div>
   {% if canal %}<p class="small muted no-print">Só as vendas e a publicidade {{ 'do Mercado Livre' if canal == 'ml' else 'da Shopee' }}. As despesas são da empresa toda e aparecem em "Tudo".</p>{% endif %}
   <details class="howto no-print"><summary>Como é calculado?</summary>
-    <p class="small muted">Vendas = preço × quantidade de cada pedido pago (cancelados ficam de fora). Taxa e frete = comissão do marketplace + o que a loja pagou de envio. Impostos = alíquota da loja sobre as vendas (ou o imposto informado no mês, dividido entre os marketplaces pela parte das vendas). Custo = custo do produto no Onix ou no Olist (no Olist, o da época da venda). Lucro das vendas = vendas − taxa e frete − impostos − custo − outros custos por venda − publicidade. Lucro final = lucro das vendas − despesas.</p>
+    <p class="small muted">Vendas = preço × quantidade de cada pedido pago (cancelados ficam de fora). Taxa e frete = comissão do marketplace + o que a loja pagou de envio. Impostos = alíquota da loja sobre as vendas (ou a alíquota informada no mês). Custo = custo do produto no Onix ou no Olist (no Olist, o da época da venda). Lucro das vendas = vendas − taxa e frete − impostos − custo − outros custos por venda − publicidade. Lucro final = lucro das vendas − despesas.</p>
   </details>
   <div class="table-wrap">
     <table class="table year-table year-months">
@@ -132,15 +132,15 @@
 </details>
 <details class="howto" id="impostos-mes"{% if manual_tax %} open{% endif %}>
   <summary>Informar imposto mês a mês</summary>
-  <p class="small muted">Em branco = usa o calculado pela alíquota da loja (aparece apagado na caixa). Digite o imposto pago no mês só onde foi diferente.</p>
+  <p class="small muted">Em branco = usa a alíquota da loja (aparece apagada na caixa). Digite a porcentagem do mês só onde foi diferente.</p>
   <form method="post" action="/relatorios/ano/impostos">
     <input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="ano" value="{{ r.year }}">
     <div class="year-exp-cols">{% for half in r.months|batch(6) %}
     <table class="table small year-ads">
-      <thead><tr><th>Mês</th><th>Total do mês</th><th class="num">Usado</th></tr></thead>
+      <thead><tr><th>Mês</th><th>Alíquota</th><th class="num">Usado</th></tr></thead>
       <tbody>{% for m in half %}{% set key = m.month.strftime('%Y-%m') %}
         <tr><td>{{ m.label|capitalize }}</td>
-          <td><input class="field" name="imposto_{{ m.month.strftime('%m') }}" inputmode="decimal" placeholder="{{ m.taxes_calculated|brl(with_symbol=false) }}" aria-label="Imposto de {{ m.label }} (calculado: {{ m.taxes_calculated|brl }})" value="{{ manual_tax[key]|brl(with_symbol=false) if key in manual_tax else '' }}"></td>
+          <td><span class="year-pct"><input class="field" name="imposto_{{ m.month.strftime('%m') }}" inputmode="decimal" placeholder="{{ '%g'|format(r.store_tax_rate)|replace('.', ',') }}" aria-label="Imposto de {{ m.label }} em % (alíquota da loja: {{ '%g'|format(r.store_tax_rate)|replace('.', ',') }}%)" value="{{ '%g'|format(manual_tax[key])|replace('.', ',') if key in manual_tax else '' }}"> %</span></td>
           <td class="num">{{ m.taxes|brl }}</td></tr>
       {% endfor %}</tbody>
     </table>{% endfor %}</div>

@@ -157,8 +157,7 @@ async def save_year_expenses(request: Request, db: Session = Depends(get_db), us
 
 @router.post("/ano/impostos", dependencies=[Depends(verify_csrf)])
 async def save_year_taxes(request: Request, db: Session = Depends(get_db), user: User = Depends(current_user)):
-    """Imposto de cada mês digitado no Relatório do ano (substitui o calculado pela alíquota naquele mês)."""
-    from app.services.pricing_calc import parse_money
+    """Alíquota de imposto de cada mês, em %, digitada no Relatório do ano (substitui a da loja naquele mês)."""
     from app.services.year_report import manual_taxes, taxes_key
 
     form = await request.form()
@@ -172,9 +171,13 @@ async def save_year_taxes(request: Request, db: Session = Depends(get_db), user:
     before = manual_taxes(db, year)
     after = {}
     for month in range(1, 13):
-        cents = parse_money(str(form.get(f"imposto_{month:02d}") or ""))
-        if cents is not None:
-            after[f"{year}-{month:02d}"] = cents
+        text = str(form.get(f"imposto_{month:02d}") or "").replace("%", "").strip().replace(".", "").replace(",", ".")
+        try:
+            pct = round(float(text), 4) if text else None
+        except ValueError:
+            pct = None
+        if pct is not None and 0 <= pct <= 100:
+            after[f"{year}-{month:02d}"] = pct
     set_setting(db, taxes_key(year), after)
     audit.record(db, actor=f"user:{user.id}", event="relatorio.impostos_digitados", target_type="relatorio",
                  target_id=str(year), details={"antes": before, "depois": after})

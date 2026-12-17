@@ -1824,3 +1824,5 @@ select.is-open { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent
 .year-ch td, .year-ch th { white-space: nowrap; padding-left: 8px; padding-right: 8px; }
 /* Relatório do ano: o embrulho da folha impressa mantém o espaço padrão entre os blocos na tela. */
 @media screen { .year-print { display: grid; gap: var(--gap); min-width: 0; } }
+.year-pct { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+.year-exp .year-pct .field { max-width: 80px; }
