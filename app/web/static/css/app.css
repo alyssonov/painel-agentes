@@ -1833,3 +1833,7 @@ select.is-open { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent
   .year-print .year-foot span { display: block; }
   .year-print .year-foot .year-sep { display: none; }
 }
+/* Mais vendidos: % do total ao lado da barra (17/12/2026). */
+.top-barline { display: flex; align-items: center; gap: 8px; }
+.top-barline .top-bar { flex: 1; min-width: 0; }
+.top-pct { flex: none; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; min-width: 38px; text-align: right; }

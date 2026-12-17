@@ -258,7 +258,7 @@ automáticas, nada manual).
   "Este mês" (faturamento, lucro real, pedidos, ticket médio, comparados com o mesmo período do
   mês passado — `app/services/month.py`) e, logo abaixo (ordem do dono, 04/12/2026), meta e ponto
   de equilíbrio em **anéis** (verde no ritmo, âmbar atrás do ritmo); gráfico de faturamento (últimos 30/60/90 dias ou um mês, com
-  "Comparar com" outro mês — `app/services/revenue_view.py`, `?fat=`, `?fat_mes=`, `?fat_comp=`) + "Por marketplace" (Dia / Semana / Mês, abre no mês — `?canais=`); "Mais vendidos" (nome abre o produto, setas de posição contra o período anterior; Dia / Semana / Mês e Valor / Unidades; o gráfico de comparação também tem Valor / Unidades — `?medida=`, `?mais=`, `?por=`); kanban **"Pedidos de hoje"**
+  "Comparar com" outro mês — `app/services/revenue_view.py`, `?fat=`, `?fat_mes=`, `?fat_comp=`) + "Por marketplace" (Dia / Semana / Mês, abre no mês — `?canais=`); "Mais vendidos" (nome abre o produto, % do total ao lado da barra, setas de posição contra o período anterior; Dia / Semana / Mês e Valor / Unidades; o gráfico de comparação também tem Valor / Unidades — `?medida=`, `?mais=`, `?por=`); kanban **"Pedidos de hoje"**
   por último (todos os pedidos, com rolagem em cada coluna; Em aberto, Embalado, Enviado,
   Com problema; cartão só com marketplace, produto, valor e unidades, e o motivo em "Com problema"; sem botão de imprimir etiquetas — decisão do dono em 04/12/2026) com filtro Todos / Mercado Livre / Shopee. Sem "Agentes agora",
   sem atalhos no topo e sem "Últimas vendas" (decisão do dono em 04/12/2026). Regra do dono:

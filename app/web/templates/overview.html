@@ -383,7 +383,9 @@
           {% elif t.moved < 0 %}<span class="rank-move rank-down" data-tip="Em relação a {{ top_before[top_period] }}">▼ caiu {{ -t.moved }}</span>
           {% else %}<span class="rank-move rank-same" data-tip="Mesma posição que {{ top_before[top_period] }}">= mesma posição</span>{% endif %}
           <span class="top-share">{{ t.pct|pct(0) }} {{ 'do faturamento' if top_metric == 'valor' else 'das unidades' }}</span></p>
-          <progress class="top-bar" max="100" value="{{ t.pct }}">{{ t.pct }}%</progress></div>
+          {# % do total vendido no período, ao lado da barra (pedido do dono, 17/12/2026). #}
+          <div class="top-barline"><progress class="top-bar" max="100" value="{{ t.pct }}">{{ t.pct }}%</progress>
+            <span class="top-pct" data-tip="{{ 'Do faturamento' if top_metric == 'valor' else 'Das unidades vendidas' }} {{ top_periods[top_period] }}">{{ t.pct|pct }}</span></div></div>
         {# Valor em cima e unidades embaixo, numa coluna estreita (pedido do dono, 15/12/2026); o destaque segue o filtro. #}
         <span class="top-units"><span class="{{ '' if top_metric == 'valor' else 'muted small' }}">{{ t.revenue|brl }}</span><span class="{{ '' if top_metric == 'unidades' else 'muted small' }}">{{ t.units|plural('unidade') }}</span></span></li>
       {% endfor %}
