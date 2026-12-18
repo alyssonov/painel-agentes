@@ -223,6 +223,12 @@ class MLClient(ReadOnlyApiClient):
         """GET /shipments/{id} — situação e tipo logístico do envio."""
         return self._get(f"/shipments/{shipment_id}")
 
+    def get_shipment_window(self, shipment_id: str) -> dict | None:
+        """GET /shipments/{id} com x-format-new: true — traz lead_time.pickup_promise {from, to}, a janela da
+        coleta (ex.: 12:00–14:00). Doc. oficial "Gerenciamento de envios" (cópia de 16/12/2026,
+        https://developers.mercadolivre.com.br/pt_br/gerenciamento-de-envios), relida em 18/12/2026."""
+        return self._get(f"/shipments/{shipment_id}", headers={"x-format-new": "true"})
+
     def get_shipment_costs(self, shipment_id: str) -> dict | None:
         """GET /shipments/{id}/costs — quanto o envio custou para o vendedor (senders[].cost).
 

@@ -101,8 +101,16 @@ class ShopeeLabels:
         NOT_CREATED (ainda não gerado). ``orders``: [{"order_sn", "package_number"?}]. Só consulta."""
         out: dict[str, str] = {}
         for i in range(0, len(orders), 50):
-            body = {"order_list": [{k: v for k, v in o.items() if k in ("order_sn", "package_number") and v}
-                                   for o in orders[i:i + 50]]}
+            keys = [{k: v for k, v in o.items() if k in ("order_sn", "package_number") and v} for o in orders[i:i + 50]]
+            # O resultado é por tipo de documento: pergunta pelo tipo que a Shopee sugere para o pedido (o mesmo
+            # que o Seller Centre usa ao "Gerar documento"); sem o tipo, um documento gerado lá pode não
+            # aparecer como pronto (18/12/2026: 27 documentos gerados continuavam "Em aberto" no painel).
+            types = {}
+            for row in self._json(self._send("POST", PARAMETER_PATH, body={"order_list": keys})).get("result_list") or []:
+                if row.get("suggest_shipping_document_type"):
+                    types[str(row.get("order_sn"))] = row["suggest_shipping_document_type"]
+            body = {"order_list": [{**k, **({"shipping_document_type": types[k["order_sn"]]}
+                                            if k["order_sn"] in types else {})} for k in keys]}
             for row in self._json(self._send("POST", RESULT_PATH, body=body)).get("result_list") or []:
                 sn = str(row.get("order_sn") or "")
                 if not sn:

@@ -16,6 +16,7 @@ from sqlalchemy import or_, select
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.core.db import utcnow
+from app.core.timeutil import local_day_bounds_utc, local_today
 from app.integrations.errors import AuthExpired, IntegrationError, NotConnected, TemporaryError
 from app.integrations.mercadolivre.auth import MLTokenProvider, get_ml_account
 from app.integrations.mercadolivre.client import MLClient
@@ -313,11 +314,35 @@ def _left_store_at(data: dict):
     return None
 
 
+def _needs_deadline(row: Shipment | None, started) -> bool:
+    """Lê o prazo (SLA) do envio? Na primeira vez e, de novo, no dia do despacho: o Mercado Livre pode
+    mudar o horário até a véspera ("consulte o horário no mesmo dia do despacho" — doc. oficial,
+    Gerenciamento de envios → SLA, relida em 18/12/2026)."""
+    if row is None or row.dispatch_deadline is None:
+        return True
+    if started is not None and row.dispatch_deadline <= started:
+        return True  # parece vencido e ainda não saiu: confere se o horário mudou (ou se a coleta vai até mais tarde)
+    day_start, day_end = local_day_bounds_utc(local_today())
+    return row.dispatch_deadline < day_end and (row.checked_at is None or row.checked_at < day_start)
+
+
+def _deadline(sla: dict, window: dict | None):
+    """Prazo de despacho: o expected_date do SLA. Na Coleta (cross_docking) ele é o horário programado da
+    coleta; a coleta vai até o fim da janela (lead_time.pickup_promise.to, ex.: 12:00–14:00), então o
+    pedido só fica atrasado depois dela (pedido do dono, 18/12/2026)."""
+    expected = parse_datetime(sla.get("expected_date"))
+    pickup = ((window or {}).get("lead_time") or {}).get("pickup_promise") or {}
+    end = parse_datetime(pickup.get("to")) if isinstance(pickup, dict) else None
+    if expected and end:
+        return max(expected, end)
+    return expected or end
+
+
 def sync_shipments(db: Session, client: MLClient, account, started, new: dict[str, str]) -> int:
     """Situação e prazo de despacho dos envios que ainda não saíram.
 
     Cuidados (aprendidos no primeiro uso real, com ~70 envios pendentes):
-    - o prazo (SLA) só é consultado uma vez por envio;
+    - o prazo (SLA) é lido na primeira vez e relido uma vez no dia do despacho (pode mudar até a véspera);
     - os mais antigos sem conferir vão primeiro, e o progresso é gravado aos poucos;
     - se o Mercado Livre pedir pausa (limite de consultas), paramos SEM perder o
       que já foi lido — o resto fica para a próxima rodada;
@@ -344,10 +369,11 @@ def sync_shipments(db: Session, client: MLClient, account, started, new: dict[st
             data = client.get_shipment(shipment_id) or {}
             status = data.get("status")
             logistic = data.get("logistic_type") or (data.get("logistic") or {}).get("type")
-            sla = None
-            needs_deadline = row is None or row.dispatch_deadline is None
-            if status in WAITING_DISPATCH and logistic != "fulfillment" and needs_deadline:
+            sla = window = None
+            if status in WAITING_DISPATCH and logistic != "fulfillment" and _needs_deadline(row, started):
                 sla = client.get_shipment_sla(shipment_id) or {}
+                if logistic == "cross_docking":
+                    window = client.get_shipment_window(shipment_id) or {}
         except AuthExpired:
             raise
         except TemporaryError as exc:
@@ -368,7 +394,7 @@ def sync_shipments(db: Session, client: MLClient, account, started, new: dict[st
         row.substatus = data.get("substatus")
         row.logistic_type = logistic or row.logistic_type
         if sla:
-            row.dispatch_deadline = parse_datetime(sla.get("expected_date")) or row.dispatch_deadline
+            row.dispatch_deadline = _deadline(sla, window) or row.dispatch_deadline
         if left_the_store(row.status, row.substatus) and row.shipped_at is None:
             # Sem data no Mercado Livre: se acabou de sair, é "agora"; se já tinha saído
             # antes (envios gravados por versões antigas), usa o prazo como aproximação.

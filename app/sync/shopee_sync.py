@@ -242,6 +242,10 @@ def _sync_documents(db: Session, labels: "ShopeeLabels") -> int:
     except (TemporaryError, IntegrationError) as exc:
         logger.warning("Situação dos documentos de envio da Shopee indisponível agora: %s", exc)
         return 0
+    summary: dict[str, int] = {}
+    for value in status.values():
+        summary[value] = summary.get(value, 0) + 1
+    logger.info("Documentos de envio da Shopee: %s conferidos, %s.", len(rows), summary or "sem resposta")
     for row in rows:
         found = status.get(row.order_ref)
         if found == "READY":

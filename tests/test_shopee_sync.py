@@ -62,12 +62,20 @@ def _shopee_api(router, details, escrow=ESCROW, comments=None, ads=None, items=N
         import json as _json
         rows = []
         for o in _json.loads(request.content)["order_list"]:
-            st = (documents or {}).get(o["order_sn"])
+            # o documento é por tipo: sem o tipo sugerido, a consulta não acha o que foi gerado no Seller Centre
+            st = (documents or {}).get(o["order_sn"]) if o.get("shipping_document_type") == "THERMAL_AIR_WAYBILL" else None
             rows.append({"order_sn": o["order_sn"], "status": st} if st else
                         {"order_sn": o["order_sn"], "fail_error": "logistics.shipping_document_should_print_first",
                          "fail_message": "The package can not print now, please create shipping document first."})
         return ok({"response": {"result_list": rows}})
     router.post(f"{HOST}/logistics/get_shipping_document_result").mock(side_effect=doc_result)
+
+    def doc_param(request):  # tipo de documento sugerido pela Shopee
+        import json as _json
+        return ok({"response": {"result_list": [
+            {"order_sn": o["order_sn"], "suggest_shipping_document_type": "THERMAL_AIR_WAYBILL"}
+            for o in _json.loads(request.content)["order_list"]]}})
+    router.post(f"{HOST}/logistics/get_shipping_document_parameter").mock(side_effect=doc_param)
     return detail_route, escrow_route
 
 
