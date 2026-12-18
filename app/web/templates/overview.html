@@ -233,7 +233,8 @@
        "Mudar a meta"/"Ver o DRE" ao lado do valor; o selo do ritmo embaixo da % (acima da barra); "Faltam R$ x" embaixo da barra. "Mudar a meta" troca o valor do
        título pelo campo, sem mexer o resto (pedido do dono, 18/12/2026; app.js, data-goal-edit). #}
     <div class="goal-head">
-      <h2 class="card-title goal-title">Meta do mês: <span class="goal-target">{{ goal.goal|brl }}</span>
+      {# Valor em cima e o nome embaixo, como "Por marketplace / este mês" (pedido do dono, 18/12/2026). #}
+      <h2 class="card-title goal-title-wrap"><span class="goal-title"><span class="goal-target">{{ goal.goal|brl }}</span>
       {% if can('configurar_loja') %}
       <form method="post" action="/meta" class="goal-inline-form" hidden>
         <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
@@ -242,7 +243,8 @@
         <button class="btn btn-primary btn-sm" type="submit">Salvar</button>
         <button class="btn btn-secondary btn-sm" type="button" data-goal-cancel>Cancelar</button>
       </form>
-      {% endif %}{% if can('configurar_loja') %}<button class="link link-btn-plain goal-title-link" type="button" data-goal-edit>Mudar a meta</button>{% endif %}</h2>
+      {% endif %}{% if can('configurar_loja') %}<button class="link link-btn-plain goal-title-link" type="button" data-goal-edit>Mudar a meta</button>{% endif %}</span>
+        <span class="muted small card-sub">Meta do mês</span></h2>
       <span class="goal-right"><span class="goal-pct">{{ '%.0f'|format(goal.pct) }}%</span>{% if goal.done %}<span class="pill pill-ok">Meta batida!</span>{% elif goal.on_track %}<span class="pill pill-info">no ritmo</span>{% else %}<span class="pill pill-warn">abaixo da meta</span>{% endif %}</span>
     </div>
     <progress class="goal-bar {{ 'bar-ok' if goal.done else ('bar-go' if goal.on_track else 'bar-warn') }}" max="100" value="{{ '%.1f'|format(goal.pct) }}">{{ '%.0f'|format(goal.pct) }}%</progress>
@@ -264,7 +266,9 @@
   {% if be %}
   <div class="goal-part" id="equilibrio">
     <div class="goal-head">
-      <h2 class="card-title goal-title">Ponto de equilíbrio{% if be.target %}: {{ be.target|brl }}{% endif %} <a class="link goal-title-link" href="/financeiro/dre">Ver o DRE</a></h2>
+      {% if be.target %}<h2 class="card-title goal-title-wrap"><span class="goal-title">{{ be.target|brl }} <a class="link goal-title-link" href="/financeiro/dre">Ver o DRE</a></span>
+        <span class="muted small card-sub">Ponto de equilíbrio</span></h2>
+      {% else %}<h2 class="card-title">Ponto de equilíbrio <a class="link goal-title-link" href="/financeiro/dre">Ver o DRE</a></h2>{% endif %}
       {% if be.target %}<span class="goal-right"><span class="goal-pct">{{ '%.0f'|format(be.pct) }}%</span>{% if be.done %}<span class="pill pill-ok">pago!</span>{% elif be.on_track %}<span class="pill pill-info">no ritmo</span>{% else %}<span class="pill pill-warn">atrás do ritmo</span>{% endif %}</span>{% endif %}
     </div>
     {% if be.target %}

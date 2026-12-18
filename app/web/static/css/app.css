@@ -2058,3 +2058,7 @@ a.store-chip:hover, a.store-chip:focus-visible { border-color: var(--accent); co
 .goal-combo .goal-right .goal-pct { line-height: 30px; }
 .goal-head:has(.goal-inline-form:not([hidden])) .goal-right { visibility: hidden; }
 .goal-combo .goal-right { flex: none; white-space: nowrap; }
+/* Meta e Ponto de equilíbrio: valor em cima, nome embaixo (como "Por marketplace / este mês", 18/12/2026). */
+.goal-title-wrap { min-width: 0; }
+.goal-combo .goal-head .goal-title-wrap .goal-title { min-height: 28px; }
+.goal-combo .goal-title-wrap .card-sub { margin-top: 0; }
