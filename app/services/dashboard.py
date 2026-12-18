@@ -334,15 +334,22 @@ def _shipment_cards(db: Session, channel: str | None) -> tuple[list[KanbanColumn
                 # Atrasado vai para "Com problema" (pedido do dono, 18/12/2026 — depois de testar na coluna
                 # do marketplace). Só é atrasado quando o ML não diz "a tempo" (is_late).
                 status = KanbanStatus.PROBLEM
-                problem = problem or (f"Prazo venceu {deadline:%d/%m às %H:%M}" if deadline.date() != local_today()
-                                      else f"Prazo venceu às {deadline:%H:%M}")
+                last = to_local(final_deadline(row))
+                problem = problem or (f"Prazo venceu {last:%d/%m às %H:%M}" if last.date() != local_today()
+                                      else f"Prazo venceu às {last:%H:%M}")
                 label = "atrasado"
                 day.late += 1
             else:
-                label = (f"até {deadline:%H:%M}" if deadline.date() == local_today()
-                         else f"até {deadline:%d/%m %H:%M}") if deadline else "hoje"
-                if row.dispatch_deadline and row.dispatch_deadline <= now:
-                    label = "no prazo (Mercado Livre)"  # horário passou, mas o ML diz que está a tempo
+                if deadline and is_pickup(row):
+                    # Coleta: mostra a janela do motorista, ex.: "coleta 12:00–14:00"
+                    last = to_local(final_deadline(row))
+                    label = (f"coleta {deadline:%H:%M}–{last:%H:%M}" if deadline.date() == local_today()
+                             else f"coleta {deadline:%d/%m %H:%M}–{last:%H:%M}")
+                else:
+                    label = (f"até {deadline:%H:%M}" if deadline.date() == local_today()
+                             else f"até {deadline:%d/%m %H:%M}") if deadline else "hoje"
+                    if row.dispatch_deadline and row.dispatch_deadline <= now:
+                        label = "no prazo (Mercado Livre)"  # horário passou, mas o ML diz que está a tempo
                 day.to_ship += 1
         if order and order.items:
             first, extra = order.items[0].title, len(order.items) - 1
@@ -361,16 +368,36 @@ def _shipment_cards(db: Session, channel: str | None) -> tuple[list[KanbanColumn
 
 # Quanto tempo vale o "a tempo" do Mercado Livre depois de lido (os envios são relidos a cada 15 min).
 SLA_TRUST = timedelta(minutes=30)
+# Coleta do Mercado Livre: a loja tem duas janelas por dia (12h–14h e 15h–17h, tela "Envios de hoje" do
+# ML). A API só informa o INÍCIO da janela (SLA expected_date) e manda lead_time.pickup_promise vazio
+# (diagnóstico real de 18/12/2026), então o fim é o início + 2 horas (pedido do dono, 18/12/2026).
+PICKUP_WINDOW = timedelta(hours=2)
+
+
+def is_pickup(row: Shipment) -> bool:
+    """Envio por Coleta do Mercado Livre (o motorista passa numa janela de horário)?"""
+    return row.channel == Channel.ML and row.logistic_type == "cross_docking"
+
+
+def final_deadline(row: Shipment):
+    """Até quando o pedido pode sair: na Coleta, o fim da janela (início + 2 h); nos outros, o prazo."""
+    if not row.dispatch_deadline:
+        return None
+    return row.dispatch_deadline + PICKUP_WINDOW if is_pickup(row) else row.dispatch_deadline
 
 
 def is_late(row: Shipment, now) -> bool:
-    """O prazo de despacho venceu? Se o próprio Mercado Livre disse há pouco que o envio está "a tempo"
-    (SLA on_time/early — ex.: coleta com janela 12h–14h, que o ML informa como 12h), não é atraso
-    (pedido do dono, 18/12/2026)."""
+    """O prazo de despacho venceu? Na Coleta vale o fim da janela (12h → 14h, 15h → 17h). Se o próprio
+    Mercado Livre disse há pouco que o envio está "a tempo" (SLA on_time/early), não é atraso; se disse
+    "atrasado" (delayed), é (pedido do dono, 18/12/2026)."""
     if not row.dispatch_deadline or row.dispatch_deadline > now:
         return False
-    trusted = row.sla_status in ("on_time", "early") and row.checked_at and row.checked_at >= now - SLA_TRUST
-    return not trusted
+    fresh = row.checked_at and row.checked_at >= now - SLA_TRUST
+    if fresh and row.sla_status in ("on_time", "early"):
+        return False
+    if row.sla_status == "delayed":
+        return True
+    return final_deadline(row) <= now
 
 
 def is_shipped(row: Shipment, order: Order | None) -> bool:

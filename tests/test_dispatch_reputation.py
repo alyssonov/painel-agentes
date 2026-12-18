@@ -264,7 +264,7 @@ def test_coletado_conta_como_enviado_e_nao_como_atrasado(db, ml_env):
         db.add(Shipment(channel=Channel.ML, shipment_id=sid, order_ref=f"P{sid}", status="ready_to_ship",
                         substatus=sub, logistic_type="cross_docking", dispatch_deadline=now - timedelta(hours=1),
                         shipped_at=now - timedelta(minutes=30), checked_at=now))
-    shipment(db, "4", now - timedelta(hours=1), logistic="cross_docking")  # este não foi coletado
+    shipment(db, "4", now - timedelta(hours=3), logistic="cross_docking")  # não coletado e a janela (2 h) já passou
     db.commit()
     cols = {c.status: c for c in kanban(db)}
     assert sorted(o.external_id for o in cols["enviado"].orders) == ["P1", "P2", "P3"]

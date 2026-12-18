@@ -327,15 +327,15 @@ def _needs_deadline(row: Shipment | None, started) -> bool:
 
 
 def _deadline(sla: dict, window: dict | None):
-    """Prazo de despacho: o expected_date do SLA. Na Coleta (cross_docking) ele é o horário programado da
-    coleta; a coleta vai até o fim da janela (lead_time.pickup_promise.to, ex.: 12:00–14:00), então o
-    pedido só fica atrasado depois dela (pedido do dono, 18/12/2026)."""
+    """Prazo de despacho: o expected_date do SLA. Na Coleta (cross_docking) ele é o INÍCIO da janela do
+    motorista (12:00 da janela 12h–14h); o fim da janela é calculado no quadro (dashboard.final_deadline,
+    início + 2 h), porque o ML manda lead_time.pickup_promise vazio (diagnóstico real de 18/12/2026).
+    Sem SLA, usa o início da janela de coleta, se vier."""
     expected = parse_datetime(sla.get("expected_date"))
+    if expected:
+        return expected
     pickup = ((window or {}).get("lead_time") or {}).get("pickup_promise") or {}
-    end = parse_datetime(pickup.get("to")) if isinstance(pickup, dict) else None
-    if expected and end:
-        return max(expected, end)
-    return expected or end
+    return parse_datetime(pickup.get("from")) if isinstance(pickup, dict) else None
 
 
 def sync_shipments(db: Session, client: MLClient, account, started, new: dict[str, str]) -> int:
