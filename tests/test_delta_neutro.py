@@ -8,7 +8,9 @@ def render(src: str, **ctx) -> str:
 
 def test_zero_fica_neutro():
     assert render("{{ tone(0) }}") == "tone-flat"
-    assert render("{{ tone(0.3) }}") == "tone-flat"
+    assert render("{{ tone(0.04) }}") == "tone-flat"  # arredonda para 0,0%
+    assert render("{{ tone(0.3) }}") == "tone-ok"  # 0,3%: com 1 casa já aparece (pedido do dono, 18/12/2026)
+    assert "0,3%" in render("{{ delta_pill(0.3) }}")
     html = render("{{ delta_pill(0) }}")
     assert 'class="delta flat"' in html and "→" in html
 

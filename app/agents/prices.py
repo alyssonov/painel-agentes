@@ -27,7 +27,7 @@ from sqlalchemy.orm import Session, sessionmaker
 from app.agents.base import run_agent
 from app.agents.config import agent_rules, has_real_data
 from app.core import actions
-from app.core.money import format_brl
+from app.core.money import format_brl, format_pct
 from app.models import Action, PriceReference, Product
 from app.models.enums import ActionStatus, ActionType, Channel
 from app.services.store_settings import get_setting
@@ -95,7 +95,7 @@ def analyze(ref: PriceReference, cost_cents: int | None, tax_pct: float, min_mar
     if ref.status in ABOVE and sug and sug < ref.current_cents:
         if ref.applicable and margin_sug is not None and margin_sug >= min_margin_pct:
             return Analysis("baixar", f"A concorrência vende a {format_brl(sug)}. Nesse preço o lucro fica em "
-                            f"{format_brl(profit_sug)} ({margin_sug:.0f}%).", sug, profit_sug, profit_sug)
+                            f"{format_brl(profit_sug)} ({format_pct(margin_sug)}).", sug, profit_sug, profit_sug)
         floor = min_price_for_margin(ref, cost_cents, tax_pct, min_margin_pct)
         if floor is not None and sug < floor < ref.current_cents - 50:
             profit_floor = profit_at(ref, floor, cost_cents, tax_pct)
@@ -106,7 +106,7 @@ def analyze(ref: PriceReference, cost_cents: int | None, tax_pct: float, min_mar
             return Analysis("abaixo_do_custo", f"A concorrência vende a {format_brl(sug)}: nesse preço você teria "
                             f"prejuízo de {format_brl(-profit_sug)} por venda.", profit_at_suggested=profit_sug)
         return Analysis("nao_compensa", f"A concorrência vende a {format_brl(sug)}: o lucro cairia para "
-                        f"{format_brl(profit_sug)} ({margin_sug:.0f}%), abaixo da margem mínima de "
+                        f"{format_brl(profit_sug)} ({format_pct(margin_sug)}), abaixo da margem mínima de "
                         f"{min_margin_pct:.0f}%.", profit_at_suggested=profit_sug)
     if ref.status in BELOW and sug and sug > ref.current_cents:
         gain = profit_sug - profit_at(ref, ref.current_cents, cost_cents, tax_pct)

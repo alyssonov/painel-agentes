@@ -26,7 +26,7 @@
   <article class="card stat tone-{{ 'ok' if s.cls == 'A' else 'info' }}">
     <p class="stat-label"><span class="abc-letter abc-{{ s.cls }}">{{ s.cls }}</span> Classe {{ s.cls }}</p>
     <p class="stat-value">{{ s.products }} <span class="stat-value-sm muted">{{ s.products|plural_words('produto') }}</span></p>
-    <p class="stat-foot muted">{{ '%.0f'|format(s.share_products) }}% dos produtos = {{ '%.0f'|format(s.share_value) }}% do {{ 'faturamento' if criterio == 'faturamento' else 'lucro' }}. {{ info }}</p>
+    <p class="stat-foot muted">{{ s.share_products|pct }} dos produtos = {{ s.share_value|pct }} do {{ 'faturamento' if criterio == 'faturamento' else 'lucro' }}. {{ info }}</p>
   </article>
   {% endfor %}
 </section>
@@ -52,8 +52,8 @@
           <td class="num">{{ p.revenue|brl }}</td>
           <td class="num {{ 'text-danger' if p.profit < 0 }}">{{ p.profit|brl }}</td>
           <td class="num">{{ ('%.1f'|format(r.share))|replace('.', ',') }}%</td>
-          <td><progress class="abc-bar" max="100" value="{{ '%.0f'|format(r.cumulative) }}">{{ '%.0f'|format(r.cumulative) }}%</progress>
-            <span class="muted small">{{ '%.0f'|format(r.cumulative) }}%</span></td>
+          <td><progress class="abc-bar" max="100" value="{{ '%.0f'|format(r.cumulative) }}">{{ r.cumulative|pct }}</progress>
+            <span class="muted small">{{ r.cumulative|pct }}</span></td>
         </tr>
       {% endfor %}
       </tbody>

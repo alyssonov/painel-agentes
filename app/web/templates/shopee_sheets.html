@@ -75,7 +75,7 @@
     <thead><tr><th>Produto</th><th class="num">Preço</th><th class="num">Com desconto</th><th class="num">Desconto</th></tr></thead>
     <tbody>{% for d in plan.discounts %}<tr><td>{{ d.row.name }}{% if d.row.variation_name %} <span class="muted small">({{ d.row.variation_name }})</span>{% endif %}</td>
       <td class="num">{{ d.row.price_cents|brl }}</td><td class="num t-strong">{{ d.new_cents|brl }}</td>
-      <td class="num">{{ '%.0f'|format(d.discount_pct) }}%</td></tr>{% endfor %}</tbody>
+      <td class="num">{{ d.discount_pct|pct }}</td></tr>{% endfor %}</tbody>
   </table></div>
 </details>
 {% endif %}

@@ -10,7 +10,7 @@
   {% for k in kits %}
     <article class="kit-card">
       <p class="t-strong">{{ k.name }}</p>
-      <p class="muted small">Saem juntos em {{ '%.0f'|format(k.pair.share_pct) }}% dos pedidos ({{ k.pair.times|plural('pedido') }}).</p>
+      <p class="muted small">Saem juntos em {{ k.pair.share_pct|pct }} dos pedidos ({{ k.pair.times|plural('pedido') }}).</p>
       <dl class="kit-nums">
         <dt>Separados</dt><dd>{{ k.separate_cents|brl }}</dd>
         <dt>Kit (−{{ kit_discount }}%)</dt><dd class="t-strong">{{ k.price_cents|brl }}</dd>
@@ -34,7 +34,7 @@
           <td><a class="link t-strong" href="/produtos/{{ p.a.id }}">{{ p.a.name }}</a><br><span class="muted small">{{ p.a.sku }}</span></td>
           <td><a class="link t-strong" href="/produtos/{{ p.b.id }}">{{ p.b.name }}</a><br><span class="muted small">{{ p.b.sku }}</span></td>
           <td class="num t-strong">{{ p.times }}</td>
-          <td class="num">{{ '%.0f'|format(p.share_pct) }}%{% if p.share_pct >= 30 %} <span class="badge badge-ok">forte</span>{% endif %}</td>
+          <td class="num">{{ p.share_pct|pct }}{% if p.share_pct >= 30 %} <span class="badge badge-ok">forte</span>{% endif %}</td>
           <td class="num">{{ (p.a.price_cents + p.b.price_cents)|brl if p.a.price_cents and p.b.price_cents else '—' }}</td>
         </tr>
       {% endfor %}

@@ -14,7 +14,7 @@
       <td><a class="t-strong" href="/produtos/{{ r.product.id }}">{{ r.product.name }}</a><br><span class="muted small">{{ r.product.sku }}</span></td>
       <td class="num">{{ r.ml_cents|brl }}</td>
       <td class="num">{{ r.shopee_cents|brl }}</td>
-      <td class="num"><span class="badge badge-atencao">{{ '+' if r.gap_pct > 0 else '−' }}{{ '%.0f'|format(r.gap_pct|abs) }}%</span><br><span class="muted small">na Shopee</span></td>
+      <td class="num"><span class="badge badge-atencao">{{ '+' if r.gap_pct > 0 else '−' }}{{ r.gap_pct|abs|pct }}</span><br><span class="muted small">na Shopee</span></td>
       <td class="num">{{ r.ml.margin_pct|pct if r.ml.units else '—' }}</td>
       <td class="num">{{ r.shopee.margin_pct|pct if r.shopee.units else '—' }}</td>
       <td class="small">{{ r.note }}</td>

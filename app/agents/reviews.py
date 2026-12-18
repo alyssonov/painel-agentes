@@ -21,6 +21,7 @@ from app.agents.base import run_agent
 from app.agents.config import agent_rules, has_real_data
 from app.ai.client import AIClient, AIError, AINotConfigured, AIRefused, BudgetExceeded, Transport
 from app.core.alerts import AlertSpec, sync_alerts
+from app.core.money import format_pct
 from app.core.db import utcnow
 from app.models import ProductInsight
 from app.models.enums import AlertSeverity
@@ -77,7 +78,7 @@ def build_alerts(rows: list[ProductQuality], max_rate: float, min_rating: float)
         rate = q.claim_rate
         if q.claims >= 2 and rate is not None and rate >= max_rate:
             specs.append(AlertSpec(f"taxa:{q.product.id}", AlertSeverity.WARNING,
-                                   f"{q.product.name}: {plural(q.claims, 'reclamação')} em {q.units} vendidos ({rate:.0f}%)",
+                                   f"{q.product.name}: {plural(q.claims, 'reclamação')} em {q.units} vendidos ({format_pct(rate)})",
                                    (q.insight.summary if q.insight else "Veja os motivos em Pós-venda → Avaliações "
                                     "e devoluções."), "avaliacoes"))
         elif q.rating_average is not None and q.rating_total >= 5 and q.rating_average < min_rating:
