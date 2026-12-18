@@ -13,7 +13,7 @@ def test_visao_geral_mostra_simulacao(logged_client):
     html = logged_client.get("/").text
     assert "sim-chip" not in html  # etiqueta do topo removida (decisão do dono, 03/12/2026)
     for texto in ("Faturamento hoje", "Margem média hoje", "Pedidos hoje", "Ticket médio hoje",
-                  "O que pede atenção", "Vendas da semana", "Mais vendidos"):
+                  "Pede atenção hoje", "Vendas da semana", "Mais vendidos"):
         assert texto in html
     # "Pedidos de hoje" saiu da Visão geral (pedido do dono, 15/12/2026); continua no modo TV.
     assert 'aria-labelledby="orders-title"' not in html
