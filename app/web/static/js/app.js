@@ -844,3 +844,12 @@ document.addEventListener("click", function (e) {
 document.addEventListener("keydown", function (e) {
   if (e.key === "Escape") document.querySelectorAll("details.theme-pick[open]").forEach(function (d) { d.removeAttribute("open"); });
 });
+
+// Busca do topo com a mesma largura do nome da loja (18/12/2026).
+(function () {
+  var chip = document.querySelector(".topbar-user .store-chip");
+  var form = document.querySelector(".top-search");
+  if (!chip || !form) return;
+  var w = Math.round(chip.getBoundingClientRect().width);
+  if (w > 0) form.style.setProperty("--search-w", w + "px");
+})();
