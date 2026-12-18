@@ -6,8 +6,8 @@
 <section class="stats stats-color" id="{{ dispatch_id }}" aria-labelledby="{{ dispatch_id }}-title">
   {% for col in dispatch %}
   {% set n = col.orders|length %}
-  {# cor do nome em cima do número pelo significado (18/12/2026); Em aberto só com cor quando há pedido #}
-  {% set tones = {'a_separar': 'tone-warn' if n else '', 'embalado': 'tone-info', 'enviado': 'tone-ok',
+  {# cor do nome em cima do número pelo significado (18/12/2026); Em aberto fica âmbar mesmo zerado (pedido do dono) #}
+  {% set tones = {'a_separar': 'tone-warn', 'embalado': 'tone-info', 'enviado': 'tone-ok',
                   'problema': 'tone-bad'} %}
   <article class="card stat {{ tones.get(col.status, '') }}">
     <div class="stat-top"><span class="stat-icon" aria-hidden="true"><svg class="icon"><use href="#i-{{ icons.get(col.status, 'receipt') }}"/></svg></span></div>
