@@ -204,8 +204,8 @@ automáticas, nada manual).
   (estrutura da referência "Qo_Shop" + cores da referência "Pi ERP"). **Tema
   único:** o tema claro foi removido em 01/12/2026 (decisão do dono, para
   reforçar a identidade). **Cores por pessoa (17/12/2026, pedido do dono):** além do padrão
-  Azul-noite, cada pessoa pode escolher no botão de paleta do topo um destes 5 temas: Roxo profundo,
-  Petróleo e ciano, Preto e branco, Oceano e Claro azul (`app/core/themes.py`, `users.theme`, variáveis em
+  Azul, cada pessoa pode escolher no botão de paleta do topo um destes 4 temas (nomes curtos e Oceano
+  removido em 18/12/2026, pedido do dono): Roxo, Verde, Preto e Branco (`app/core/themes.py`, `users.theme`, variáveis em
   `html[data-theme="…"]` no app.css e o símbolo em `static/img/robo-<tema>.svg`). As cores de aviso mantêm o
   significado em todos. Não criar outros temas sem pedido do dono. Fundo `--bg #0A101C`, cards
   `--card #111A2B` com borda `--line`, destaque azul `--accent #3B82F6`, cantos

@@ -1,6 +1,6 @@
 """Temas de cores do painel, escolhidos por pessoa (pedido do dono, 17/12/2026).
 
-O padrão é o Azul-noite (as cores de `:root` em app.css). Cada outro tema só troca as
+O padrão é o Azul (as cores de `:root` em app.css). Cada outro tema só troca as
 variáveis de cor em `html[data-theme="<chave>"]` no app.css, e tem a sua versão do
 símbolo (`static/img/robo-<chave>.svg`). As cores de aviso (verde, âmbar, vermelho)
 continuam com o mesmo significado em todos.
@@ -10,12 +10,11 @@ DEFAULT_THEME = "azul"
 
 # chave: nome que aparece na escolha. As cores ficam no app.css (html[data-theme] e .theme-sw-<chave>).
 THEMES: dict[str, str] = {
-    "azul": "Azul-noite",
-    "roxo": "Roxo profundo",
-    "petroleo": "Petróleo e ciano",
-    "preto": "Preto e branco",
-    "oceano": "Oceano",
-    "claro": "Claro azul",
+    "azul": "Azul",
+    "roxo": "Roxo",
+    "petroleo": "Verde",
+    "preto": "Preto",
+    "claro": "Branco",
 }
 
 

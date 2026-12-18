@@ -1885,8 +1885,8 @@ select.is-open { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent
 .topbar-user .store-chip { padding-top: 0; padding-bottom: 0; }
 
 /* --- Temas por pessoa (pedido do dono, 17/12/2026; app/core/themes.py) ------------------------------
-   Só trocam as variáveis de cor; o padrão (Azul-noite) é o :root acima. */
-html[data-theme="roxo"] { /* 4. Roxo profundo */
+   Só trocam as variáveis de cor; o padrão (Azul) é o :root acima. */
+html[data-theme="roxo"] { /* 4. Roxo */
   --bg: #0F0B1A; --bg-2: #130E22; --card: #1A1430; --card-2: #25203A; --ink: #E8ECF3; --ink-2: #C6CCD6;
   --muted: #999DB7; --line: #2C2741; --field: #141025; --field-addon: #25203A; --accent: #8B5CF6;
   --accent-hover: #7A51D8; --accent-soft: rgba(139,92,246,0.16); --accent-ink: #BFA5FA; --nav-group: #9179DA;
@@ -1896,7 +1896,7 @@ html[data-theme="roxo"] { /* 4. Roxo profundo */
   --focus: 0 0 0 3px rgba(139,92,246,0.45); --heat-0: #353049; --heat-1: #4A3B74; --heat-2: #6046A0;
   --heat-3: #7651CB; --heat-4: #8B5CF6; --login-glow: rgba(139,92,246,0.22);
 }
-html[data-theme="petroleo"] { /* 6. Petróleo e ciano */
+html[data-theme="petroleo"] { /* 6. Verde */
   --bg: #071417; --bg-2: #09191C; --card: #0E2226; --card-2: #1A2D31; --ink: #E8ECF3; --ink-2: #C6CCD6;
   --muted: #8EA5B5; --line: #213437; --field: #0A1B1E; --field-addon: #1A2D31; --accent: #06B6D4;
   --accent-hover: #05A0BB; --accent-soft: rgba(6,182,212,0.16); --accent-ink: #76D7E7; --nav-group: #43AEC6;
@@ -1916,17 +1916,7 @@ html[data-theme="preto"] { /* 20. Preto e branco */
   --focus: 0 0 0 3px rgba(250,250,250,0.45); --heat-0: #2B2B2D; --heat-1: #5F5F60; --heat-2: #929294;
   --heat-3: #C6C6C7; --heat-4: #FAFAFA; --login-glow: rgba(250,250,250,0.22);
 }
-html[data-theme="oceano"] { /* 24. Oceano */
-  --bg: #04121C; --bg-2: #061722; --card: #0A1F2E; --card-2: #162A38; --ink: #E8ECF3; --ink-2: #C6CCD6;
-  --muted: #8FA3B6; --line: #1E313F; --field: #071825; --field-addon: #162A38; --accent: #0EA5E9;
-  --accent-hover: #0C91CD; --accent-soft: rgba(14,165,233,0.16); --accent-ink: #7ACEF3; --nav-group: #48A4D2;
-  --link: #7ACEF3; --on-accent: #0B0D10; --ok: #4ADE80; --warn: #FBBF24; --danger: #F87171; --info: #7ACEF3;
-  --info-soft: rgba(14,165,233,0.14); --info-bar: #0EA5E9; --chart-1: #0EA5E9; --chart-cmp: #586771;
-  --chart-grid: #1B2F3D; --chart-base: #364754; --shadow: 0 1px 0 rgba(255,255,255,.02), 0 8px 24px rgba(0,0,0,.25);
-  --focus: 0 0 0 3px rgba(14,165,233,0.45); --heat-0: #273A47; --heat-1: #215570; --heat-2: #1A7098;
-  --heat-3: #148AC0; --heat-4: #0EA5E9; --login-glow: rgba(14,165,233,0.22);
-}
-html[data-theme="claro"] { /* 41. Claro azul */
+html[data-theme="claro"] { /* 41. Branco */
   --bg: #F4F6FA; --bg-2: #FFFFFF; --card: #FFFFFF; --card-2: #F8FAFC; --ink: #14161B; --ink-2: #3A3F4A;
   --muted: #5F6673; --line: #DCDDE1; --field: #FFFFFF; --field-addon: #F8FAFC; --accent: #2563EB;
   --accent-hover: #2157CF; --accent-soft: rgba(37,99,235,0.12); --accent-ink: #1C4AB0; --nav-group: #1C4AB0;
@@ -1941,7 +1931,6 @@ html[data-theme="claro"] { /* 41. Claro azul */
 .theme-sw-roxo { background: linear-gradient(135deg, #0F0B1A 0 55%, #8B5CF6 55% 100%); }
 .theme-sw-petroleo { background: linear-gradient(135deg, #071417 0 55%, #06B6D4 55% 100%); }
 .theme-sw-preto { background: linear-gradient(135deg, #000000 0 55%, #FAFAFA 55% 100%); }
-.theme-sw-oceano { background: linear-gradient(135deg, #04121C 0 55%, #0EA5E9 55% 100%); }
 .theme-sw-claro { background: linear-gradient(135deg, #F4F6FA 0 55%, #2563EB 55% 100%); }
 /* Escolha de cores no topo (paleta ao lado da busca). */
 .theme-pick { position: relative; }
