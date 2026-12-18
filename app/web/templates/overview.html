@@ -61,7 +61,7 @@
 {% endif %}
 <section class="attention" id="atencao" data-auto aria-labelledby="attention-title">
   <div class="attention-head">
-    <h2 id="attention-title" class="attention-title"><svg class="icon"><use href="#i-alert-circle"/></svg> O que pede atenção hoje <span class="attention-count">({{ attention.alerts|length }})</span></h2>
+    <h2 id="attention-title" class="attention-title">O que pede atenção hoje <span class="attention-count">({{ attention.alerts|length }})</span></h2>
     {# Leva à lista detalhada em Tarefas (pedido do dono, 15/12/2026). #}
     <a class="btn btn-secondary btn-sm attention-tasks-link" href="/tarefas#avisos">Ver em Tarefas</a>
     {# Filtro (decisão do dono em 04/12/2026): botão com ícone (sem número); dentro,
