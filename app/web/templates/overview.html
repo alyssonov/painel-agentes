@@ -350,33 +350,31 @@
     {% if mk_channels %}
     {% set mk_units = mk_metric == 'unidades' %}
     {% set mk_total_units = mk_channels|sum(attribute='totals.units') %}
-    {% set mk_rows = (mk_channels|sort(attribute='totals.units', reverse=true) if mk_units else mk_channels) %}
-    {# Barra única dividida nas cores de cada plataforma (opção 3, escolhida pelo dono em 18/12/2026).
-       SVG com largura em % (a CSP não aceita style=""); 2px de folga entre as partes. #}
-    {% set ns = namespace(x=0) %}
-    <svg class="mk-stack" width="100%" height="18" role="img" aria-label="Divisão {{ 'das unidades' if mk_units else 'do faturamento' }} por marketplace">
-      <defs><clipPath id="mk-clip"><rect width="100%" height="18" rx="9"/></clipPath></defs>
-      <g clip-path="url(#mk-clip)">
-      {% for c in mk_rows %}
-      {% set share = ((c.totals.units / mk_total_units * 100) if mk_total_units else 0) if mk_units else c.share_pct %}
-      <rect class="mk-seg mk-seg-{{ c.channel }}" x="{{ '%.2f'|format(ns.x) }}%" width="{{ '%.2f'|format(share) }}%" height="18"><title>{{ c.label }}: {{ '%.0f'|format(share) }}%</title></rect>
-      {% set ns.x = ns.x + share %}
-      {% endfor %}
-      </g>
-    </svg>
-    <ul class="mk-list mk-legend">
-      {% for c in mk_rows %}
-      {% set share = ((c.totals.units / mk_total_units * 100) if mk_total_units else 0) if mk_units else c.share_pct %}
-      <li class="mk-item">
-        <span class="mk-dot mk-dot-{{ c.channel }}" aria-hidden="true"></span>
-        <div>
-          <span class="mk-name">{{ c.label }}</span>
+    {# Shopee à esquerda, Mercado Livre à direita; barra azul com um traço na divisão exata
+       (pedido do dono, 18/12/2026). SVG com posições em % (a CSP não aceita style=""). #}
+    {% set ns = namespace(rows=[], x=0, cuts=[]) %}
+    {% for key in ['shopee', 'ml'] %}{% for c in mk_channels if c.channel == key %}{% set ns.rows = ns.rows + [c] %}{% endfor %}{% endfor %}
+    {% for c in mk_channels if c.channel not in ['shopee', 'ml'] %}{% set ns.rows = ns.rows + [c] %}{% endfor %}
+    {% set shares = [] %}
+    {% for c in ns.rows %}{% set _ = shares.append(((c.totals.units / mk_total_units * 100) if mk_total_units else 0) if mk_units else c.share_pct) %}{% endfor %}
+    <div class="mk-split">
+      <svg class="mk-bar" width="100%" height="26" role="img" aria-label="Divisão {{ 'das unidades' if mk_units else 'do faturamento' }}: {% for c in ns.rows %}{{ c.label }} {{ '%.0f'|format(shares[loop.index0]) }}%{% if not loop.last %}, {% endif %}{% endfor %}">
+        <rect class="mk-bar-fill" y="6" width="100%" height="14" rx="7"/>
+        {% for c in ns.rows %}{% set ns.x = ns.x + shares[loop.index0] %}{% if not loop.last and 0 < ns.x < 100 %}
+        <line class="mk-cut-halo" x1="{{ '%.2f'|format(ns.x) }}%" x2="{{ '%.2f'|format(ns.x) }}%" y1="2" y2="24"/>
+        <line class="mk-cut" x1="{{ '%.2f'|format(ns.x) }}%" x2="{{ '%.2f'|format(ns.x) }}%" y1="2" y2="24"/>{% endif %}{% endfor %}
+      </svg>
+      <div class="mk-pcts">{% for c in ns.rows %}<span>{{ '%.0f'|format(shares[loop.index0]) }}%</span>{% endfor %}</div>
+      <ul class="mk-sides">
+        {% for c in ns.rows %}
+        <li class="mk-side">
+          <span class="chip chip-{{ c.channel }}">{{ c.label }}</span>
           <span class="mk-value">{{ c.totals.units|plural('unidade') if mk_units else c.totals.revenue|brl }}</span>
-          <span class="mk-meta">{{ '%.0f'|format(share) }}% {{ 'das unidades' if mk_units else 'do faturamento' }} · {{ c.totals.orders|plural('pedido') }}{% if mk_units %} · {{ c.totals.revenue|brl }}{% elif can('ver_financeiro') %} · lucro {{ c.totals.profit|brl }} ({{ c.totals.margin_pct|pct }}){% endif %}</span>
-        </div>
-      </li>
-      {% endfor %}
-    </ul>
+          <span class="mk-meta">{{ c.totals.orders|plural('pedido') }}{% if mk_units %}<br>{{ c.totals.revenue|brl }}{% elif can('ver_financeiro') %}<br>lucro {{ c.totals.profit|brl }} ({{ c.totals.margin_pct|pct }}){% endif %}</span>
+        </li>
+        {% endfor %}
+      </ul>
+    </div>
     <p class="mk-total"><span class="muted">{{ mk_periods[mk_period][1] }}</span><strong>{{ mk_total_units|plural('unidade') if mk_units else mk_channels|sum(attribute='totals.revenue')|brl }}</strong></p>
     {% else %}<p class="empty-friendly">Nenhuma venda {{ mk_periods[mk_period][0] }}.</p>{% endif %}
   </section>

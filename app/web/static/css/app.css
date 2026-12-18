@@ -2000,13 +2000,15 @@ a.store-chip:hover, a.store-chip:focus-visible { border-color: var(--accent); co
 .rev-tools { display: flex; align-items: center; gap: 8px; flex: none; }
 .rev-card .rev-total strong.hour-value { font-size: 26px; }
 /* Por marketplace: barra única nas cores das plataformas + legenda (opção 3, 18/12/2026). */
-.mk-stack { display: block; flex: none; }
-.mk-seg { stroke: var(--card); stroke-width: 2px; }
-.mk-seg-shopee { fill: var(--shopee); } .mk-seg-ml { fill: var(--ml); } .mk-seg-outro { fill: var(--muted); }
-.mk-card .mk-legend { gap: 14px; justify-content: flex-start; }
-.mk-item { display: flex; gap: 10px; align-items: flex-start; }
-.mk-item > div { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.mk-dot { width: 11px; height: 11px; border-radius: 50%; margin-top: 4px; flex: none; }
-.mk-dot-shopee { background: var(--shopee); } .mk-dot-ml { background: var(--ml); } .mk-dot-outro { background: var(--muted); }
-.mk-item .mk-name { font-size: 13px; color: var(--ink-2); }
-.mk-card .mk-item .mk-value { font-size: 20px; }
+/* Por marketplace: barra azul com traço na divisão, Shopee à esquerda e ML à direita (18/12/2026). */
+.mk-split { display: flex; flex-direction: column; gap: 12px; flex: 1; justify-content: center; }
+.mk-bar { display: block; overflow: visible; }
+.mk-bar-fill { fill: var(--accent); }
+.mk-cut-halo { stroke: var(--card); stroke-width: 10px; stroke-linecap: round; }
+.mk-cut { stroke: var(--ink); stroke-width: 4px; stroke-linecap: round; }
+.mk-pcts { display: flex; justify-content: space-between; font-size: 13px; font-weight: 700; color: var(--ink-2); }
+.mk-sides { list-style: none; margin: 4px 0 0; padding: 0; display: flex; justify-content: space-between; gap: 16px; }
+.mk-side { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; min-width: 0; }
+.mk-side:last-child:not(:first-child) { align-items: flex-end; text-align: right; }
+.mk-card .mk-side .mk-value { font-size: 22px; font-weight: 800; color: var(--ink); }
+.mk-side .mk-meta { font-size: 12.5px; line-height: 1.4; }
