@@ -17,7 +17,7 @@ from app.core.timeutil import to_local
 from app.integrations.mercadolivre.mapping import WAITING_DISPATCH
 from app.models import Order, Shipment
 from app.models.enums import AlertSeverity, Channel
-from app.services.dashboard import dispatch_day, is_shipped
+from app.services.dashboard import dispatch_day, is_late, is_shipped
 from app.core.text import plural, plural_words
 
 SLUG = "despacho"
@@ -47,6 +47,8 @@ def build_alerts(db: Session, warn_hours: float) -> tuple[list[AlertSpec], int, 
         if is_shipped(row, order):
             continue  # o Olist já marca como enviado: não é atraso
         label = f"Pedido {order.olist_number}" if order and order.olist_number else f"Pedido {row.order_ref}"
+        if row.dispatch_deadline <= now and not is_late(row, now):
+            continue  # o Mercado Livre diz que ainda está a tempo (ex.: janela da coleta)
         if row.dispatch_deadline <= now:
             hours = int((now - row.dispatch_deadline).total_seconds() // 3600)
             late.append(AlertSpec(f"envio:{row.shipment_id}", AlertSeverity.CRITICAL,

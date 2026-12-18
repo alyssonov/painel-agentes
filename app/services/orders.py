@@ -19,6 +19,7 @@ from app.core.timeutil import local_day_bounds_utc, local_today, to_local
 from app.integrations.mercadolivre.mapping import left_the_store
 from app.models import Order, Product, ProductExtra, Shipment, StockSnapshot
 from app.models.enums import CHANNEL_LABELS, Channel, KanbanStatus
+from app.services.dashboard import is_late
 from app.services.search import matches, terms
 
 PAGE = 50
@@ -92,7 +93,7 @@ def situation_of(order: Order, shipment: Shipment | None, now: datetime) -> tupl
         return "enviado", deadline
     if shipment and shipment.status in ("cancelled", "not_delivered"):
         return "problema", deadline
-    if deadline and deadline <= now:
+    if shipment and is_late(shipment, now):
         return "atrasado", deadline
     if order.kanban_status == KanbanStatus.PROBLEM or order.problem_note:
         return "problema", deadline

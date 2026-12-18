@@ -319,7 +319,7 @@ def _shipment_cards(db: Session, channel: str | None) -> tuple[list[KanbanColumn
         if is_shipped(row, order):
             status, label = KanbanStatus.SHIPPED, "enviado"
             day.shipped += 1
-        elif row.dispatch_deadline and row.dispatch_deadline <= now:
+        elif is_late(row, now):
             status = KanbanStatus.PROBLEM
             problem = f"Prazo venceu {deadline:%d/%m às %H:%M}" if deadline.date() != local_today() \
                 else f"Prazo venceu às {deadline:%H:%M}"
@@ -333,6 +333,8 @@ def _shipment_cards(db: Session, channel: str | None) -> tuple[list[KanbanColumn
             status = KanbanStatus.PROBLEM if problem else (KanbanStatus.PACKED if packed else KanbanStatus.TO_PICK)
             label = (f"até {deadline:%H:%M}" if deadline.date() == local_today() else f"até {deadline:%d/%m %H:%M}") \
                 if deadline else "hoje"
+            if row.dispatch_deadline and row.dispatch_deadline <= now:
+                label = "no prazo (Mercado Livre)"  # horário passou, mas o ML diz que está a tempo
             day.to_ship += 1
         if order and order.items:
             first, extra = order.items[0].title, len(order.items) - 1
@@ -347,6 +349,20 @@ def _shipment_cards(db: Session, channel: str | None) -> tuple[list[KanbanColumn
             units=sum(i.quantity or 0 for i in order.items) if order else 0,
             shipment_pk=row.id, label_ready=status != KanbanStatus.SHIPPED and can_print(row)))
     return list(columns.values()), day
+
+
+# Quanto tempo vale o "a tempo" do Mercado Livre depois de lido (os envios são relidos a cada 15 min).
+SLA_TRUST = timedelta(minutes=30)
+
+
+def is_late(row: Shipment, now) -> bool:
+    """O prazo de despacho venceu? Se o próprio Mercado Livre disse há pouco que o envio está "a tempo"
+    (SLA on_time/early — ex.: coleta com janela 12h–14h, que o ML informa como 12h), não é atraso
+    (pedido do dono, 18/12/2026)."""
+    if not row.dispatch_deadline or row.dispatch_deadline > now:
+        return False
+    trusted = row.sla_status in ("on_time", "early") and row.checked_at and row.checked_at >= now - SLA_TRUST
+    return not trusted
 
 
 def is_shipped(row: Shipment, order: Order | None) -> bool:

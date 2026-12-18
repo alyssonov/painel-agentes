@@ -23,6 +23,9 @@ class Shipment(CompanyScoped, TimestampMixin, Base):
     logistic_type: Mapped[str | None] = mapped_column(String(30), nullable=True)  # fulfillment = Full
     # Prazo limite para despachar (UTC), lido do SLA do marketplace.
     dispatch_deadline: Mapped[datetime | None] = mapped_column(DateTime, nullable=True, index=True)
+    # Situação do prazo segundo o próprio marketplace (SLA do ML: on_time | delayed | early |
+    # insuficient_info). Se o ML diz "a tempo", o painel não chama de atrasado (18/12/2026).
+    sla_status: Mapped[str | None] = mapped_column(String(20), nullable=True)
     # Quando o pacote saiu de fato (status_history.date_shipped; ou quando vimos "enviado" pela 1ª vez).
     shipped_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True, index=True)
     checked_at: Mapped[datetime] = mapped_column(DateTime)

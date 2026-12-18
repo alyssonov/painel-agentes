@@ -395,6 +395,12 @@ def sync_shipments(db: Session, client: MLClient, account, started, new: dict[st
         row.logistic_type = logistic or row.logistic_type
         if sla:
             row.dispatch_deadline = _deadline(sla, window) or row.dispatch_deadline
+            row.sla_status = (sla.get("status") or None) and str(sla.get("status"))[:20]
+            if logistic == "cross_docking":
+                pickup = ((window or {}).get("lead_time") or {}).get("pickup_promise") or {}
+                logger.info("Coleta %s: SLA %s (%s), janela %s–%s", shipment_id, sla.get("expected_date"),
+                            sla.get("status"), pickup.get("from") if isinstance(pickup, dict) else None,
+                            pickup.get("to") if isinstance(pickup, dict) else None)
         if left_the_store(row.status, row.substatus) and row.shipped_at is None:
             # Sem data no Mercado Livre: se acabou de sair, é "agora"; se já tinha saído
             # antes (envios gravados por versões antigas), usa o prazo como aproximação.

@@ -42,6 +42,7 @@ def test_sincronizacao_le_envios_e_reputacao(db, ml_env):
     rows = {s.shipment_id: s for s in db.scalars(select(Shipment))}
     assert rows["4100001"].status == "ready_to_ship"
     assert rows["4100001"].dispatch_deadline == datetime(2026, 11, 10, 18, 0)  # 15:00 Brasília = 18:00 UTC
+    assert rows["4100001"].sla_status == "on_time"  # situação do prazo dita pelo ML (18/12/2026)
     assert rows["4100002"].logistic_type == "fulfillment" and rows["4100002"].dispatch_deadline is None
     from app.integrations.mercadolivre.auth import get_ml_account
     metrics = get_ml_account(db).extra["reputation_metrics"]
