@@ -8,11 +8,12 @@ continuam com o mesmo significado em todos.
 
 DEFAULT_THEME = "azul"
 
-# chave: nome que aparece na escolha. As cores ficam no app.css (html[data-theme] e .theme-sw-<chave>).
+# chave: nome que aparece na escolha. As cores ficam no app.css (html[data-theme] e .mini-<chave>).
 THEMES: dict[str, str] = {
     "azul": "Azul",
     "roxo": "Roxo",
     "petroleo": "Verde",
+    "cinza": "Cinza",
     "preto": "Preto",
     "claro": "Branco",
 }

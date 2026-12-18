@@ -44,7 +44,7 @@
             <div class="theme-list">
               {% for key, name in themes.items() %}
               <button type="submit" name="tema" value="{{ key }}" class="theme-opt{% if theme == key %} is-on{% endif %}"{% if theme == key %} aria-pressed="true"{% endif %}>
-                <span class="theme-sw theme-sw-{{ key }}" aria-hidden="true"></span><span>{{ name }}</span>
+                <span class="mini mini-{{ key }}" aria-hidden="true"><span class="mini-side"><span class="mini-logo"></span><span class="mini-nav on"></span><span class="mini-nav"></span><span class="mini-nav"></span><span class="mini-nav"></span></span><span class="mini-main"><span class="mini-top"><span class="mini-title"></span><span class="mini-chip"></span></span><span class="mini-stats"><span class="mini-stat"><i></i><b></b></span><span class="mini-stat"><i></i><b></b></span><span class="mini-stat"><i></i><b></b></span></span><span class="mini-chart"><span></span><span></span><span></span><span></span><span></span><span></span><span></span></span></span></span><span class="theme-name">{{ name }}</span>
               </button>
               {% endfor %}
             </div>

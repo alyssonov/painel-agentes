@@ -199,6 +199,6 @@ def test_cada_tema_tem_cores_e_simbolo():
     from app.core.themes import DEFAULT_THEME, THEMES
     css = Path("app/web/static/css/app.css").read_text(encoding="utf-8")
     for key in THEMES:
-        assert f".theme-sw-{key} " in css
+        assert f".mini-{key} " in css  # painelzinho de prévia na escolha
         if key != DEFAULT_THEME:
             assert f'html[data-theme="{key}"]' in css and Path(f"app/web/static/img/robo-{key}.svg").exists()
