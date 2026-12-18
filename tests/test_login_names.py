@@ -110,6 +110,7 @@ def test_nome_da_loja_no_topo_editado_em_equipe(logged_client, db, user):
     assert (company.name, company.login_handle) == ("Atacadão Motopeças", "atacadao")
     html = logged_client.get("/").text
     assert 'class="store-chip"' in html and "Atacadão Motopeças" in html
+    assert '<a class="store-chip" href="/equipe"' in html  # o nome da loja abre a Equipe
     # só o nome, sem mexer no @
     logged_client.post("/equipe/loja", data={"csrf_token": csrf_from(html), "name": "Atacadão", "handle": ""})
     db.expire_all()

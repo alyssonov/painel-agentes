@@ -50,7 +50,7 @@
             </div>
           </form>
         </details>
-        {% if store_name %}<span class="store-chip" title="Loja"><svg class="icon" aria-hidden="true"><use href="#i-store"/></svg><span class="sr-only">Loja: </span>{{ store_name }}</span>{% endif %}
+        {% if store_name %}{% if can('gerenciar_equipe') %}<a class="store-chip" href="/equipe" title="Abrir Equipe"><svg class="icon" aria-hidden="true"><use href="#i-store"/></svg><span class="sr-only">Loja: </span>{{ store_name }}</a>{% else %}<span class="store-chip" title="Loja"><svg class="icon" aria-hidden="true"><use href="#i-store"/></svg><span class="sr-only">Loja: </span>{{ store_name }}</span>{% endif %}{% endif %}
         <form method="post" action="/logout">
           <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
           <button class="btn btn-ghost" type="submit" title="Sair">

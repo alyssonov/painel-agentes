@@ -1966,3 +1966,6 @@ html[data-theme="claro"] { /* 41. Claro azul */
 .top-search input { width: var(--search-w, 110px); transition: width .18s ease; }
 .top-search input:focus, .top-search input:not(:placeholder-shown) { width: 260px; }
 @media (max-width: 700px) { .top-search input, .top-search input:focus { width: 100%; } }
+/* Nome da loja é um botão que abre a Equipe (18/12/2026, pedido do dono). */
+a.store-chip { text-decoration: none; cursor: pointer; transition: border-color .15s, color .15s; }
+a.store-chip:hover, a.store-chip:focus-visible { border-color: var(--accent); color: var(--ink); }
