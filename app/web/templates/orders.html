@@ -5,20 +5,6 @@
 {% block content %}
 {% from "_delta.html" import tone, delta_pill, is_flat %}
 
-<form class="card hist-filters" method="get" action="/pedidos" role="search">
-  <label class="field"><span>Buscar</span>
-    <input type="search" name="busca" value="{{ f.q }}" placeholder="nº do pedido, produto, SKU ou cliente — palavras em qualquer ordem"></label>
-  <label class="field"><span>Período (data da venda)</span>
-    <select name="periodo">{% for k, label in periods.items() %}<option value="{{ k }}" {% if f.period == k %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
-  <label class="field"><span>Marketplace</span>
-    <select name="canal"><option value="">Todos</option>
-      {% for k, label in channels.items() %}<option value="{{ k }}" {% if f.channel == k %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
-  <label class="field"><span>Situação</span>
-    <select name="situacao"><option value="">Todas</option>
-      {% for k, label in situations.items() %}<option value="{{ k }}" {% if f.situation == k %}selected{% endif %}>{{ label }} ({{ r.counts[k] }})</option>{% endfor %}</select></label>
-  <div class="actions"><button class="btn btn-primary" type="submit">Filtrar</button><a class="btn btn-ghost" href="/pedidos">Limpar</a></div>
-</form>
-
 {# "Despachar hoje" (pedido do dono, 18/12/2026): pelo prazo de despacho do marketplace, sem o Full. #}
 {% set icons = {'a_separar': 'receipt', 'embalado': 'box', 'enviado': 'truck', 'problema': 'alert'} %}
 {% set foots = {'a_separar': 'falta separar e embalar', 'embalado': 'pronto para sair', 'enviado': 'já saiu hoje',
@@ -35,6 +21,21 @@
   </article>
   {% endfor %}
 </section>
+
+<form class="card hist-filters" method="get" action="/pedidos" role="search">
+  <label class="field"><span>Buscar</span>
+    <input type="search" name="busca" value="{{ f.q }}" placeholder="nº do pedido, produto, SKU ou cliente — palavras em qualquer ordem"></label>
+  <label class="field"><span>Período (data da venda)</span>
+    <select name="periodo">{% for k, label in periods.items() %}<option value="{{ k }}" {% if f.period == k %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+  <label class="field"><span>Marketplace</span>
+    <select name="canal"><option value="">Todos</option>
+      {% for k, label in channels.items() %}<option value="{{ k }}" {% if f.channel == k %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+  <label class="field"><span>Situação</span>
+    <select name="situacao"><option value="">Todas</option>
+      {% for k, label in situations.items() %}<option value="{{ k }}" {% if f.situation == k %}selected{% endif %}>{{ label }} ({{ r.counts[k] }})</option>{% endfor %}</select></label>
+  <div class="actions"><button class="btn btn-primary" type="submit">Filtrar</button><a class="btn btn-ghost" href="/pedidos">Limpar</a></div>
+</form>
+
 
 {# Botões rápidos por situação, com a quantidade (layout de 03/12/2026). #}
 {% set base_q = '/pedidos?periodo=' ~ f.period ~ '&canal=' ~ f.channel ~ '&busca=' ~ (f.q|urlencode) %}
