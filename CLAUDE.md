@@ -249,7 +249,7 @@ automáticas, nada manual).
 - **Ordem da Visão geral (15/12/2026, pedido do dono):** grade `.ov-grid` — cartões de hoje; Vendas
   (2/3) | "O que pede atenção" (1/3, avisos um embaixo do outro); Mais vendidos | Por marketplace | Meta
   do mês (1/3 cada; o Ponto de equilíbrio fica DENTRO do quadro da Meta, `.goal-combo`); Este mês;
-  Faturamento na largura toda. O quadro "Pedidos/Envios de hoje" saiu da Visão geral (fica no modo TV,
+  Faturamento na largura toda; por último, "Despachar hoje" (18/12/2026). O quadro "Pedidos/Envios de hoje" saiu da Visão geral (fica no modo TV,
   com atalho na página Pedidos). Onde o texto abaixo disser outra ordem, vale esta.
   "O que pede atenção" tem botão "Ver em Tarefas" (`/tarefas#avisos`): em Tarefas, todos os avisos abertos
   por tipo (`alert_filter.grouped`), com detalhe, desde quando e o botão da página que resolve

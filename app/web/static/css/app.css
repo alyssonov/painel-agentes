@@ -972,8 +972,8 @@ form > .card { margin-bottom: 16px; }
 .ov-grid #marketplaces { order: 6; grid-column: span 4; }
 .ov-grid #meta { order: 7; grid-column: span 4; }
 .ov-grid:not(:has(#meta)) #vendas > section, .ov-grid:not(:has(#meta)) #marketplaces { grid-column: span 6; }
-.ov-grid .dispatch-head { order: 8; }
-.ov-grid #despachar { order: 8; }
+.ov-grid .dispatch-head { order: 11; } /* no fim, depois do Faturamento (18/12/2026) */
+.ov-grid #despachar { order: 11; }
 .ov-grid .month-head:not(.dispatch-head) { order: 9; }
 .ov-grid #mes { order: 9; }
 .ov-grid #faturamento { order: 10; }

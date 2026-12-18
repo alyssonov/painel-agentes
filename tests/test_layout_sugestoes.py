@@ -2,6 +2,7 @@
 link e posição, filtro em "Por marketplace", cards de Pedidos, fotos dos anúncios, linha de
 prejuízo, barra de dias de estoque, faixa das contas e o "carregando"."""
 
+import re
 import pytest
 
 from app.core.images import safe_image_url
@@ -99,10 +100,13 @@ def test_contas_conectadas_com_faixa(logged_client):
     assert "conn-banner" in html
 
 
-def test_visao_geral_com_despachar_hoje_acima_do_mes(logged_client):
-    """Visão geral (18/12/2026): "Despachar hoje" igual à página Pedidos, logo acima de "Este mês"."""
+def test_visao_geral_com_despachar_hoje_no_fim(logged_client):
+    """Visão geral (18/12/2026): "Despachar hoje" igual à página Pedidos, no fim, depois do Faturamento."""
+    from pathlib import Path
     html = logged_client.get("/").text
-    assert html.index("Despachar hoje") < html.index("Este mês")
+    css = Path("app/web/static/css/app.css").read_text(encoding="utf-8")
+    order = lambda sel: int(re.search(re.escape(sel) + r" \{ order: (\d+)", css).group(1))
+    assert order(".ov-grid #despachar") > order(".ov-grid #faturamento")
     box = html.split('id="despachar"')[1].split("</section>")[0]
     for label in ("Em aberto", "Embalado", "Enviado", "Com problema"):
         assert label in box
