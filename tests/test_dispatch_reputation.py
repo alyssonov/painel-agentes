@@ -142,13 +142,12 @@ def test_quadro_mostra_o_que_precisa_sair_hoje(db, ml_env):
     shipment(db, "6", later_today, logistic="fulfillment")  # Full: fora
     db.commit()
     cols = {c.status: c for c in kanban(db)}
-    # atrasado fica na coluna do marketplace (Em aberto), marcado como atrasado — 18/12/2026
-    assert sorted(o.external_id for o in cols["a_separar"].orders) == ["P1", "P4"]
+    assert [o.external_id for o in cols["a_separar"].orders] == ["P1"]
     assert [o.external_id for o in cols["embalado"].orders] == ["P2"]
     assert [o.external_id for o in cols["enviado"].orders] == ["P3"]
-    assert cols["problema"].orders == []
-    labels = {o.external_id: o.time_label for o in cols["a_separar"].orders}
-    assert labels["P4"].startswith("atrasado") and labels["P1"].startswith("até ")
+    assert [o.external_id for o in cols["problema"].orders] == ["P4"]  # atrasado vai para Com problema
+    assert cols["problema"].orders[0].problem.startswith("Prazo venceu")
+    assert cols["a_separar"].orders[0].time_label.startswith("até ")
     day = dispatch_day(db)
     assert (day.to_ship, day.shipped, day.late) == (2, 1, 1)
     assert kanban(db, "shopee")[0].orders == []  # a Shopee ainda não informa prazo
@@ -269,8 +268,7 @@ def test_coletado_conta_como_enviado_e_nao_como_atrasado(db, ml_env):
     db.commit()
     cols = {c.status: c for c in kanban(db)}
     assert sorted(o.external_id for o in cols["enviado"].orders) == ["P1", "P2", "P3"]
-    assert [o.external_id for o in cols["a_separar"].orders] == ["P4"]  # atrasado, na coluna Em aberto
-    assert cols["a_separar"].orders[0].time_label.startswith("atrasado")
+    assert [o.external_id for o in cols["problema"].orders] == ["P4"]  # atrasado vai para Com problema
     day = dispatch_day(db)
     assert (day.shipped, day.late) == (3, 1)
     _, late, _ = dispatch_alerts(db, warn_hours=24)

@@ -329,12 +329,14 @@ def _shipment_cards(db: Session, channel: str | None) -> tuple[list[KanbanColumn
             # A nota "Faturado" no Olist não decide (diagnóstico real de 18/12/2026: 54 ready_for_pickup
             # = 54 embalados no ML; 2 ready_to_print + 1 invoice_pending = 3 em aberto).
             packed = row.substatus in ML_PACKED_SUBSTATUSES
-            # Atrasado continua na coluna em que está no marketplace (Em aberto ou Embalado), marcado como
-            # atrasado — assim os números batem com o ML e a Shopee (pedido do dono, 18/12/2026).
-            # "Com problema" fica só para problema de verdade (cancelado, devolvido... no Olist).
             status = KanbanStatus.PROBLEM if problem else (KanbanStatus.PACKED if packed else KanbanStatus.TO_PICK)
             if is_late(row, now):
-                label = f"atrasado (prazo {deadline:%d/%m %H:%M})"
+                # Atrasado vai para "Com problema" (pedido do dono, 18/12/2026 — depois de testar na coluna
+                # do marketplace). Só é atrasado quando o ML não diz "a tempo" (is_late).
+                status = KanbanStatus.PROBLEM
+                problem = problem or (f"Prazo venceu {deadline:%d/%m às %H:%M}" if deadline.date() != local_today()
+                                      else f"Prazo venceu às {deadline:%H:%M}")
+                label = "atrasado"
                 day.late += 1
             else:
                 label = (f"até {deadline:%H:%M}" if deadline.date() == local_today()
