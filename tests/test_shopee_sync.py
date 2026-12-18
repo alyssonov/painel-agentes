@@ -378,3 +378,24 @@ def test_shopee_conta_o_que_vence_nas_proximas_24_horas(db, monkeypatch):
     columns = {c.status: c for c in dashboard._shipment_cards(db, None)[0]}
     assert [c.external_id for c in columns[KanbanStatus.TO_PICK].orders] == ["AMANHA-CEDO"]
     assert columns[KanbanStatus.TO_PICK].orders[0].time_label == "até 19/12 07:00"
+
+
+def test_shopee_sem_documento_fica_em_aberto_mesmo_faturado_no_olist(db, monkeypatch):
+    """Shopee (18/12/2026): não gerou o documento de envio = Em aberto, mesmo com a nota emitida no Olist."""
+    from datetime import date
+    now = datetime(2026, 12, 18, 15, 0)
+    monkeypatch.setattr(dashboard, "utcnow", lambda: now)
+    monkeypatch.setattr(dashboard, "local_today", lambda: date(2026, 12, 18))
+    for ref, sub in [("SEM-DOC", "arranged"), ("COM-DOC", "printed"), ("NAO-ORGANIZADO", None)]:
+        db.add(Order(channel=Channel.SHOPEE, external_id=ref, customer_short_name="Ana S.", items_total_cents=1000,
+                     ordered_at=now, kanban_status=KanbanStatus.PACKED))  # "Faturada" no Olist
+        db.add(Shipment(channel=Channel.SHOPEE, shipment_id=ref, order_ref=ref, status="ready_to_ship",
+                        substatus=sub, checked_at=now, dispatch_deadline=now + timedelta(hours=10)))
+    db.add(Order(channel=Channel.ML, external_id="ML1", customer_short_name="Bia", items_total_cents=1000,
+                 ordered_at=now, kanban_status=KanbanStatus.PACKED))
+    db.add(Shipment(channel=Channel.ML, shipment_id="ML1", order_ref="ML1", status="ready_to_ship",
+                    checked_at=now, dispatch_deadline=now + timedelta(hours=5)))
+    db.commit()
+    columns = {c.status: c for c in dashboard._shipment_cards(db, None)[0]}
+    assert sorted(c.external_id for c in columns[KanbanStatus.TO_PICK].orders) == ["NAO-ORGANIZADO", "SEM-DOC"]
+    assert sorted(c.external_id for c in columns[KanbanStatus.PACKED].orders) == ["COM-DOC", "ML1"]

@@ -326,7 +326,10 @@ def _shipment_cards(db: Session, channel: str | None) -> tuple[list[KanbanColumn
             label = "atrasado"
             day.late += 1
         else:
-            packed = row.substatus == "printed" or (order and order.kanban_status == KanbanStatus.PACKED)
+            # Shopee: só o documento de envio decide (gerado = Embalado; não gerado = Em aberto), como no
+            # Envio em massa → Gerar documento. A nota "Faturada" no Olist não conta (pedido do dono, 18/12/2026).
+            packed = row.substatus == "printed" or (
+                row.channel != Channel.SHOPEE and order is not None and order.kanban_status == KanbanStatus.PACKED)
             status = KanbanStatus.PROBLEM if problem else (KanbanStatus.PACKED if packed else KanbanStatus.TO_PICK)
             label = (f"até {deadline:%H:%M}" if deadline.date() == local_today() else f"até {deadline:%d/%m %H:%M}") \
                 if deadline else "hoje"
