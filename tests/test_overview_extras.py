@@ -103,3 +103,12 @@ def test_cards_de_hoje_mostram_ontem_neste_horario(db, logged_client):
     # O mesmo "ontem neste horário" do ticket médio nos outros cards (quando há base).
     esperado = 1 + bool(ov.revenue_yesterday_cents) + bool(ov.orders_yesterday) + (ov.margin_yesterday_pct is not None)
     assert html.count("ontem neste horário:") >= esperado - (0 if ov.ticket_yesterday_cents else 1)
+
+
+def test_equilibrio_chega_em_quantos_dias():
+    """Ponto de equilíbrio em barras (opção 3 do dono, 18/12/2026): "No ritmo atual, chega em X dias"."""
+    from app.services.goal import BreakEven
+    be = BreakEven(expenses=1, target=100_000, achieved=40_000, contribution_pct=10.0, days_left=12, day=20)
+    assert be.days_to_reach == 30  # vende 2.000 por dia; faltam 60.000
+    assert BreakEven(1, 100_000, 0, 10.0, 30, 1).days_to_reach is None  # sem vendas ainda
+    assert BreakEven(1, 100_000, 120_000, 10.0, 5, 26).days_to_reach == 0  # já pagou

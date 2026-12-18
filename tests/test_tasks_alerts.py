@@ -39,8 +39,8 @@ def test_meta_no_ritmo_fica_azul_e_verde_so_quando_bate(db, logged_client):
     db.commit()
     html = logged_client.get("/").text
     if "Meta batida!" in html:
-        assert "ring-fg ring-ok" in html
+        assert "goal-bar bar-ok" in html
     set_goal(db, 10**12)  # impossível: atrás do ritmo
     db.commit()
     html = logged_client.get("/").text
-    assert "dá para bater" not in html and "ring-fg ring-warn" in html
+    assert "dá para bater" not in html and "goal-bar bar-warn" in html

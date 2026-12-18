@@ -2002,3 +2002,16 @@ a.store-chip:hover, a.store-chip:focus-visible { border-color: var(--accent); co
 .rev-tools { display: flex; align-items: center; gap: 8px; flex: none; }
 .rev-card .rev-total strong.hour-value { font-size: 26px; }
 /* Por marketplace: barra única nas cores das plataformas + legenda (opção 3, 18/12/2026). */
+/* Meta do mês e Ponto de equilíbrio em barras (opção 3 do dono, 18/12/2026). */
+.goal-combo .goal-pct { font-size: 15px; font-weight: 700; color: var(--ink); }
+.goal-combo .goal-bar { margin: 12px 0 8px; }
+.goal-split { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+.goal-combo .goal-more.goal-split { margin-top: 6px; }
+.goal-combo .goal-split .goal-edit { margin: 0; }
+.goal-combo .goal-split .goal-edit[open] { flex-basis: 100%; }
+.goal-bar.bar-go::-webkit-progress-value { background: var(--info-bar); }
+.goal-bar.bar-go::-moz-progress-bar { background: var(--info-bar); }
+.goal-bar.bar-ok::-webkit-progress-value { background: var(--ok-bar); }
+.goal-bar.bar-ok::-moz-progress-bar { background: var(--ok-bar); }
+.goal-bar.bar-warn::-webkit-progress-value { background: var(--warn-bar); }
+.goal-bar.bar-warn::-moz-progress-bar { background: var(--warn-bar); }

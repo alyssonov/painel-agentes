@@ -5,6 +5,7 @@ todo mês até alguém mudar. O faturamento é o mesmo do quadro "Este mês" (se
 """
 
 import calendar
+import math
 from dataclasses import dataclass
 from datetime import date, datetime
 
@@ -92,6 +93,16 @@ class BreakEven:
     @property
     def per_day(self) -> int:
         return -(-self.missing // self.days_left) if self.days_left else 0
+
+    @property
+    def days_to_reach(self) -> int | None:
+        """No ritmo atual (média por dia até hoje), em quantos dias as despesas ficam pagas.
+        None = ainda sem vendas no mês (não dá para calcular)."""
+        if self.done:
+            return 0
+        if not self.target or self.day < 1 or self.achieved <= 0:
+            return None
+        return math.ceil(self.missing / (self.achieved / self.day))
 
     @property
     def done(self) -> bool:
