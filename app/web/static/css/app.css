@@ -1959,3 +1959,5 @@ html[data-theme="claro"] { /* 41. Claro azul */
 .theme-opt:hover { background: var(--card-2); color: var(--ink); }
 .theme-opt.is-on { border-color: var(--accent); color: var(--ink); font-weight: 600; }
 .theme-sw { width: 26px; height: 26px; flex: none; border-radius: 999px; border: 1px solid var(--line); }
+/* Busca, paleta e nome da loja no mesmo formato dos botões Dia / Semana / Mês (cantos de 8px, 18/12/2026). */
+.top-search input, .theme-pick > summary, .topbar-user .store-chip { border-radius: var(--radius-sm); }
