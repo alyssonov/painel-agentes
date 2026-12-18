@@ -261,6 +261,8 @@ def integrations(db: Session) -> list[IntegrationView]:
 
 
 SHIPPED_STATUSES = {"shipped", "delivered"}
+# Pronto para sair: Shopee com documento de envio gerado ("printed"); ML com etiqueta impressa.
+ML_PACKED_SUBSTATUSES = {"printed", "ready_for_pickup"}
 WAITING_STATUSES = {"pending", "handling", "ready_to_ship"}
 SHOPEE_WINDOW = timedelta(hours=24)  # "Dentro das 24h" da Shopee
 
@@ -322,8 +324,11 @@ def _shipment_cards(db: Session, channel: str | None) -> tuple[list[KanbanColumn
         else:
             # Shopee: só o documento de envio decide (gerado = Embalado; não gerado = Em aberto), como no
             # Envio em massa → Gerar documento. A nota "Faturada" no Olist não conta (pedido do dono, 18/12/2026).
-            packed = row.substatus == "printed" or (
-                row.channel != Channel.SHOPEE and order is not None and order.kanban_status == KanbanStatus.PACKED)
+            # Mercado Livre: igual à tela de Vendas do ML — etiqueta impressa, esperando a coleta
+            # (ready_for_pickup/printed) = Embalado; nota pendente ou etiqueta por imprimir = Em aberto.
+            # A nota "Faturado" no Olist não decide (diagnóstico real de 18/12/2026: 54 ready_for_pickup
+            # = 54 embalados no ML; 2 ready_to_print + 1 invoice_pending = 3 em aberto).
+            packed = row.substatus in ML_PACKED_SUBSTATUSES
             # Atrasado continua na coluna em que está no marketplace (Em aberto ou Embalado), marcado como
             # atrasado — assim os números batem com o ML e a Shopee (pedido do dono, 18/12/2026).
             # "Com problema" fica só para problema de verdade (cancelado, devolvido... no Olist).

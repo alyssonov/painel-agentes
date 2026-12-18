@@ -272,7 +272,8 @@ automáticas, nada manual).
   **"Faturamento hoje" = o que foi VENDIDO hoje**; o quadro = o que **precisa
   ser DESPACHADO hoje** (prazo de despacho/SLA do marketplace, tabela
   `shipments`) + atrasados; Full fica de fora. Shopee: prazo até daqui a 24 h (o "Dentro das 24h" do Envio em
-  massa é o que sai hoje — 18/12/2026); não pagos ficam de fora; Embalado na Shopee = documento de envio gerado (a nota do Olist não conta). ML
+  massa é o que sai hoje — 18/12/2026); não pagos ficam de fora; Embalado na Shopee = documento de envio gerado (a nota do Olist não conta). Embalado no ML = etiqueta impressa
+  (`ready_for_pickup`/`printed`); `ready_to_print`/`invoice_pending` = Em aberto (a nota do Olist também não conta — 18/12/2026). ML
   Coleta: o prazo é o FIM da janela (`lead_time.pickup_promise.to`), e o SLA é relido no dia do despacho. Atrasado só quando o
   próprio ML não diz "a tempo" (`shipments.sla_status`, `is_late` em `dashboard.py` — 18/12/2026). Atrasado fica na coluna em que está no
   marketplace (Em aberto/Embalado), marcado "atrasado"; "Com problema" só para problema do Olist (18/12/2026). A página Pedidos mostra esse quadro em "Despachar hoje". Sem conta real (simulação), o

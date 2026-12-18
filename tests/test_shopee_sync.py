@@ -402,7 +402,7 @@ def test_shopee_sem_documento_fica_em_aberto_mesmo_faturado_no_olist(db, monkeyp
     db.add(Order(channel=Channel.ML, external_id="ML1", customer_short_name="Bia", items_total_cents=1000,
                  ordered_at=now, kanban_status=KanbanStatus.PACKED))
     db.add(Shipment(channel=Channel.ML, shipment_id="ML1", order_ref="ML1", status="ready_to_ship",
-                    checked_at=now, dispatch_deadline=now + timedelta(hours=5)))
+                    substatus="ready_for_pickup", checked_at=now, dispatch_deadline=now + timedelta(hours=5)))
     db.commit()
     columns = {c.status: c for c in dashboard._shipment_cards(db, None)[0]}
     assert sorted(c.external_id for c in columns[KanbanStatus.TO_PICK].orders) == ["NAO-ORGANIZADO", "SEM-DOC"]
@@ -439,3 +439,21 @@ def test_shopee_qualquer_recusa_do_documento_e_nao_gerado():
     labels._send = lambda *a, **k: None
     labels._json = lambda _r: next(replies)["response"]
     assert labels.document_status([{"order_sn": "A"}, {"order_sn": "B"}]) == {"A": "NOT_CREATED", "B": "READY"}
+
+
+def test_mercado_livre_embalado_pela_situacao_do_proprio_ml(db, monkeypatch):
+    """Diagnóstico real (18/12/2026): ready_for_pickup = Embalado; ready_to_print e invoice_pending = Em aberto,
+    mesmo com a nota "Faturado" no Olist."""
+    from datetime import date
+    now = datetime(2026, 12, 18, 12, 0)
+    monkeypatch.setattr(dashboard, "utcnow", lambda: now)
+    monkeypatch.setattr(dashboard, "local_today", lambda: date(2026, 12, 18))
+    for ref, sub in [("COLETA", "ready_for_pickup"), ("IMPRIMIR", "ready_to_print"), ("NOTA", "invoice_pending")]:
+        db.add(Order(channel=Channel.ML, external_id=ref, customer_short_name="Ana S.", items_total_cents=1000,
+                     ordered_at=now, kanban_status=KanbanStatus.PACKED))  # "Faturado" no Olist
+        db.add(Shipment(channel=Channel.ML, shipment_id=ref, order_ref=ref, status="ready_to_ship", substatus=sub,
+                        logistic_type="cross_docking", checked_at=now, dispatch_deadline=now + timedelta(hours=3)))
+    db.commit()
+    columns = {c.status: c for c in dashboard._shipment_cards(db, None)[0]}
+    assert sorted(c.external_id for c in columns[KanbanStatus.TO_PICK].orders) == ["IMPRIMIR", "NOTA"]
+    assert [c.external_id for c in columns[KanbanStatus.PACKED].orders] == ["COLETA"]
