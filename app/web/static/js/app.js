@@ -863,7 +863,7 @@ document.addEventListener("keydown", function (e) {
     if (!target || !form) return;
     target.hidden = editing;
     form.hidden = !editing;
-    if (btn) btn.hidden = editing;
+    if (btn) btn.classList.toggle("is-hidden", editing);  // some sem mexer a linha
     if (editing) {
       var input = form.querySelector("input[name=meta]");
       if (input) { input.focus(); input.select(); }

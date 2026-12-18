@@ -2037,3 +2037,13 @@ a.store-chip:hover, a.store-chip:focus-visible { border-color: var(--accent); co
 /* Barras: título, barra e linhas juntos, no meio de cada metade (sem o vão entre o título e a barra) —
    o canto de baixo fica livre para o botão do assistente (pedido do dono, 18/12/2026). */
 .ov-grid #meta .goal-part .goal-head { margin-bottom: 0; }
+/* Meta: o campo entra no lugar do valor do título, na mesma altura — nada se mexe (pedido do dono, 18/12/2026). */
+.goal-combo .goal-head { min-height: 30px; flex-wrap: nowrap; }
+.goal-title { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; min-width: 0; }
+.goal-title .goal-inline-form { font-weight: 500; }
+.goal-title .goal-inline-form .input-group input { width: 104px; }
+.link-btn-plain.is-hidden { visibility: hidden; }
+.goal-head:has(.goal-inline-form:not([hidden])) .goal-right { visibility: hidden; }
+.goal-combo .goal-head { height: 30px; }
+.goal-title .goal-inline-form .input-group { height: 28px; box-sizing: border-box; }
+.goal-title .goal-inline-form .btn-sm { height: 28px; box-sizing: border-box; }
