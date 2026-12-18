@@ -8,7 +8,7 @@
   {% set n = col.orders|length %}
   {# cor do número pelo significado (18/12/2026): Em aberto e Com problema só com cor quando há pedido #}
   {% set tones = {'a_separar': 'tone-warn' if n else '', 'embalado': 'tone-info', 'enviado': 'tone-ok',
-                  'problema': 'tone-bad' if n else ''} %}
+                  'problema': 'tone-bad'} %}
   <article class="card stat {{ tones.get(col.status, '') }}">
     <div class="stat-top"><span class="stat-icon" aria-hidden="true"><svg class="icon"><use href="#i-{{ icons.get(col.status, 'receipt') }}"/></svg></span></div>
     <p class="stat-label">{{ col.label }}</p>
