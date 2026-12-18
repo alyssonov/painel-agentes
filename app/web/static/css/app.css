@@ -1961,3 +1961,8 @@ html[data-theme="claro"] { /* 41. Claro azul */
 .theme-sw { width: 26px; height: 26px; flex: none; border-radius: 999px; border: 1px solid var(--line); }
 /* Busca, paleta e nome da loja no mesmo formato dos botões Dia / Semana / Mês (cantos de 8px, 18/12/2026). */
 .top-search input, .theme-pick > summary, .topbar-user .store-chip { border-radius: var(--radius-sm); }
+/* Busca e nome da loja com a mesma largura (18/12/2026); a busca alarga ao clicar para digitar. */
+.topbar-user .store-chip { width: 150px; max-width: 150px; justify-content: center; }
+.top-search input { width: 150px; transition: width .18s ease; }
+.top-search input:focus, .top-search input:not(:placeholder-shown) { width: 260px; }
+@media (max-width: 700px) { .topbar-user .store-chip { width: auto; max-width: 100%; } .top-search input, .top-search input:focus { width: 100%; } }
