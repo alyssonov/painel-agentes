@@ -170,7 +170,7 @@ def cmd_diag_envios(_args) -> int:
         print(f"  sem prazo conhecido (fora do quadro): {len(no_deadline)}")
         for key, count in Counter(f"{r.status}/{r.substatus} {r.logistic_type}" for r in no_deadline).most_common(8):
             print(f"    {key:45} {count}")
-        sample = late[:3] or [r for r in due if left_the_store(r.status, r.substatus)][:2]
+        sample = late[:5] or [r for r in due if left_the_store(r.status, r.substatus)][:2]
         if not sample:
             return 0
         print("\n== Amostra (o que o Mercado Livre responde AGORA) ==")
@@ -178,7 +178,8 @@ def cmd_diag_envios(_args) -> int:
             for r in sample:
                 order = db.scalar(select(Order).where(Order.channel == Channel.ML, Order.external_id == r.order_ref))
                 print(f"\nEnvio {r.shipment_id} (pedido {r.order_ref})")
-                print(f"  no painel: {r.status}/{r.substatus} · prazo {when(r.dispatch_deadline)} · conferido {when(r.checked_at)}")
+                print(f"  no painel: {r.status}/{r.substatus} · prazo {when(r.dispatch_deadline)} · conferido {when(r.checked_at)}"
+                      f" · situação do prazo no ML: {r.sla_status or '—'} · logística {r.logistic_type}")
                 print(f"  no Olist:  {order.olist_status if order else 'pedido não encontrado'}")
                 try:
                     data = client.get_shipment(r.shipment_id) or {}
@@ -196,6 +197,15 @@ def cmd_diag_envios(_args) -> int:
                 sub = data.get("substatus_history")
                 if sub:
                     print(f"  substatus_history: {sub}"[:600])
+                # Prazo (SLA) e janela da coleta, como o painel lê (18/12/2026: 2 pedidos "atrasados" que não estavam).
+                try:
+                    print(f"  SLA: {client.get_shipment_sla(r.shipment_id)}")
+                    lead = (client.get_shipment_window(r.shipment_id) or {}).get("lead_time") or {}
+                    keys = ("pickup_promise", "estimated_schedule_limit", "buffering", "estimated_delivery_time",
+                            "estimated_delivery_limit", "estimated_delivery_final", "processing_time")
+                    print(f"  lead_time: { {k: lead.get(k) for k in keys if lead.get(k) not in (None, {}, '')} }"[:700])
+                except IntegrationError as exc:
+                    print(f"  SLA/lead_time: ERRO — {exc}")
     return 0
 
 
