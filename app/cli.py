@@ -170,6 +170,25 @@ def cmd_diag_envios(_args) -> int:
         print(f"  sem prazo conhecido (fora do quadro): {len(no_deadline)}")
         for key, count in Counter(f"{r.status}/{r.substatus} {r.logistic_type}" for r in no_deadline).most_common(8):
             print(f"    {key:45} {count}")
+        # Cada envio que ainda não saiu (Shopee e ML), com a coluna do quadro "Despachar hoje" — para comparar
+        # com o que o Mercado Livre e a Shopee mostram (18/12/2026: painel 0/81, loja 5/81).
+        from app.services.dashboard import WAITING_STATUSES, _shipment_cards
+        column_of = {}
+        for col in _shipment_cards(db, None)[0]:
+            for card in col.orders:
+                column_of[(card.channel, card.external_id)] = col.label
+        horizon = now + timedelta(hours=48)
+        waiting = [r for r in db.scalars(select(Shipment).where(Shipment.status.in_(WAITING_STATUSES)))
+                   if r.logistic_type != "fulfillment" and not left_the_store(r.status, r.substatus)
+                   and (r.dispatch_deadline is None or r.dispatch_deadline < horizon)]
+        print(f"\n== Ainda não saíram (prazo até 48 h ou sem prazo): {len(waiting)} ==")
+        print(f"  {'canal':8} {'pedido':22} {'situação':30} {'prazo':12} {'ML diz':10} {'Olist':12} no quadro")
+        for r in sorted(waiting, key=lambda r: (r.channel, r.dispatch_deadline or now)):
+            order = db.scalar(select(Order).where(Order.channel == r.channel, Order.external_id == r.order_ref))
+            print(f"  {r.channel:8} {r.order_ref:22} {(r.status + '/' + str(r.substatus))[:30]:30} "
+                  f"{when(r.dispatch_deadline):12} {(r.sla_status or '-'):10} "
+                  f"{((order.olist_status or '-') if order else 'sem pedido')[:12]:12} "
+                  f"{column_of.get((r.channel, r.order_ref), 'FORA')}")
         sample = late[:5] or [r for r in due if left_the_store(r.status, r.substatus)][:2]
         if not sample:
             return 0
