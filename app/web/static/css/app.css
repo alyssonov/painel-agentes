@@ -1990,10 +1990,12 @@ a.store-chip:hover, a.store-chip:focus-visible { border-color: var(--accent); co
 .dispatch-title { margin: 0 0 calc(-1 * var(--gap) + 8px); }
 /* Número colorido pelo significado (verde certo, âmbar atenção, vermelho problema, azul informação);
    o ícone continua neutro — Anúncios e "Despachar hoje" em Pedidos (18/12/2026, pedido do dono). */
-.stats-color .stat.tone-ok .stat-value { color: var(--ok); }
-.stats-color .stat.tone-warn .stat-value { color: var(--warn); }
-.stats-color .stat.tone-bad .stat-value { color: var(--danger); }
-.stats-color .stat.tone-info .stat-value { color: var(--info); }
+/* Número em branco e a cor do significado no nome em cima dele (18/12/2026, pedido do dono). */
+.stats-color .stat .stat-value { color: var(--ink); }
+.stats-color .stat.tone-ok .stat-label { color: var(--ok); }
+.stats-color .stat.tone-warn .stat-label { color: var(--warn); }
+.stats-color .stat.tone-bad .stat-label { color: var(--danger); }
+.stats-color .stat.tone-info .stat-label { color: var(--info); }
 /* Faturamento no estilo de "Vendas da semana" (18/12/2026): valor grande, média na frente, "Mais gráficos" ao lado dos dias. */
 .rev-card .rev-total { margin-top: 4px; gap: 10px; align-items: baseline; }
 .rev-card .rev-total .rev-sub { margin: 0; }
