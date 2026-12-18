@@ -5,7 +5,7 @@
 {% block content %}
 {% from "partials/thumb.html" import thumb %}
 {% set listing_tab = 'qualidade' %}{% include "partials/listing_tabs.html" %}
-<section class="stats" aria-label="Qualidade dos anúncios">
+<section class="stats stats-color" aria-label="Qualidade dos anúncios">
   <article class="card stat tone-ok"><p class="stat-label">Profissional</p><p class="stat-value">{{ counts['Profissional'] }}</p><p class="stat-foot muted">Boa qualidade</p></article>
   <article class="card stat {{ 'tone-warn' if counts['Satisfatória'] else 'tone-ok' }}"><p class="stat-label">Satisfatória</p><p class="stat-value">{{ counts['Satisfatória'] }}</p><p class="stat-foot muted">Dá para melhorar</p></article>
   <article class="card stat {{ 'tone-bad' if counts['Básica'] else 'tone-ok' }}"><p class="stat-label">Básica</p><p class="stat-value">{{ counts['Básica'] }}</p><p class="stat-foot muted">Perdem exposição na busca</p></article>

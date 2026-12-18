@@ -1986,3 +1986,9 @@ html[data-theme="claro"], .mini-claro { /* 41. Branco */
 a.store-chip { text-decoration: none; cursor: pointer; transition: border-color .15s, color .15s; }
 a.store-chip:hover, a.store-chip:focus-visible { border-color: var(--accent); color: var(--ink); }
 .dispatch-title { margin: 0 0 calc(-1 * var(--gap) + 8px); }
+/* Número colorido pelo significado (verde certo, âmbar atenção, vermelho problema, azul informação);
+   o ícone continua neutro — Anúncios e "Despachar hoje" em Pedidos (18/12/2026, pedido do dono). */
+.stats-color .stat.tone-ok .stat-value { color: var(--ok); }
+.stats-color .stat.tone-warn .stat-value { color: var(--warn); }
+.stats-color .stat.tone-bad .stat-value { color: var(--danger); }
+.stats-color .stat.tone-info .stat-value { color: var(--info); }
