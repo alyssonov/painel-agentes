@@ -2051,3 +2051,10 @@ a.store-chip:hover, a.store-chip:focus-visible { border-color: var(--accent); co
 .goal-title-link { font-size: 13px; font-weight: 600; margin-left: 6px; }
 .goal-title .link-btn-plain.is-hidden { display: none; }
 .goal-head:has(.goal-inline-form:not([hidden])) .goal-pct { visibility: hidden; }
+/* Selo do ritmo embaixo da %, acima da barra (pedido do dono, 18/12/2026). */
+.goal-combo .goal-head { height: auto; align-items: flex-start; }
+.goal-combo .goal-head .goal-title { min-height: 30px; }
+.goal-combo .goal-right { flex-direction: column; align-items: flex-end; gap: 4px; }
+.goal-combo .goal-right .goal-pct { line-height: 30px; }
+.goal-head:has(.goal-inline-form:not([hidden])) .goal-right { visibility: hidden; }
+.goal-combo .goal-right { flex: none; white-space: nowrap; }

@@ -230,7 +230,7 @@
   {% if goal %}
   <div class="goal-part">
     {# Barras no lugar dos anéis (opção 3 do dono, 18/12/2026). Título com o valor ("Meta do mês: R$ x");
-       "Mudar a meta"/"Ver o DRE" ao lado do valor; "Faltam R$ x" e o selo do ritmo embaixo da %. "Mudar a meta" troca o valor do
+       "Mudar a meta"/"Ver o DRE" ao lado do valor; o selo do ritmo embaixo da % (acima da barra); "Faltam R$ x" embaixo da barra. "Mudar a meta" troca o valor do
        título pelo campo, sem mexer o resto (pedido do dono, 18/12/2026; app.js, data-goal-edit). #}
     <div class="goal-head">
       <h2 class="card-title goal-title">Meta do mês: <span class="goal-target">{{ goal.goal|brl }}</span>
@@ -243,11 +243,10 @@
         <button class="btn btn-secondary btn-sm" type="button" data-goal-cancel>Cancelar</button>
       </form>
       {% endif %}{% if can('configurar_loja') %}<button class="link link-btn-plain goal-title-link" type="button" data-goal-edit>Mudar a meta</button>{% endif %}</h2>
-      <span class="goal-pct">{{ '%.0f'|format(goal.pct) }}%</span>
+      <span class="goal-right"><span class="goal-pct">{{ '%.0f'|format(goal.pct) }}%</span>{% if goal.done %}<span class="pill pill-ok">Meta batida!</span>{% elif goal.on_track %}<span class="pill pill-info">no ritmo</span>{% else %}<span class="pill pill-warn">abaixo da meta</span>{% endif %}</span>
     </div>
     <progress class="goal-bar {{ 'bar-ok' if goal.done else ('bar-go' if goal.on_track else 'bar-warn') }}" max="100" value="{{ '%.1f'|format(goal.pct) }}">{{ '%.0f'|format(goal.pct) }}%</progress>
-    <div class="goal-line goal-split"><span>{% if goal.done %}Meta batida: {{ goal.achieved|brl }} vendidos{% else %}Faltam <strong>{{ (goal.goal - goal.achieved)|brl }}</strong>{% endif %}</span>
-      {% if goal.done %}<span class="pill pill-ok">Meta batida!</span>{% elif goal.on_track %}<span class="pill pill-info">no ritmo</span>{% else %}<span class="pill pill-warn">abaixo da meta</span>{% endif %}</div>
+    <div class="goal-line goal-split"><span>{% if goal.done %}Meta batida: {{ goal.achieved|brl }} vendidos{% else %}Faltam <strong>{{ (goal.goal - goal.achieved)|brl }}</strong>{% endif %}</span></div>
     <p class="goal-more">{% if goal.done %}O que vier agora é a mais.{% else %}No ritmo atual, fecha em {{ goal.projection|brl }}{% if goal.early %} (fica mais certo depois dos primeiros dias){% endif %}{% endif %}</p>
   </div>
   {% elif can('configurar_loja') %}
@@ -266,16 +265,15 @@
   <div class="goal-part" id="equilibrio">
     <div class="goal-head">
       <h2 class="card-title goal-title">Ponto de equilíbrio{% if be.target %}: {{ be.target|brl }}{% endif %} <a class="link goal-title-link" href="/financeiro/dre">Ver o DRE</a></h2>
-      {% if be.target %}<span class="goal-pct">{{ '%.0f'|format(be.pct) }}%</span>{% endif %}
+      {% if be.target %}<span class="goal-right"><span class="goal-pct">{{ '%.0f'|format(be.pct) }}%</span>{% if be.done %}<span class="pill pill-ok">pago!</span>{% elif be.on_track %}<span class="pill pill-info">no ritmo</span>{% else %}<span class="pill pill-warn">atrás do ritmo</span>{% endif %}</span>{% endif %}
     </div>
     {% if be.target %}
     <progress class="goal-bar {{ 'bar-ok' if be.done else ('bar-go' if be.on_track else 'bar-warn') }}" max="100" value="{{ '%.1f'|format(be.pct) }}">{{ '%.0f'|format(be.pct) }}%</progress>
     {% if be.done %}
-    <div class="goal-line goal-split"><span>Despesas do mês pagas</span><span class="pill pill-ok">pago!</span></div>
+    <div class="goal-line goal-split"><span>Despesas do mês pagas</span></div>
     <p class="goal-more">O que sobrar daqui em diante é lucro.</p>
     {% else %}
-    <div class="goal-line goal-split"><span>Faltam <strong>{{ be.missing|brl }}</strong></span>
-      {% if be.on_track %}<span class="pill pill-info">no ritmo</span>{% else %}<span class="pill pill-warn">atrás do ritmo</span>{% endif %}</div>
+    <div class="goal-line goal-split"><span>Faltam <strong>{{ be.missing|brl }}</strong></span></div>
     {% set dd = be.days_to_reach %}
     <p class="goal-more">{% if dd %}No ritmo atual, chega em {{ dd|plural('dia') }}{% else %}Sem vendas no mês ainda{% endif %}</p>
     {% endif %}
