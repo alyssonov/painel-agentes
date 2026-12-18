@@ -19,7 +19,7 @@ def test_conferir_venda_com_valor_recebido(logged_client, db):
     r = logged_client.get(f"/margem/venda?numero={order.external_id}")
     html = r.text
     assert str(r.url).endswith(f"/margem/venda/{order.id}")
-    assert "Taxa e frete conferidos" in html and "Você recebe (Mercado Pago)" in html
+    assert "Taxa e frete conferidos" in html and "Você recebe<" in html and "Você recebe (Mercado Pago)" not in html
     assert "R$ 68,76" in html and "R$ 11,39" in html and "R$ 14,75" in html  # recebido, comissão, frete+tarifas
     # Lucro: 68,76 − 30,00 − 2,37 = 36,39
     assert "R$ 36,39" in html and "style=" not in html

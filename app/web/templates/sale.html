@@ -31,7 +31,7 @@
           {% if m.shipping_cents < 0 %}<span class="muted small">(crédito de frete)</span>{% endif %}
           {% if m.estimated_cents %}<span class="muted small">(inclui {{ m.estimated_cents|brl }} estimado: venda ainda não conferida)</span>{% endif %}</td>
           <td class="num">{{ '+ ' ~ (-m.shipping_cents)|brl if m.shipping_cents < 0 else '− ' ~ m.shipping_cents|brl }}</td></tr>
-        <tr class="sale-sub"><td>{{ 'Você recebe (Mercado Pago)' if order.net_received_cents is not none else 'Sobra depois do marketplace' }}</td>
+        <tr class="sale-sub"><td>{{ 'Você recebe' if order.net_received_cents is not none else 'Sobra depois do marketplace' }}</td>
           <td class="num">{{ (m.revenue_cents - m.fee_cents - m.shipping_cents)|brl }}</td></tr>
         <tr><td class="indent">Custo dos produtos (Onix / Olist)</td><td class="num">− {{ m.cost_cents|brl }}</td></tr>
         <tr><td class="indent">Impostos ({{ ('%g'|format(tax_rate))|replace('.', ',') }}% do preço)</td><td class="num">− {{ m.tax_cents|brl }}</td></tr>
