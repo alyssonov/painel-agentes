@@ -6,24 +6,8 @@
 {% from "_delta.html" import tone, delta_pill, is_flat %}
 
 {# "Despachar hoje" (pedido do dono, 18/12/2026): pelo prazo de despacho do marketplace, sem o Full. #}
-{% set icons = {'a_separar': 'receipt', 'embalado': 'box', 'enviado': 'truck', 'problema': 'alert'} %}
-{% set foots = {'a_separar': 'falta separar e embalar', 'embalado': 'pronto para sair', 'enviado': 'já saiu hoje',
-                'problema': 'atrasado ou com algo a resolver'} %}
 <h2 class="section-title dispatch-title" id="despachar-title">Despachar hoje</h2>
-<section class="stats stats-color" aria-labelledby="despachar-title">
-  {% for col in dispatch %}
-  {% set n = col.orders|length %}
-  {# cor do número pelo significado (18/12/2026): Em aberto e Com problema só com cor quando há pedido #}
-  {% set tones = {'a_separar': 'tone-warn' if n else '', 'embalado': 'tone-info', 'enviado': 'tone-ok',
-                  'problema': 'tone-bad' if n else ''} %}
-  <article class="card stat {{ tones.get(col.status, '') }}">
-    <div class="stat-top"><span class="stat-icon" aria-hidden="true"><svg class="icon"><use href="#i-{{ icons.get(col.status, 'receipt') }}"/></svg></span></div>
-    <p class="stat-label">{{ col.label }}</p>
-    <p class="stat-value">{{ n }}</p>
-    <p class="stat-foot">{{ foots.get(col.status, '') }}</p>
-  </article>
-  {% endfor %}
-</section>
+{% set dispatch_id = "despachar" %}{% include "partials/dispatch_cards.html" %}
 
 <form class="card hist-filters" method="get" action="/pedidos" role="search">
   <label class="field"><span>Buscar</span>

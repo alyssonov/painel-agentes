@@ -170,6 +170,15 @@
   </div>
 </section>
 
+{# "Despachar hoje" acima do mês, igual à página Pedidos (pedido do dono, 18/12/2026). #}
+<div class="month-head dispatch-head">
+  <span class="mh-rule mh-rule-short"></span>
+  <h2 class="mh-label" id="despachar-title">Despachar hoje</h2>
+  <span class="mh-rule"></span>
+  <a class="link small" href="/pedidos">Ver pedidos →</a>
+</div>
+{% set dispatch_id = "despachar" %}{% include "partials/dispatch_cards.html" %}
+
 {% set m = month.current %}{% set p = month.previous %}
 {# Divisória discreta da seção do mês (opção C, escolhida pelo dono em 04/12/2026). #}
 <div class="month-head">

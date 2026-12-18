@@ -97,3 +97,12 @@ def test_estoque_com_barra_de_dias(logged_client):
 def test_contas_conectadas_com_faixa(logged_client):
     html = logged_client.get("/integracoes").text
     assert "conn-banner" in html
+
+
+def test_visao_geral_com_despachar_hoje_acima_do_mes(logged_client):
+    """Visão geral (18/12/2026): "Despachar hoje" igual à página Pedidos, logo acima de "Este mês"."""
+    html = logged_client.get("/").text
+    assert html.index("Despachar hoje") < html.index("Este mês")
+    box = html.split('id="despachar"')[1].split("</section>")[0]
+    for label in ("Em aberto", "Embalado", "Enviado", "Com problema"):
+        assert label in box

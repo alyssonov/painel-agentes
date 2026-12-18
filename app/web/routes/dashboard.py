@@ -41,6 +41,7 @@ def overview(request: Request, db: Session = Depends(get_db), user: User = Depen
     top_metric = "valor" if q.get("por") == "valor" else "unidades"
     mk_period = q.get("canais") if q.get("canais") in CHANNEL_PERIODS else "mes"
     return render(request, "overview.html", {
+        "dispatch": dashboard.kanban(db),  # "Despachar hoje" (18/12/2026)
         # Largura do desenho perto da do quadro (que agora divide a linha com os avisos): sem esticar
         # a linha nem as letras dos dias (15/12/2026).
         "hours": extras.compare_chart(db, today, now, q.get("comparar", extras.DEFAULT_MODE), q.get("medida", "valor"),
