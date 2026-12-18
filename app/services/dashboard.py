@@ -319,23 +319,24 @@ def _shipment_cards(db: Session, channel: str | None) -> tuple[list[KanbanColumn
         if is_shipped(row, order):
             status, label = KanbanStatus.SHIPPED, "enviado"
             day.shipped += 1
-        elif is_late(row, now):
-            status = KanbanStatus.PROBLEM
-            problem = f"Prazo venceu {deadline:%d/%m às %H:%M}" if deadline.date() != local_today() \
-                else f"Prazo venceu às {deadline:%H:%M}"
-            label = "atrasado"
-            day.late += 1
         else:
             # Shopee: só o documento de envio decide (gerado = Embalado; não gerado = Em aberto), como no
             # Envio em massa → Gerar documento. A nota "Faturada" no Olist não conta (pedido do dono, 18/12/2026).
             packed = row.substatus == "printed" or (
                 row.channel != Channel.SHOPEE and order is not None and order.kanban_status == KanbanStatus.PACKED)
+            # Atrasado continua na coluna em que está no marketplace (Em aberto ou Embalado), marcado como
+            # atrasado — assim os números batem com o ML e a Shopee (pedido do dono, 18/12/2026).
+            # "Com problema" fica só para problema de verdade (cancelado, devolvido... no Olist).
             status = KanbanStatus.PROBLEM if problem else (KanbanStatus.PACKED if packed else KanbanStatus.TO_PICK)
-            label = (f"até {deadline:%H:%M}" if deadline.date() == local_today() else f"até {deadline:%d/%m %H:%M}") \
-                if deadline else "hoje"
-            if row.dispatch_deadline and row.dispatch_deadline <= now:
-                label = "no prazo (Mercado Livre)"  # horário passou, mas o ML diz que está a tempo
-            day.to_ship += 1
+            if is_late(row, now):
+                label = f"atrasado (prazo {deadline:%d/%m %H:%M})"
+                day.late += 1
+            else:
+                label = (f"até {deadline:%H:%M}" if deadline.date() == local_today()
+                         else f"até {deadline:%d/%m %H:%M}") if deadline else "hoje"
+                if row.dispatch_deadline and row.dispatch_deadline <= now:
+                    label = "no prazo (Mercado Livre)"  # horário passou, mas o ML diz que está a tempo
+                day.to_ship += 1
         if order and order.items:
             first, extra = order.items[0].title, len(order.items) - 1
             summary = first + (f" + {plural(extra, 'item', 'itens')}" if extra > 0 else "")

@@ -13,7 +13,8 @@
     <div class="stat-top"><span class="stat-icon" aria-hidden="true"><svg class="icon"><use href="#i-{{ icons.get(col.status, 'receipt') }}"/></svg></span></div>
     <p class="stat-label">{{ col.label }}</p>
     <p class="stat-value">{{ n }}</p>
-    <p class="stat-foot">{{ foots.get(col.status, '') }}{% if col.status == 'problema' and n %} · <a class="link" href="/pedidos?periodo=30&situacao=atrasado">ver quais</a>{% endif %}</p>
+    {% set lt = namespace(n=0) %}{% for o in col.orders if (o.time_label or '').startswith('atrasado') %}{% set lt.n = lt.n + 1 %}{% endfor %}{% set late = lt.n %}
+    <p class="stat-foot">{% if late %}<a class="link text-danger" href="/pedidos?periodo=30&situacao=atrasado">{{ late|plural('atrasado') }}</a>{% else %}{{ foots.get(col.status, '') }}{% endif %}</p>
   </article>
   {% endfor %}
 </section>

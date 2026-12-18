@@ -274,7 +274,8 @@ automáticas, nada manual).
   `shipments`) + atrasados; Full fica de fora. Shopee: prazo até daqui a 24 h (o "Dentro das 24h" do Envio em
   massa é o que sai hoje — 18/12/2026); não pagos ficam de fora; Embalado na Shopee = documento de envio gerado (a nota do Olist não conta). ML
   Coleta: o prazo é o FIM da janela (`lead_time.pickup_promise.to`), e o SLA é relido no dia do despacho. Atrasado só quando o
-  próprio ML não diz "a tempo" (`shipments.sla_status`, `is_late` em `dashboard.py` — 18/12/2026). A página Pedidos mostra esse quadro em "Despachar hoje". Sem conta real (simulação), o
+  próprio ML não diz "a tempo" (`shipments.sla_status`, `is_late` em `dashboard.py` — 18/12/2026). Atrasado fica na coluna em que está no
+  marketplace (Em aberto/Embalado), marcado "atrasado"; "Com problema" só para problema do Olist (18/12/2026). A página Pedidos mostra esse quadro em "Despachar hoje". Sem conta real (simulação), o
   quadro mostra os pedidos fictícios do dia.
 - **Listas de escolha** (decisão do dono em 04/12/2026, prévia 5): todo `<select>` abre uma
   janelinha escura do painel (`app.js`, classes `.pick-*`); lista de meses ("2026-12") abre um
