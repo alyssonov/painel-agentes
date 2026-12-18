@@ -2047,3 +2047,7 @@ a.store-chip:hover, a.store-chip:focus-visible { border-color: var(--accent); co
 .goal-combo .goal-head { height: 30px; }
 .goal-title .goal-inline-form .input-group { height: 28px; box-sizing: border-box; }
 .goal-title .goal-inline-form .btn-sm { height: 28px; box-sizing: border-box; }
+/* "Mudar a meta"/"Ver o DRE" logo depois do valor do título; selo do ritmo embaixo da % (pedido do dono, 18/12/2026). */
+.goal-title-link { font-size: 13px; font-weight: 600; margin-left: 6px; }
+.goal-title .link-btn-plain.is-hidden { display: none; }
+.goal-head:has(.goal-inline-form:not([hidden])) .goal-pct { visibility: hidden; }

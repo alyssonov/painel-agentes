@@ -26,6 +26,6 @@ def test_definir_meta_na_visao_geral(logged_client, db):
     assert r.status_code == 303
     assert get_goal(db) == 12_000_000
     page = logged_client.get("/")
-    assert "goal-target\">R$ 120.000<" in page.text and "No ritmo atual, fecha em" in page.text
+    assert "goal-target\">R$ 120.000,00<" in page.text and "No ritmo atual, fecha em" in page.text
     logged_client.post("/meta", data={"csrf_token": csrf_from(page.text), "meta": "95.500,50"})
     assert get_goal(db) == 9_550_050

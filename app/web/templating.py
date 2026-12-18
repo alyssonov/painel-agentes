@@ -19,8 +19,6 @@ from app.services.dashboard import integrations
 TEMPLATES_DIR = Path(__file__).parent / "templates"
 templates = Jinja2Templates(directory=TEMPLATES_DIR)
 templates.env.filters["brl"] = format_brl
-# Reais arredondados, sem centavos (ex.: "R$ 184.328") — quadro da Meta do mês (pedido do dono, 18/12/2026).
-templates.env.filters["brl_round"] = lambda cents: format_brl(round((cents or 0) / 100) * 100)[:-3]
 # Versão dos arquivos de estilo/JS (o "?v=" dos links): é a data da última mudança em
 # static/css e static/js. Assim o navegador pega o CSS/JS novo assim que o arquivo muda,
 # mesmo que o painel não tenha sido reiniciado (ex.: só o CSS mudou no git pull).

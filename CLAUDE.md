@@ -248,7 +248,7 @@ automáticas, nada manual).
   variáveis em `:root` no `app/web/static/css/app.css`.
 - **Ordem da Visão geral (15/12/2026, pedido do dono):** grade `.ov-grid` — cartões de hoje; Vendas
   (2/3) | "O que pede atenção" (1/3, avisos um embaixo do outro); Mais vendidos | Por marketplace | Meta
-  do mês (1/3 cada; o Ponto de equilíbrio fica DENTRO do quadro da Meta, `.goal-combo`; os dois em BARRAS; "Mudar a meta" abre o campo no lugar do valor (`data-goal-edit` no app.js) troca o valor do título ("Meta do mês: R$ x") pelo campo sem mexer nada, selo do ritmo ao lado da %, "Faltam R$ x" e os links embaixo; "No ritmo atual, fecha em R$ x" e "No ritmo atual, chega em x dias" — opção 3 do dono, 18/12/2026); Este mês;
+  do mês (1/3 cada; o Ponto de equilíbrio fica DENTRO do quadro da Meta, `.goal-combo`; os dois em BARRAS; "Mudar a meta" abre o campo no lugar do valor (`data-goal-edit` no app.js) troca o valor do título ("Meta do mês: R$ x,xx") pelo campo sem mexer nada; "Mudar a meta"/"Ver o DRE" logo depois do valor; "Faltam R$ x" e o selo do ritmo embaixo da %; valores com centavos; "No ritmo atual, fecha em R$ x" e "No ritmo atual, chega em x dias" — opção 3 do dono, 18/12/2026); Este mês;
   Faturamento na largura toda; por último, "Despachar hoje" (18/12/2026). O quadro "Pedidos/Envios de hoje" saiu da Visão geral (fica no modo TV,
   com atalho na página Pedidos). Onde o texto abaixo disser outra ordem, vale esta.
   "O que pede atenção" tem botão "Ver em Tarefas" (`/tarefas#avisos`): em Tarefas, todos os avisos abertos
