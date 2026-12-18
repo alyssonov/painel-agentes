@@ -359,3 +359,22 @@ def test_devolucoes_da_shopee_sao_lidas(db, shopee_account):
     # Segunda leitura logo depois: não relê (a cada 6 horas).
     run_shopee_sync(get_sessionmaker(), client_factory=_factory)
     assert len([c for c in respx.calls if "get_return_list" in str(c.request.url)]) == 6
+
+
+def test_shopee_conta_o_que_vence_nas_proximas_24_horas(db, monkeypatch):
+    """Shopee: "Dentro das 24h" é o que sai hoje (18/12/2026); o Mercado Livre continua pelo prazo de hoje."""
+    from datetime import date
+    from app.models import Shipment
+    now = datetime(2026, 12, 18, 20, 0)  # 17h em Brasília
+    monkeypatch.setattr(dashboard, "utcnow", lambda: now)
+    monkeypatch.setattr(dashboard, "local_today", lambda: date(2026, 12, 18))
+    for channel, ref, hours, status in [(Channel.SHOPEE, "AMANHA-CEDO", 14, "ready_to_ship"),
+                                        (Channel.SHOPEE, "DEPOIS", 40, "ready_to_ship"),
+                                        (Channel.SHOPEE, "NAO-PAGO", 14, "pending"),
+                                        (Channel.ML, "ML-AMANHA", 14, "ready_to_ship")]:
+        db.add(Shipment(channel=channel, shipment_id=ref, order_ref=ref, status=status, checked_at=now,
+                        dispatch_deadline=now + timedelta(hours=hours)))
+    db.commit()
+    columns = {c.status: c for c in dashboard._shipment_cards(db, None)[0]}
+    assert [c.external_id for c in columns[KanbanStatus.TO_PICK].orders] == ["AMANHA-CEDO"]
+    assert columns[KanbanStatus.TO_PICK].orders[0].time_label == "até 19/12 07:00"

@@ -271,7 +271,8 @@ automáticas, nada manual).
   sem atalhos no topo e sem "Últimas vendas" (decisão do dono em 04/12/2026). Regra do dono:
   **"Faturamento hoje" = o que foi VENDIDO hoje**; o quadro = o que **precisa
   ser DESPACHADO hoje** (prazo de despacho/SLA do marketplace, tabela
-  `shipments`) + atrasados; Full fica de fora. Sem conta real (simulação), o
+  `shipments`) + atrasados; Full fica de fora. Shopee: prazo até daqui a 24 h (o "Dentro das 24h" do Envio em
+  massa é o que sai hoje — 18/12/2026); não pagos ficam de fora. A página Pedidos mostra esse quadro em "Despachar hoje". Sem conta real (simulação), o
   quadro mostra os pedidos fictícios do dia.
 - **Listas de escolha** (decisão do dono em 04/12/2026, prévia 5): todo `<select>` abre uma
   janelinha escura do painel (`app.js`, classes `.pick-*`); lista de meses ("2026-12") abre um

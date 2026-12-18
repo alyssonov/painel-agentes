@@ -4,7 +4,7 @@ Tudo aqui é leitura do banco local (que espelha Olist e marketplaces).
 """
 
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import datetime, timedelta
 
 from sqlalchemy import and_, func, or_, select
 from sqlalchemy.orm import Session, object_session, selectinload
@@ -262,6 +262,7 @@ def integrations(db: Session) -> list[IntegrationView]:
 
 SHIPPED_STATUSES = {"shipped", "delivered"}
 WAITING_STATUSES = {"pending", "handling", "ready_to_ship"}
+SHOPEE_WINDOW = timedelta(hours=24)  # "Dentro das 24h" da Shopee
 
 
 @dataclass
@@ -289,13 +290,20 @@ def _shipment_cards(db: Session, channel: str | None) -> tuple[list[KanbanColumn
     start, end = local_day_bounds_utc(local_today())
     tax_rate = float(get_setting(db, "tax_rate_pct") or 0)
     other = other_costs_cents(db)
+    # Shopee: "Dentro das 24h" em Envio em massa é o que precisa sair hoje (o ship_by_date costuma cair na
+    # manhã seguinte), então conta o prazo até daqui a 24 horas — pedido do dono, 18/12/2026. ML: prazo de hoje.
+    shopee_end = max(end, now + SHOPEE_WINDOW)
+    waiting = and_(Shipment.status.in_(WAITING_STATUSES),
+                   or_(Shipment.substatus.is_(None), Shipment.substatus.not_in(DISPATCHED_SUBSTATUSES)))
     rows = db.scalars(select(Shipment).where(
         Shipment.channel.in_(channels),
         or_(Shipment.logistic_type.is_(None), Shipment.logistic_type != "fulfillment"),
         or_(
             # ainda não saiu e o prazo é hoje (ou já venceu)
-            and_(Shipment.status.in_(WAITING_STATUSES), Shipment.dispatch_deadline < end,
-                 or_(Shipment.substatus.is_(None), Shipment.substatus.not_in(DISPATCHED_SUBSTATUSES))),
+            and_(waiting, Shipment.channel != Channel.SHOPEE, Shipment.dispatch_deadline < end),
+            # (sem os não pagos: a Shopee só manda enviar depois do pagamento)
+            and_(waiting, Shipment.channel == Channel.SHOPEE, Shipment.status != "pending",
+                 Shipment.dispatch_deadline < shopee_end),
             # saiu hoje (mesmo que o prazo fosse outro dia)
             and_(Shipment.shipped_at >= start, Shipment.shipped_at < end),
             # saiu (enviado, ou coletado/no centro), sem data de saída conhecida, e o prazo era hoje
@@ -320,7 +328,8 @@ def _shipment_cards(db: Session, channel: str | None) -> tuple[list[KanbanColumn
         else:
             packed = row.substatus == "printed" or (order and order.kanban_status == KanbanStatus.PACKED)
             status = KanbanStatus.PROBLEM if problem else (KanbanStatus.PACKED if packed else KanbanStatus.TO_PICK)
-            label = f"até {deadline:%H:%M}" if deadline else "hoje"
+            label = (f"até {deadline:%H:%M}" if deadline.date() == local_today() else f"até {deadline:%d/%m %H:%M}") \
+                if deadline else "hoje"
             day.to_ship += 1
         if order and order.items:
             first, extra = order.items[0].title, len(order.items) - 1
