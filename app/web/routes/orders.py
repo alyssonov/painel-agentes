@@ -8,7 +8,8 @@ from app.core.db import get_db, utcnow
 from app.core.timeutil import local_today, to_local
 from app.models.enums import CHANNEL_LABELS, Channel
 from app.models.user import User
-from app.services.orders import PERIODS, SITUATIONS, OrderFilter, list_orders, period_cards, pick_list, to_csv
+from app.services.dashboard import kanban
+from app.services.orders import PERIODS, SITUATIONS, OrderFilter, list_orders, pick_list, to_csv
 from app.web.auth import current_user
 from app.web.templating import render
 
@@ -25,7 +26,8 @@ def orders_page(request: Request, periodo: str = "7", canal: str = "", situacao:
     f = _filter(periodo, canal, situacao, busca, pagina)
     result = list_orders(db, f)
     return render(request, "orders.html", {
-        "cards": period_cards(db, f, result.counts.get("atrasado", 0)),
+        # "Despachar hoje" (pedido do dono, 18/12/2026): as mesmas colunas do quadro de envios do modo TV.
+        "dispatch": kanban(db),
         "r": result, "f": f, "periods": PERIODS, "situations": SITUATIONS,
         "channels": {c.value: CHANNEL_LABELS[c] for c in Channel}, "today": local_today(),
     }, db=db)

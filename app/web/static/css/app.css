@@ -1985,3 +1985,4 @@ html[data-theme="claro"], .mini-claro { /* 41. Branco */
 /* Nome da loja é um botão que abre a Equipe (18/12/2026, pedido do dono). */
 a.store-chip { text-decoration: none; cursor: pointer; transition: border-color .15s, color .15s; }
 a.store-chip:hover, a.store-chip:focus-visible { border-color: var(--accent); color: var(--ink); }
+.dispatch-title { margin: 0 0 calc(-1 * var(--gap) + 8px); }

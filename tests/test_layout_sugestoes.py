@@ -72,10 +72,13 @@ def test_por_marketplace_com_filtro(logged_client, period, label):
     assert label in box and 'aria-pressed="true"' in box
 
 
-def test_pedidos_com_cards_do_periodo(logged_client):
-    html = logged_client.get("/pedidos?periodo=hoje").text
-    assert "Resumo do período" in html and "ontem neste horário" in html and "Atrasados" in html
-    assert "7 dias antes" in logged_client.get("/pedidos?periodo=7").text
+def test_pedidos_com_despachar_hoje(logged_client):
+    """Pedidos mostra "Despachar hoje" (18/12/2026) no lugar dos cards do período."""
+    html = logged_client.get("/pedidos").text
+    box = html.split('id="despachar-title"')[1].split("</section>")[0]
+    for label in ("Despachar hoje", "Em aberto", "Embalado", "Enviado", "Com problema"):
+        assert label in box
+    assert "7 dias antes" not in html
 
 
 def test_produtos_com_miniatura(logged_client):
