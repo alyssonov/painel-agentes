@@ -40,7 +40,6 @@
             <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
             <input type="hidden" name="voltar" value="{{ request.url.path }}{{ '?' ~ request.url.query if request.url.query }}">
             <p class="theme-pop-title">Cores do painel</p>
-            <p class="muted small">Só muda para você.</p>
             <div class="theme-list">
               {% for key, name in themes.items() %}
               <button type="submit" name="tema" value="{{ key }}" class="theme-opt{% if theme == key %} is-on{% endif %}"{% if theme == key %} aria-pressed="true"{% endif %}>

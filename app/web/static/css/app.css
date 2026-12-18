@@ -1944,8 +1944,7 @@ html[data-theme="claro"], .mini-claro { /* 41. Branco */
 .theme-pick[open] > summary { color: var(--ink); border-color: var(--accent); }
 .theme-pop { position: absolute; top: calc(100% + 8px); right: 0; z-index: 60; width: 372px; max-width: calc(100vw - 32px);
   padding: 12px; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius-lg); box-shadow: var(--shadow); }
-.theme-pop-title { margin: 0; font-weight: 700; color: var(--ink); }
-.theme-pop .muted { margin: 2px 0 10px; }
+.theme-pop-title { margin: 0 0 10px; font-weight: 700; color: var(--ink); }
 /* Cada cor com um painelzinho nas cores dela (18/12/2026, pedido do dono): as variáveis vêm de .mini-<tema>. */
 .theme-list { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .theme-opt { display: flex; flex-direction: column; gap: 6px; width: 100%; padding: 6px; border: 1px solid var(--line);

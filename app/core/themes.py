@@ -9,13 +9,13 @@ continuam com o mesmo significado em todos.
 DEFAULT_THEME = "azul"
 
 # chave: nome que aparece na escolha. As cores ficam no app.css (html[data-theme] e .mini-<chave>).
-THEMES: dict[str, str] = {
+THEMES: dict[str, str] = {  # ordem da escolha, 2 por linha (pedido do dono, 18/12/2026)
     "azul": "Azul",
-    "roxo": "Roxo",
+    "claro": "Branco",
     "petroleo": "Verde",
     "cinza": "Cinza",
+    "roxo": "Roxo",
     "preto": "Preto",
-    "claro": "Branco",
 }
 
 
