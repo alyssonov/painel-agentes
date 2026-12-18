@@ -853,3 +853,31 @@ document.addEventListener("keydown", function (e) {
   var w = Math.round(chip.getBoundingClientRect().width);
   if (w > 0) form.style.setProperty("--search-w", w + "px");
 })();
+
+/* Meta do mês: "Mudar a meta" troca o valor da meta pelo campo, no mesmo lugar (pedido do dono, 18/12/2026). */
+(function () {
+  function toggle(part, editing) {
+    var target = part.querySelector(".goal-target");
+    var form = part.querySelector(".goal-inline-form");
+    var btn = part.querySelector("[data-goal-edit]");
+    if (!target || !form) return;
+    target.hidden = editing;
+    form.hidden = !editing;
+    if (btn) btn.hidden = editing;
+    if (editing) {
+      var input = form.querySelector("input[name=meta]");
+      if (input) { input.focus(); input.select(); }
+    }
+  }
+  document.addEventListener("click", function (event) {
+    var edit = event.target.closest("[data-goal-edit]");
+    if (edit) { toggle(edit.closest(".goal-part"), true); return; }
+    var cancel = event.target.closest("[data-goal-cancel]");
+    if (cancel) toggle(cancel.closest(".goal-part"), false);
+  });
+  document.addEventListener("keydown", function (event) {
+    if (event.key !== "Escape") return;
+    var form = event.target.closest && event.target.closest(".goal-inline-form");
+    if (form) toggle(form.closest(".goal-part"), false);
+  });
+})();

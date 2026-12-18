@@ -2015,3 +2015,25 @@ a.store-chip:hover, a.store-chip:focus-visible { border-color: var(--accent); co
 .goal-bar.bar-ok::-moz-progress-bar { background: var(--ok-bar); }
 .goal-bar.bar-warn::-webkit-progress-value { background: var(--warn-bar); }
 .goal-bar.bar-warn::-moz-progress-bar { background: var(--warn-bar); }
+/* Campo da meta no lugar do valor (pedido do dono, 18/12/2026). */
+.goal-of { display: inline-flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+.goal-inline-form { display: inline-flex; align-items: center; gap: 6px; }
+.goal-inline-form[hidden] { display: none; }
+.goal-inline-form .input-group { height: 32px; }
+.goal-inline-form .input-group input { width: 120px; padding: 0 8px; }
+.link-btn-plain { background: none; border: 0; padding: 0; cursor: pointer; font-family: inherit; }
+.link-btn-plain[hidden] { display: none; }
+.goal-inline-form .input-group { height: 28px; border-radius: 7px; }
+.goal-inline-form .input-group .addon { padding: 0 7px; font-size: 12.5px; }
+.goal-inline-form .input-group input { width: 96px; font-size: 13.5px; padding: 0 6px; }
+.goal-inline-form .btn-sm { height: 28px; padding: 0 10px; font-size: 12.5px; }
+/* enquanto edita, o selo do ritmo sai para o campo caber na linha */
+.goal-split:has(.goal-inline-form:not([hidden])) > .pill { display: none; }
+/* Selo do ritmo ao lado da % (pedido do dono, 18/12/2026). */
+.goal-right { display: inline-flex; align-items: center; gap: 8px; }
+.goal-combo .goal-head { align-items: center; }
+.goal-combo .goal-head .card-title { margin: 0; }
+.goal-combo .goal-more { margin-top: 6px; }
+/* Barras: título, barra e linhas juntos, no meio de cada metade (sem o vão entre o título e a barra) —
+   o canto de baixo fica livre para o botão do assistente (pedido do dono, 18/12/2026). */
+.ov-grid #meta .goal-part .goal-head { margin-bottom: 0; }

@@ -31,4 +31,4 @@ def test_visao_geral_mostra_o_ponto_de_equilibrio(logged_client, db):
     be = break_even_view(db, local_today())
     assert be is not None and be.expenses >= 1_000_00 and be.target and be.contribution_pct > 0
     html = logged_client.get("/").text
-    assert "Ponto de equilíbrio" in html and "Ver o DRE do mês" in html
+    assert "Ponto de equilíbrio" in html and "Ver o DRE" in html
