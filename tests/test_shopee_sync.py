@@ -407,3 +407,35 @@ def test_shopee_sem_documento_fica_em_aberto_mesmo_faturado_no_olist(db, monkeyp
     columns = {c.status: c for c in dashboard._shipment_cards(db, None)[0]}
     assert sorted(c.external_id for c in columns[KanbanStatus.TO_PICK].orders) == ["NAO-ORGANIZADO", "SEM-DOC"]
     assert sorted(c.external_id for c in columns[KanbanStatus.PACKED].orders) == ["COM-DOC", "ML1"]
+
+
+def test_shopee_documento_que_deixou_de_estar_pronto_volta_para_em_aberto(db):
+    """18/12/2026: pedido que esteve "Embalado" e a Shopee responde com outra recusa (não só
+    "should_print_first") volta para Em aberto; sem resposta, fica como estava."""
+    from app.sync.shopee_sync import _sync_documents
+    now = utcnow()
+    for ref in ("VOLTOU", "PRONTO", "SEM-RESPOSTA"):
+        db.add(Shipment(channel=Channel.SHOPEE, shipment_id=ref, order_ref=ref, status="ready_to_ship",
+                        substatus="printed", checked_at=now, dispatch_deadline=now + timedelta(hours=10)))
+    db.commit()
+
+    class Labels:
+        def document_status(self, orders):
+            return {"VOLTOU": "NOT_CREATED", "PRONTO": "READY"}
+
+    _sync_documents(db, Labels())
+    rows = {r.order_ref: r.substatus for r in db.scalars(select(Shipment))}
+    assert rows == {"VOLTOU": "arranged", "PRONTO": "printed", "SEM-RESPOSTA": "printed"}
+
+
+def test_shopee_qualquer_recusa_do_documento_e_nao_gerado():
+    """get_shipping_document_result: qualquer fail_error = documento não está pronto."""
+    from app.integrations.shopee.labels import ShopeeLabels
+    labels = ShopeeLabels.__new__(ShopeeLabels)
+    replies = iter([{"response": {"result_list": [{"order_sn": "A", "suggest_shipping_document_type": "THERMAL_AIR_WAYBILL"},
+                                                  {"order_sn": "B", "suggest_shipping_document_type": "THERMAL_AIR_WAYBILL"}]}},
+                    {"response": {"result_list": [{"order_sn": "A", "fail_error": "logistics.package_can_not_print"},
+                                                  {"order_sn": "B", "status": "READY"}]}}])
+    labels._send = lambda *a, **k: None
+    labels._json = lambda _r: next(replies)["response"]
+    assert labels.document_status([{"order_sn": "A"}, {"order_sn": "B"}]) == {"A": "NOT_CREATED", "B": "READY"}

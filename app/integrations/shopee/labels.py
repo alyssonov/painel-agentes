@@ -117,7 +117,10 @@ class ShopeeLabels:
                     continue
                 if row.get("status"):
                     out[sn] = str(row["status"])
-                elif row.get("fail_error") == "logistics.shipping_document_should_print_first":
+                elif row.get("fail_error"):
+                    # Qualquer recusa (ainda não gerado, documento vencido, envio reorganizado...) = não está
+                    # pronto. Antes só "should_print_first" contava, e um pedido que já esteve "Embalado"
+                    # ficava assim mesmo voltando a "Em aberto" na Shopee (18/12/2026).
                     out[sn] = "NOT_CREATED"
         return out
 

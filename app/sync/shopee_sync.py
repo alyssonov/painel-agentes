@@ -251,6 +251,8 @@ def _sync_documents(db: Session, labels: "ShopeeLabels") -> int:
         if found == "READY":
             row.substatus = "printed"
         elif found is not None:
+            if row.substatus == "printed":
+                logger.info("Pedido %s da Shopee voltou para Em aberto (documento: %s).", row.order_ref, found)
             row.substatus = "arranged"
     return len(status)
 
