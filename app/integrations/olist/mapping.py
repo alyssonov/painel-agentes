@@ -121,3 +121,54 @@ def product_cost(precos: dict | None) -> int | None:
 
 def invoice_status_label(situacao) -> str:
     return INVOICE_STATUS_LABELS.get(to_int(situacao), f"Situação {situacao}")
+
+
+def _clean(value, size: int) -> str | None:
+    text = str(value or "").strip()
+    return text[:size] or None
+
+
+def _scaled(value, factor: int) -> int | None:
+    """Número do Olist (kg ou cm, com casas decimais) em gramas/milímetros; 0 ou vazio = não informado."""
+    try:
+        number = float(value)
+    except (TypeError, ValueError):
+        return None
+    return round(number * factor) if number > 0 else None
+
+
+def product_record_fields(detail: dict) -> dict:
+    """Campos da ficha do produto a partir do detalhe GET /produtos/{id}.
+
+    Swagger oficial consultado em 21/12/2026
+    (https://api.tiny.com.br/public-api/v3/swagger/swagger.json, "Obter produto"): descricao, unidade,
+    ncm, gtin, origem, categoria{nome, caminhoCompleto}, dimensoes{largura, altura, comprimento (cm),
+    pesoLiquido, pesoBruto (kg)}, kit[{produto{sku}, quantidade}], descricaoComplementar.
+    """
+    dims = detail.get("dimensoes") or {}
+    category = detail.get("categoria") or {}
+    kit = []
+    for part in detail.get("kit") or []:
+        sku = _clean(((part or {}).get("produto") or {}).get("sku"), 64)
+        try:
+            qty = float((part or {}).get("quantidade") or 0)
+        except (TypeError, ValueError):
+            qty = 0
+        if sku and qty > 0:
+            kit.append({"sku": sku, "qty": int(qty) if qty.is_integer() else qty})
+    origin = _clean(detail.get("origem"), 1)
+    return {
+        "name": _clean(detail.get("descricao"), 255),
+        "unit": _clean(detail.get("unidade"), 10),
+        "ncm": "".join(ch for ch in str(detail.get("ncm") or "") if ch.isdigit())[:8] or None,
+        "gtin": "".join(ch for ch in str(detail.get("gtin") or "") if ch.isdigit())[:14] or None,
+        "origin": origin if origin and origin.isdigit() else None,
+        "category": _clean(category.get("caminhoCompleto") or category.get("nome"), 255) if isinstance(category, dict) else None,
+        "weight_net_g": _scaled(dims.get("pesoLiquido"), 1000),
+        "weight_gross_g": _scaled(dims.get("pesoBruto"), 1000),
+        "width_mm": _scaled(dims.get("largura"), 10),
+        "height_mm": _scaled(dims.get("altura"), 10),
+        "length_mm": _scaled(dims.get("comprimento"), 10),
+        "kit": kit,
+        "description": _clean(detail.get("descricaoComplementar"), 10000),
+    }

@@ -11,8 +11,21 @@ from app.core.permissions import FINANCE, PRODUCTS
 from app.core.timeutil import local_today, to_local
 from app.models import Listing, Product
 from app.models.product_extra import ProductExtra
+from app.models.product_record import ProductRecord
+from app.core.db import utcnow
 from app.models.user import User
 from app.services.pricing_calc import parse_money
+from app.services.product_records import (
+    FIELDS,
+    ORIGINS,
+    copy_from_olist,
+    differences,
+    form_values,
+    missing,
+)
+from app.services.product_records import show as show_record
+from app.services.product_records import snapshot as record_snapshot
+from app.services.product_records import update_from_form
 from app.services.products import (
     COST_DIFF_PCT,
     FILTERS,
@@ -34,7 +47,7 @@ from app.services.products import (
 )
 from app.web.auth import current_user, verify_csrf
 from app.web.templating import flash, render
-from app.core.text import plural
+from app.core.text import plural, plural_words
 
 router = APIRouter(prefix="/produtos")
 
@@ -198,6 +211,7 @@ def product_page(request: Request, product_id: int, db: Session = Depends(get_db
         flash(request, "Produto não encontrado.", "erro")
         return RedirectResponse("/produtos", status_code=303)
     extra = db.scalar(select(ProductExtra).where(ProductExtra.product_id == product.id))
+    record = db.scalar(select(ProductRecord).where(ProductRecord.product_id == product.id))
     return render(request, "product.html", {
         "olist_brand": product.brand, "listing_brand": listing_brands(db).get(product.id),
         "p": product, "e": extra, "stock": latest_stock(db).get(product.id),
@@ -205,6 +219,10 @@ def product_page(request: Request, product_id: int, db: Session = Depends(get_db
         "cost_at": to_local(extra.onix_cost_at).strftime("%d/%m/%Y") if extra and extra.onix_cost_at else None,
         "ml_compat": _ml_compat(db, product.id),
         "photos": _photos(db, product),
+        "rec": record, "rec_form": form_values(record), "rec_diff": {d["key"]: d for d in differences(record)},
+        "rec_missing": missing(record) if record else [], "rec_fields": FIELDS, "origins": ORIGINS,
+        "rec_show": show_record,
+        "rec_read_at": to_local(record.olist_read_at).strftime("%d/%m/%Y %H:%M") if record and record.olist_read_at else None,
     }, db=db)
 
 
@@ -266,3 +284,59 @@ async def save_product(request: Request, product_id: int, db: Session = Depends(
     flash(request, "Cadastro salvo (só no Gerente do Ano; o Olist não foi alterado)." if after != before
           else "Nada mudou.")
     return RedirectResponse(f"/produtos/{product_id}", status_code=303)
+
+
+# --- Ficha do produto (Etapa 1 do plano de trocar o Olist, 21/12/2026) ---------------------
+
+@router.post("/{product_id}/ficha", dependencies=[Depends(verify_csrf)])
+async def save_record(request: Request, product_id: int, db: Session = Depends(get_db),
+                      user: User = Depends(current_user)):
+    """Salva a ficha do produto. Fica só no Gerente do Ano: o Olist não recebe nada."""
+    product = db.get(Product, product_id)
+    record = db.scalar(select(ProductRecord).where(ProductRecord.product_id == product_id)) if product else None
+    if record is None:
+        flash(request, "A ficha deste produto ainda não foi lida do Olist. Tente de novo em alguns minutos.", "erro")
+        return RedirectResponse(f"/produtos/{product_id}" if product else "/produtos", status_code=303)
+    form = await request.form()
+    before = record_snapshot(record)
+    errors = update_from_form(record, form, utcnow())
+    known = set(db.scalars(select(Product.sku)))
+    unknown = [p["sku"] for p in record.kit if p["sku"] not in known]
+    if unknown:
+        errors.append("Kit: não achei " + plural_words(len(unknown), "o SKU", "os SKUs") + " "
+                      + ", ".join(unknown[:3]) + " nos produtos.")
+    if any(p["sku"] == product.sku for p in record.kit):
+        errors.append("Kit: o produto não pode ser peça dele mesmo.")
+    if errors:
+        db.rollback()
+        flash(request, " ".join(errors), "erro")
+        return RedirectResponse(f"/produtos/{product_id}#ficha", status_code=303)
+    after = record_snapshot(record)
+    if after != before:
+        audit.record(db, actor=f"user:{user.id}", event="produto.ficha_alterada", target_type="produto",
+                     target_id=product.id, details=audit.changes(before, after))
+        db.commit()
+        flash(request, "Ficha salva (só no Gerente do Ano; o Olist não foi alterado).")
+    else:
+        db.rollback()
+        flash(request, "Nada mudou.")
+    return RedirectResponse(f"/produtos/{product_id}#ficha", status_code=303)
+
+
+@router.post("/{product_id}/ficha/olist", dependencies=[Depends(verify_csrf)])
+def record_from_olist(request: Request, product_id: int, db: Session = Depends(get_db),
+                      user: User = Depends(current_user)):
+    """Põe na ficha o que o Olist tem hoje (só lê a cópia já guardada; não chama o Olist)."""
+    record = db.scalar(select(ProductRecord).where(ProductRecord.product_id == product_id))
+    if record is None:
+        flash(request, "A ficha deste produto ainda não foi lida do Olist.", "erro")
+        return RedirectResponse("/produtos", status_code=303)
+    before = record_snapshot(record)
+    if copy_from_olist(record, utcnow()):
+        audit.record(db, actor=f"user:{user.id}", event="produto.ficha_igual_olist", target_type="produto",
+                     target_id=product_id, details=audit.changes(before, record_snapshot(record)))
+        db.commit()
+        flash(request, "A ficha agora está igual ao Olist.")
+    else:
+        flash(request, "A ficha já estava igual ao Olist.")
+    return RedirectResponse(f"/produtos/{product_id}#ficha", status_code=303)

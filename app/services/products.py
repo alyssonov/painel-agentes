@@ -27,7 +27,8 @@ PAGE = 50
 FILTERS = {"": "Todos", "sem_compat": "Sem compatibilidade", "abaixo_minimo": "Abaixo do estoque mínimo",
            "custo_diferente": "Custo do Olist desatualizado (diferente do Onix)", "sem_marca": "Sem marca",
            "sem_fornecedor": "Sem fornecedor", "sem_custo": "Sem custo (nem no Olist nem no Onix)",
-           "nao_achado_onix": "Não achado no Onix"}
+           "nao_achado_onix": "Não achado no Onix", "ficha_diferente": "Ficha diferente do Olist",
+           "ficha_incompleta": "Ficha incompleta (sem NCM, origem, peso ou medidas)"}
 NO_BRAND = "__sem__"  # valor do filtro de marca para "sem marca"
 COST_DIFF_PCT = 5.0  # acima disso, avisa que o custo do Onix e o do Olist não batem
 
@@ -201,6 +202,14 @@ def list_products(db: Session, q: str = "", flt: str = "", brand: str = "") -> l
         rows = [r for r in rows if r.missing_cost]
     elif flt == "nao_achado_onix":
         rows = [r for r in rows if r.extra and r.extra.onix_found is False]
+    elif flt in ("ficha_diferente", "ficha_incompleta"):
+        from app.services.product_records import differences, missing, records_by_product
+        records = records_by_product(db)
+        if flt == "ficha_diferente":
+            rows = [r for r in rows if differences(records.get(r.product.id))]
+        else:
+            # Sem ficha ainda = o Olist ainda não foi lido: não conta como incompleta.
+            rows = [r for r in rows if r.product.id in records and missing(records[r.product.id])]
     return rows
 
 

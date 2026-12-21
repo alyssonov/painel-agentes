@@ -164,6 +164,12 @@ automáticas, nada manual).
   `ano_<ano>_ml|shopee`). Contas em `app/services/year_report.py` (custo da época, kit "2x123/1x456",
   impostos — com alíquota (%) e despesa informáveis mês a mês na página —, outros custos, publicidade e despesas). Publicidade do ML pela **fatura** (`ads_billing`, encargo PADS, 12 períodos,
   1 leitura por dia — as métricas do Mercado Ads só voltam 90 dias); Shopee Ads volta 6 meses (limite da API). Não mistura com `orders` (Olist).
+- **Ficha do produto** (Etapa 1 do plano de trocar o Olist, aprovada em 21/12/2026 — `docs/PLANO_SUBSTITUIR_OLIST.md`):
+  `product_records` (`app/services/product_records.py`): nome, unidade, NCM, EAN, origem, categoria, peso (g),
+  medidas (mm), kit e descrição. Nasce da leitura do detalhe do Olist (`sync_brands` → `apply_olist`) e depois é
+  editada na página do produto; as leituras seguintes só atualizam `olist_data`, e o que difere aparece como
+  "No Olist: …" (filtros "Ficha diferente do Olist" e "Ficha incompleta" em Produtos). O Olist continua sem
+  nenhuma escrita; o resto do painel ainda usa os dados de `products`.
 - **Custo na época da venda:** a sincronização do Olist guarda cada mudança de custo em
   `product_cost_changes`; comparações entre meses (ex.: "Margem caiu", `app/services/product_compare.py`)
   usam o custo da época. O Lucro real do dia a dia continua com o custo de hoje.

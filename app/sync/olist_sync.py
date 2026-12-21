@@ -28,12 +28,14 @@ from app.integrations.olist.mapping import (
     order_status_label,
     problem_note_for,
     product_cost,
+    product_record_fields,
     short_customer_name,
     state_of,
     to_int,
 )
 from app.models import Invoice, MarketplaceFee, Order, OrderItem, Product, ProductCostChange, StockSnapshot, SyncRun
 from app.models.enums import Provider, SyncStatus
+from app.services.product_records import apply_olist
 from app.sync.ml_payments import link_net_received
 from app.sync.olist_taxes import sync_company_fiscal, sync_invoice_taxes
 from app.sync.common import (
@@ -179,7 +181,7 @@ BRAND_BATCH = 60  # detalhes por sincronização (respeita o limite de consultas
 
 
 def sync_brands(db: Session, client: OlistClient, started: datetime, limit: int = BRAND_BATCH) -> int:
-    """Marca e foto dos produtos: lê o detalhe (GET /produtos/{id}) aos poucos, só de quem ainda não
+    """Marca, foto e ficha dos produtos: lê o detalhe (GET /produtos/{id}) aos poucos, só de quem ainda não
     foi lido ou mudou no Olist. A lista de produtos do Olist não traz a marca nem as imagens."""
     pending = list(db.scalars(select(Product).where(
         Product.olist_id.is_not(None), Product.is_demo.is_(False), Product.is_active.is_(True),
@@ -193,6 +195,10 @@ def sync_brands(db: Session, client: OlistClient, started: datetime, limit: int 
         product.image_url = photos[0] if photos else None
         product.image_urls = photos or None
         product.brand_checked_at = started
+        if detail:
+            # Ficha do produto (Etapa 1, 21/12/2026): a 1ª leitura cria a ficha; as próximas só
+            # guardam a cópia do Olist para comparar (o que foi cadastrado no painel não muda).
+            apply_olist(db, product, product_record_fields(detail), started)
     db.commit()
     return len(pending)
 

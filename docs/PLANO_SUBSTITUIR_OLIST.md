@@ -32,7 +32,13 @@ O que **ainda vem do Olist**:
 Cada etapa termina com um período de **conferência lado a lado**: o painel mostra o
 que faria e compara com o Olist. Só se passa para a próxima quando os números batem.
 
-### Etapa 1: cadastro de produtos no painel
+### Etapa 1: cadastro de produtos no painel (aprovada e entregue em 21/12/2026)
+
+> Feito: "Ficha do produto" na página de cada produto (`product_records`), importada do detalhe do
+> Olist e editável; cada campo diferente do Olist aparece marcado, com o botão "Usar o do Olist";
+> filtros "Ficha diferente do Olist" e "Ficha incompleta" em Produtos. Fotos e custo continuam onde
+> estavam (fotos do Olist; custo no cadastro complementar). Falta: cadastrar produto que não existe
+> no Olist (fica para quando o Olist for desligado).
 
 - **O que muda:** o painel passa a ter o cadastro completo (SKU, nome, kits e
   composição, código de barras, peso, medidas, fotos, NCM, origem, custo).

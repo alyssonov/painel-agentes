@@ -28,6 +28,70 @@
 </section>
 </div>
 
+{# Ficha do produto (Etapa 1 do plano de trocar o Olist, 21/12/2026): importada do Olist, editada aqui. #}
+<section class="card" id="ficha" aria-labelledby="ficha-title">
+  <h2 id="ficha-title" class="card-title">Ficha do produto</h2>
+  {% if not rec %}
+  <p class="muted small">A ficha aparece aqui assim que o painel ler este produto no Olist (leva alguns minutos).</p>
+  {% else %}
+  <p class="muted small">Fica no Gerente do Ano; o Olist continua igual.{% if rec_read_at %} Comparada com o Olist em {{ rec_read_at }}.{% endif %}</p>
+  {% if rec_diff %}
+  <div class="notice small ficha-notice">
+    <p><strong>{{ rec_diff|length|plural('campo diferente', 'campos diferentes') }} do Olist</strong> (marcados abaixo).</p>
+    {% if can('editar_produtos') %}
+    <form method="post" action="/produtos/{{ p.id }}/ficha/olist">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <button class="btn btn-sm" type="submit">Usar o do Olist</button>
+    </form>
+    {% endif %}
+  </div>
+  {% endif %}
+  {% if rec_missing %}<p class="small"><span class="badge badge-atencao">Falta</span> {{ rec_missing|join(', ') }}</p>{% endif %}
+  {% if can('editar_produtos') %}
+  <form method="post" action="/produtos/{{ p.id }}/ficha" class="team-form" data-salvar>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    {% macro diff(key) %}{% if key in rec_diff %}<span class="ficha-diff">No Olist: {{ rec_diff[key].olist }}</span>{% endif %}{% endmacro %}
+    <label class="field"><span>Nome</span><input type="text" name="name" value="{{ rec_form.name }}" maxlength="255" required>{{ diff('name') }}</label>
+    <div class="extra-groups">
+      <fieldset class="extra-group">
+        <legend>Nota fiscal</legend>
+        <div class="extra-pair">
+          <label class="field"><span>NCM</span><input type="text" inputmode="numeric" name="ncm" value="{{ rec_form.ncm }}" placeholder="ex.: 87141000">{{ diff('ncm') }}</label>
+          <label class="field"><span>Unidade</span><input type="text" name="unit" value="{{ rec_form.unit }}" maxlength="10" placeholder="UN">{{ diff('unit') }}</label>
+        </div>
+        <label class="field"><span>Origem</span>
+          <select name="origin"><option value="">—</option>{% for k, label in origins.items() %}<option value="{{ k }}"{% if rec_form.origin == k %} selected{% endif %}>{{ label }}</option>{% endfor %}</select>{{ diff('origin') }}</label>
+        <label class="field"><span>Código de barras (EAN)</span><input type="text" inputmode="numeric" name="gtin" value="{{ rec_form.gtin }}" maxlength="20">{{ diff('gtin') }}</label>
+        <label class="field"><span>Categoria</span><input type="text" name="category" value="{{ rec_form.category }}" maxlength="255">{{ diff('category') }}</label>
+      </fieldset>
+      <fieldset class="extra-group">
+        <legend>Peso e medidas da embalagem</legend>
+        <div class="extra-pair">
+          <label class="field"><span>Peso bruto (kg)</span><input type="text" inputmode="decimal" name="weight_gross_g" value="{{ rec_form.weight_gross_g }}" placeholder="ex.: 0,350">{{ diff('weight_gross_g') }}</label>
+          <label class="field"><span>Peso líquido (kg)</span><input type="text" inputmode="decimal" name="weight_net_g" value="{{ rec_form.weight_net_g }}" placeholder="ex.: 0,300">{{ diff('weight_net_g') }}</label>
+        </div>
+        <div class="ficha-sizes">
+          <label class="field"><span>Largura (cm)</span><input type="text" inputmode="decimal" name="width_mm" value="{{ rec_form.width_mm }}">{{ diff('width_mm') }}</label>
+          <label class="field"><span>Altura (cm)</span><input type="text" inputmode="decimal" name="height_mm" value="{{ rec_form.height_mm }}">{{ diff('height_mm') }}</label>
+          <label class="field"><span>Comprimento (cm)</span><input type="text" inputmode="decimal" name="length_mm" value="{{ rec_form.length_mm }}">{{ diff('length_mm') }}</label>
+        </div>
+        <label class="field"><span>Kit <span class="muted small">(uma peça por linha: quantidade x SKU; vazio = não é kit)</span></span>
+          <textarea name="kit" rows="3" placeholder="2 x 12901">{{ rec_form.kit }}</textarea>{{ diff('kit') }}</label>
+      </fieldset>
+    </div>
+    <label class="field"><span>Descrição</span><textarea name="description" rows="4" maxlength="10000">{{ rec_form.description }}</textarea>{% if 'description' in rec_diff %}<span class="ficha-diff">A descrição do Olist é diferente.</span>{% endif %}</label>
+    <div class="actions"><button class="btn btn-primary" type="submit">Salvar a ficha</button></div>
+  </form>
+  {% else %}
+  <dl class="facts">
+    {% for key, label in rec_fields if key != 'description' %}
+    <div><dt>{{ label }}</dt><dd>{{ rec_show(key, rec[key]) }}{% if key in rec_diff %} <span class="ficha-diff">No Olist: {{ rec_diff[key].olist }}</span>{% endif %}</dd></div>
+    {% endfor %}
+  </dl>
+  {% endif %}
+  {% endif %}
+</section>
+
 <section class="card" aria-labelledby="extra-title">
   <h2 id="extra-title" class="card-title">Cadastro complementar</h2>
   <p class="muted small">Fica só no Gerente do Ano. O Olist continua igual.</p>

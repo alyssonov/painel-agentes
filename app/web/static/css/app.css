@@ -2062,3 +2062,11 @@ a.store-chip:hover, a.store-chip:focus-visible { border-color: var(--accent); co
 .goal-title-wrap { min-width: 0; }
 .goal-combo .goal-head .goal-title-wrap .goal-title { min-height: 28px; }
 .goal-combo .goal-title-wrap .card-sub { margin-top: 0; }
+/* Ficha do produto (Etapa 1 do plano de trocar o Olist, 21/12/2026) */
+.ficha-notice { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin: 10px 0; }
+.ficha-notice p { margin: 0; }
+.ficha-diff { display: block; margin-top: 4px; font-size: 12.5px; font-weight: 600; color: var(--warn); }
+.ficha-sizes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+#ficha .extra-group { min-width: 0; }
+#ficha .field input { min-width: 0; width: 100%; box-sizing: border-box; }
+@media (max-width: 560px) { .ficha-sizes { grid-template-columns: 1fr; } }
