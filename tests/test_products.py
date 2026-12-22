@@ -155,3 +155,10 @@ def test_coluna_codigo_em_produtos(logged_client, db):
     html = logged_client.get("/produtos").text
     assert ">Código<" in html and "BX-4471" in html and "Compatível com" not in html
     assert "Retentor de bengala" in logged_client.get("/produtos?busca=bx-4471").text  # busca pelo código
+
+
+def test_filtro_de_estoque(db):
+    _product(db, sku="COM-1", stock=4)
+    _product(db, sku="ZERO-1", stock=0)
+    assert [r.product.sku for r in list_products(db, flt="estoque_zerado")] == ["ZERO-1"]
+    assert [r.product.sku for r in list_products(db, flt="com_estoque")] == ["COM-1"]

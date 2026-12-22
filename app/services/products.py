@@ -24,7 +24,8 @@ from app.services.pricing_calc import parse_money
 from app.services.search import matches, normalize, terms
 
 PAGE = 50
-FILTERS = {"": "Todos", "sem_compat": "Sem compatibilidade", "abaixo_minimo": "Abaixo do estoque mínimo",
+FILTERS = {"": "Todos", "estoque_zerado": "Apenas estoque zerado",
+           "com_estoque": "Apenas com estoque disponível", "sem_compat": "Sem compatibilidade", "abaixo_minimo": "Abaixo do estoque mínimo",
            "custo_diferente": "Custo do Olist desatualizado (diferente do Onix)", "sem_marca": "Sem marca",
            "sem_fornecedor": "Sem fornecedor", "sem_custo": "Sem custo (nem no Olist nem no Onix)",
            "nao_achado_onix": "Não achado no Onix", "ficha_diferente": "Ficha diferente do Olist",
@@ -188,7 +189,11 @@ def list_products(db: Session, q: str = "", flt: str = "", brand: str = "") -> l
         rows = [r for r in rows if not r.brand]
     elif brand:
         rows = [r for r in rows if r.brand and normalize(r.brand) == normalize(brand)]
-    if flt == "sem_compat":
+    if flt == "estoque_zerado":  # disponível = saldo do Olist menos o reservado (pedido do dono, 22/12/2026)
+        rows = [r for r in rows if r.stock is not None and r.stock <= 0]
+    elif flt == "com_estoque":
+        rows = [r for r in rows if r.stock is not None and r.stock > 0]
+    elif flt == "sem_compat":
         rows = [r for r in rows if not (r.extra and r.extra.compatibility)]
     elif flt == "abaixo_minimo":
         rows = [r for r in rows if r.below_min]
