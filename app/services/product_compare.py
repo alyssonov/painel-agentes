@@ -12,7 +12,7 @@ from sqlalchemy.orm import Session, selectinload
 
 from app.core.alerts import AlertSpec
 from app.core.db import utcnow
-from app.core.money import format_brl
+from app.core.money import format_brl, format_pct
 from app.core.text import plural
 from app.core.timeutil import local_day_bounds_utc, local_today
 from app.models import Order, OrderItem, ProductCostChange
@@ -180,7 +180,7 @@ def _month_bounds() -> tuple[datetime, datetime, datetime]:
 
 
 def _pct(a: float, b: float) -> str:
-    return f"{a:.1f}%".replace(".", ",") + " para " + f"{b:.1f}%".replace(".", ",")
+    return format_pct(a) + " para " + format_pct(b)
 
 
 def _reasons(before: Stat, now: Stat) -> list[str]:

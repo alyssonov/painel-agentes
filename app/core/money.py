@@ -11,7 +11,15 @@ def format_brl(cents: int, *, with_symbol: bool = True) -> str:
 
 
 def format_pct(value: float | None, digits: int = 1) -> str:
-    """Formata porcentagem no padrão brasileiro. Ex.: 18.25 -> '18,3%'."""
+    """Formata porcentagem no padrão brasileiro. Ex.: 18.25 -> '18,3%'; 18.0 -> '18%'.
+
+    Sem a vírgula quando a casa decimal é zero (pedido do dono em 30/12/2026).
+    """
     if value is None:
         return "—"
-    return f"{value:.{digits}f}%".replace(".", ",")
+    text = f"{value:.{digits}f}"
+    if "." in text:
+        text = text.rstrip("0").rstrip(".")
+    if text in ("-0", ""):
+        text = "0"
+    return f"{text}%".replace(".", ",")

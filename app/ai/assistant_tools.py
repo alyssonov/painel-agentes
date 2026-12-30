@@ -19,7 +19,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.agents.config import has_real_data
-from app.core.money import format_brl
+from app.core.money import format_brl, format_pct
 from app.core.permissions import AGENTS, FINANCE
 from app.core.timeutil import local_day_bounds_utc, local_today, to_local
 from app.models import Action, Alert, Claim, PurchaseOrder, Question
@@ -48,7 +48,7 @@ def _brl(cents: int | None) -> str | None:
 
 
 def _pct(value: float | None) -> str | None:
-    return f"{value:.1f}%".replace(".", ",") if value is not None else None
+    return format_pct(value) if value is not None else None
 
 
 def _period(inp: dict) -> tuple[date, date]:
