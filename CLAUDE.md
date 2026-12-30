@@ -213,7 +213,7 @@ automáticas, nada manual).
   único:** o tema claro foi removido em 01/12/2026 (decisão do dono, para
   reforçar a identidade). **Cores por pessoa (17/12/2026, pedido do dono):** além do padrão
   Azul, cada pessoa pode escolher no botão de paleta do topo um destes temas (nomes curtos, Oceano
-  removido e Cinza incluído em 18/12/2026, pedido do dono): Roxo, Verde, Cinza, Preto e Branco, e desde 30/12/2026 também **Noite** (preto azulado com azul elétrico `#1E6BFF`, variação 45 das prévias, pedido do dono; botões marcados e principais em cinza `#2C2F34` com texto branco) — cada um com um
+  removido e Cinza incluído em 18/12/2026, pedido do dono): Roxo, Verde, Cinza, Preto e Branco, e desde 30/12/2026 também **Noite** (preto azulado com azul elétrico `#1E6BFF`, variação 45 das prévias, pedido do dono; botões marcados, principais e o item marcado do menu em cinza `#2C2F34` com texto branco) — cada um com um
   painelzinho de prévia na escolha (`.mini-<tema>`) (`app/core/themes.py`, `users.theme`, variáveis em
   `html[data-theme="…"]` no app.css e o símbolo em `static/img/robo-<tema>.svg`). As cores de aviso mantêm o
   significado em todos. Não criar outros temas sem pedido do dono. Fundo `--bg #0A101C`, cards

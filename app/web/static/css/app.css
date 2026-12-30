@@ -2147,3 +2147,5 @@ html[data-theme="noite"] .seg.is-active, html[data-theme="noite"] .chip-btn.is-a
 html[data-theme="noite"] .sdp-tabs button[aria-pressed="true"], html[data-theme="noite"] .btn-primary {
   background: var(--btn-gray); border-color: transparent; color: var(--ink); }
 html[data-theme="noite"] .btn-primary:hover { background: var(--btn-gray-hover); }
+html[data-theme="noite"] .nav-item.is-active, html[data-theme="noite"] .nav-item.is-active .icon { background: var(--btn-gray); color: var(--ink); }
+html[data-theme="noite"] .nav-item.is-active .icon { background: none; }
