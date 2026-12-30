@@ -202,3 +202,16 @@ def test_cada_tema_tem_cores_e_simbolo():
         assert f".mini-{key} " in css  # painelzinho de prévia na escolha
         if key != DEFAULT_THEME:
             assert f'html[data-theme="{key}"]' in css and Path(f"app/web/static/img/robo-{key}.svg").exists()
+
+
+def test_data_de_hoje_no_topo_da_visao_geral():
+    """Pílula "QUA 30 DEZ" (pedido do dono, 30/12/2026): partes certas e por extenso para leitor de tela."""
+    from datetime import date
+
+    from app.core.timeutil import today_parts
+
+    t = today_parts(date(2026, 12, 30))
+    assert (t["weekday"], t["day"], t["month"]) == ("QUA", 30, "DEZ")
+    assert t["label"] == "Quarta-feira, 30 de dezembro de 2026"
+    s = today_parts(date(2027, 3, 6))
+    assert (s["weekday"], s["month"]) == ("SÁB", "MAR")

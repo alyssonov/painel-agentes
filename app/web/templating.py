@@ -2,6 +2,7 @@
 
 import time
 from app.core.themes import THEMES, theme_of
+from app.core.timeutil import today_parts
 from pathlib import Path
 from typing import Any
 
@@ -71,6 +72,8 @@ def overall_reputation_tone(ml_label: str | None, shopee_level: int | None) -> s
 
 templates.env.filters["rep_tone"] = reputation_tone
 templates.env.globals["overall_reputation_tone"] = overall_reputation_tone
+# Data de hoje no fuso da loja (pílula "QUA 30 DEZ" no topo da Visão geral, 30/12/2026).
+templates.env.globals["today_parts"] = today_parts
 
 # Menu lateral agrupado por área: (título do grupo ou None, [(endereço, nome, ícone), ...]).
 # Só entram páginas que existem de verdade (nada de telas vazias "em breve").

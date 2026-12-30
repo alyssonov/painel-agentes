@@ -2113,3 +2113,14 @@ a.store-chip:hover, a.store-chip:focus-visible { border-color: var(--accent); co
   html[data-theme="claro"] .input-group, html[data-theme="claro"] .pick-trigger { border-color: var(--line) !important; }
   html[data-theme="claro"] .card { box-shadow: var(--shadow) !important; }
 }
+
+/* Data de hoje no topo, no lugar do antigo "Minha loja" (30/12/2026): "QUA 30 DEZ" na altura da pílula da busca
+   (pedido do dono, 30/12/2026 — variação 8 das prévias, com o dia da semana abreviado). */
+.today-chip { display: inline-flex; align-items: baseline; gap: 6px; height: 32px; padding: 0 14px; border-radius: 999px;
+  background: var(--card); white-space: nowrap; flex: none; vertical-align: middle;
+  font-size: 13px; font-weight: 700; letter-spacing: .04em; line-height: 32px; font-variant-numeric: tabular-nums; }
+/* Mesmo tamanho e mesma linha de base nas três partes, para ficarem alinhadas. */
+.today-chip .today-wd { color: var(--muted); }
+.today-chip b { color: var(--ink); font-weight: 700; }
+.today-chip .today-mo { color: var(--accent-ink); }
+@media print { .today-chip { display: none; } }

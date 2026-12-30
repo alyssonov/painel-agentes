@@ -47,4 +47,26 @@ def time_ago(dt_utc: datetime | None, now: datetime | None = None) -> str:
     return "há 1 dia" if days == 1 else f"há {days} dias"
 
 
-__all__ = ["local_today", "local_day_bounds_utc", "to_local", "utcnow", "store_tz", "time_ago"]
+_WEEKDAYS_SHORT = ("SEG", "TER", "QUA", "QUI", "SEX", "SÁB", "DOM")
+_MONTHS_SHORT = ("JAN", "FEV", "MAR", "ABR", "MAI", "JUN", "JUL", "AGO", "SET", "OUT", "NOV", "DEZ")
+_WEEKDAYS_LONG = ("segunda-feira", "terça-feira", "quarta-feira", "quinta-feira", "sexta-feira", "sábado", "domingo")
+_MONTHS_LONG = ("janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro",
+                "outubro", "novembro", "dezembro")
+
+
+def today_parts(day: date | None = None) -> dict:
+    """Partes da data de hoje (fuso da loja) para a pílula do topo da Visão geral: "QUA 30 DEZ".
+
+    `label` é a data por extenso, para leitores de tela e para a dica ao passar o mouse.
+    """
+    day = day or local_today()
+    return {
+        "weekday": _WEEKDAYS_SHORT[day.weekday()],
+        "day": day.day,
+        "month": _MONTHS_SHORT[day.month - 1],
+        "label": f"{_WEEKDAYS_LONG[day.weekday()].capitalize()}, {day.day} de {_MONTHS_LONG[day.month - 1]} de {day.year}",
+        "iso": day.isoformat(),
+    }
+
+
+__all__ = ["local_today", "local_day_bounds_utc", "to_local", "utcnow", "store_tz", "time_ago", "today_parts"]
