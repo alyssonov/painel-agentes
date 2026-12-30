@@ -49,7 +49,7 @@
             </div>
           </form>
         </details>
-        {% set t = today_parts() %}<time class="today-chip" datetime="{{ t.iso }}" title="{{ t.label }}" aria-label="Hoje: {{ t.label }}"><span class="today-wd">{{ t.weekday }}</span><b>{{ t.day }}</b><span class="today-mo">{{ t.month }}</span></time>
+        {% set t = today_parts() %}{% set t_inner %}<span class="today-wd">{{ t.weekday }}</span><b>{{ t.day }}</b><span class="today-mo">{{ t.month }}</span>{% endset %}{% if can('ver_financeiro') %}<a class="today-chip" href="/margem/recebimentos" title="{{ t.label }} · abrir Recebimentos" aria-label="Hoje: {{ t.label }}. Abrir Recebimentos"><time datetime="{{ t.iso }}">{{ t_inner }}</time></a>{% else %}<time class="today-chip" datetime="{{ t.iso }}" title="{{ t.label }}" aria-label="Hoje: {{ t.label }}">{{ t_inner }}</time>{% endif %}
         <form method="post" action="/logout">
           <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
           <button class="btn btn-ghost" type="submit" title="Sair">

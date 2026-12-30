@@ -2124,3 +2124,7 @@ a.store-chip:hover, a.store-chip:focus-visible { border-color: var(--accent); co
 .today-chip b { color: var(--ink); font-weight: 700; }
 .today-chip .today-mo { color: var(--accent-ink); }
 @media print { .today-chip { display: none; } }
+/* A data abre Recebimentos para quem pode ver o financeiro (pedido do dono, 30/12/2026). */
+a.today-chip { text-decoration: none; cursor: pointer; transition: background .15s; }
+a.today-chip time { display: inline-flex; align-items: baseline; gap: 6px; }
+a.today-chip:hover, a.today-chip:focus-visible { background: var(--card-2); }

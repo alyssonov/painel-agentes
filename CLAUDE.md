@@ -196,7 +196,7 @@ automáticas, nada manual).
   ferramenta que escreva ou fale com cliente.
   Visual (prévia 3, 04/12/2026): cabeçalho com o robô e botões em ícone; sugestões em
   lista com ícone e seta logo acima da caixa de pergunta arredondada (enviar = seta dentro dela).
-- **Topo de todas as páginas** (30/12/2026, pedido do dono): Buscar, cores, data de hoje "QUA 30 DEZ" (`today_parts` em `app/core/timeutil.py`, no lugar do antigo "Minha loja") e Sair.
+- **Topo de todas as páginas** (30/12/2026, pedido do dono): Buscar, cores, data de hoje "QUA 30 DEZ" (`today_parts` em `app/core/timeutil.py`, no lugar do antigo "Minha loja"; é botão que abre Recebimentos para quem pode ver o financeiro) e Sair.
 - **Busca geral** (17/12/2026, pedido do dono): caixa no topo, abre `/busca`
   (`app/web/routes/search.py`): TODAS as páginas e abas (`PAGES` em `app/services/search_index.py` — página nova entra lá; um teste confere), produtos, anúncios, pedidos de 90 dias, perguntas, reclamações, despesas, fornecedores, compras, tarefas, equipe e agentes, só o que a pessoa pode abrir; sugestões enquanto digita (`/busca/sugestoes`, JSON montado pelo `app.js`).
 - **Busca:** toda caixa de busca usa `app/services/search.py` (palavras em

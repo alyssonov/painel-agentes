@@ -111,6 +111,7 @@ def test_nome_da_loja_no_topo_editado_em_equipe(logged_client, db, user):
     html = logged_client.get("/").text
     # Desde 30/12/2026 o topo mostra a data de hoje no lugar do nome da loja (pedido do dono).
     assert 'class="store-chip"' not in html and 'class="today-chip"' in html
+    assert '<a class="today-chip" href="/margem/recebimentos"' in html  # a data abre Recebimentos
     # só o nome, sem mexer no @
     logged_client.post("/equipe/loja", data={"csrf_token": csrf_from(html), "name": "Atacadão", "handle": ""})
     db.expire_all()
