@@ -172,7 +172,8 @@ def test_cores_escolhidas_por_pessoa(logged_client, db, user):
     """Escolha de cores (17/12/2026): fica no usuário, troca o tema e o símbolo; padrão Azul-noite."""
     from tests.conftest import csrf_from
     html = logged_client.get("/pedidos").text
-    assert "data-theme" not in html and 'src="/static/img/robo.svg' in html and 'action="/aparencia"' in html
+    assert "data-theme" not in html and 'action="/aparencia"' in html
+    assert 'class="brand-logo"' not in html  # o robô saiu do menu (30/12/2026); fica no login, na aba e no atalho
     token = csrf_from(html)
     r = logged_client.post("/aparencia", data={"csrf_token": token, "tema": "roxo", "voltar": "/pedidos?periodo=30"},
                           follow_redirects=False)
@@ -180,7 +181,7 @@ def test_cores_escolhidas_por_pessoa(logged_client, db, user):
     db.refresh(user)
     assert user.theme == "roxo"
     roxo = logged_client.get("/").text
-    assert '<html lang="pt-BR" data-theme="roxo">' in roxo and "/static/img/robo-roxo.svg" in roxo
+    assert '<html lang="pt-BR" data-theme="roxo">' in roxo
     # Tema que não existe e endereço de fora não passam.
     r = logged_client.post("/aparencia", data={"csrf_token": token, "tema": "xyz", "voltar": "//site.com"},
                           follow_redirects=False)
