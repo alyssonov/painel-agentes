@@ -2070,3 +2070,27 @@ a.store-chip:hover, a.store-chip:focus-visible { border-color: var(--accent); co
 #ficha .extra-group { min-width: 0; }
 #ficha .field input { min-width: 0; width: 100%; box-sizing: border-box; }
 @media (max-width: 560px) { .ficha-sizes { grid-template-columns: 1fr; } }
+
+/* ===== Formato arredondado e sem bordas (30/12/2026, pedido do dono) =====
+   Vale para todos os temas: cartões com cantos bem curvos, botões, campos, menu e ícones em pílula,
+   e sem contornos (os blocos se separam pela cor do cartão contra o fundo). Só na tela: a impressão
+   continua com as bordas das regras de @media print. */
+@media screen {
+  :root { --radius-lg: 26px; --radius-md: 20px; --radius-sm: 999px; }
+  .card, .stat, .attention-item, .dispatch-card, .box, fieldset, table, .table-wrap { border-color: transparent !important; box-shadow: none !important; }
+  .card { border-radius: 26px !important; }
+  .sidebar { border-color: transparent !important; }
+  .attention-item { border-radius: 18px !important; }
+  input, select, textarea, .input-group, .btn, button, .seg, .segmented, .chip, .badge, .tag, .pill,
+  .store-chip, .topbar-search { border-radius: 999px !important; }
+  textarea { border-radius: 18px !important; }
+  input, select, textarea, .input-group, .btn, .store-chip, .topbar-search, .segmented, .pick-trigger { border-color: transparent !important; }
+  .nav-item, .page-icon, .stat-icon { border-radius: 999px !important; }
+  .nav-item.is-active::before { display: none !important; }
+  th, td, hr, .divider { border-color: transparent !important; }
+  tbody tr:nth-child(even) td { background: color-mix(in srgb, var(--ink) 2.5%, transparent); }
+  /* Tema Branco: campo branco sobre cartão branco precisa do contorno, e o cartão da sombra leve. */
+  html[data-theme="claro"] input, html[data-theme="claro"] select, html[data-theme="claro"] textarea,
+  html[data-theme="claro"] .input-group, html[data-theme="claro"] .pick-trigger { border-color: var(--line) !important; }
+  html[data-theme="claro"] .card { box-shadow: var(--shadow) !important; }
+}

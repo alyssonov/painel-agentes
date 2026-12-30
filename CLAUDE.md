@@ -216,8 +216,9 @@ automáticas, nada manual).
   painelzinho de prévia na escolha (`.mini-<tema>`) (`app/core/themes.py`, `users.theme`, variáveis em
   `html[data-theme="…"]` no app.css e o símbolo em `static/img/robo-<tema>.svg`). As cores de aviso mantêm o
   significado em todos. Não criar outros temas sem pedido do dono. Fundo `--bg #0A101C`, cards
-  `--card #111A2B` com borda `--line`, destaque azul `--accent #3B82F6`, cantos
-  12px (cards) / 8px (botões), **um espaço só entre blocos e cartões** (`--gap`, 18px — sem margem
+  `--card #111A2B`, destaque azul `--accent #3B82F6`, **formato arredondado e sem bordas** (30/12/2026,
+  pedido do dono: cartões 26px, botões/campos/menu/ícones em pílula, sem contornos nem traço no item ativo do
+  menu — bloco no fim do app.css, só na tela; no tema Branco os campos mantêm o contorno), **um espaço só entre blocos e cartões** (`--gap`, 18px — sem margem
   própria nos blocos da página; decisão de 04/12/2026), fonte **Inter** nas palavras e nos números (a mais parecida com a SF Pro da Apple, que só pode ser usada em aparelhos Apple; pedido do dono em 15/12/2026 — antes Work Sans + Archivo com o 3 da Sora; arquivos em `app/web/static/fonts/`, licença OFL — não trocar sem pedido do dono). Todas as
   cores são variáveis em `:root` no `app/web/static/css/app.css` — **nunca usar
   cor fixa** fora delas (impressão é a exceção: preto no branco).
