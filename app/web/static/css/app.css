@@ -2096,7 +2096,7 @@ a.store-chip:hover, a.store-chip:focus-visible { border-color: var(--accent); co
   .attention, .qchip, .howto-body, .qcard, .alert-task, .input-suffix, .stat-mini, .msg, .asst-sug,
   .agent-today, .export-kind, .person:not(.person-add), .cal-day:not(.is-today), .thumb { border-color: transparent !important; }
   .pf-row, .pf-step:not(.is-more), .sdp-input, .sdp-tabs, .sdp-row, .team-perms, .insight, .notice-link, .notice-line,
-  .thumb-pick, .empty-icon, .asst-fab, .card-2, .sdp-table th, .sdp-table td, .conn-banner, .tv-stat, .tv-next { border-color: transparent !important; }
+  .thumb-pick, .empty-icon, .asst-fab, .card-2, .sdp-table th, .sdp-table td, .conn-banner, .tv-stat, .tv-next, .stat-icon { border-color: transparent !important; }
   .sdp-input { border-radius: 999px !important; }
   .theme-pick > summary { border-radius: 999px !important; }
   /* Fotos dos produtos ficam com o canto de antes (8px): mais curvo cortaria pedaço do produto. */
