@@ -2088,6 +2088,19 @@ a.store-chip:hover, a.store-chip:focus-visible { border-color: var(--accent); co
   .nav-item, .page-icon, .stat-icon { border-radius: 999px !important; }
   .nav-item.is-active::before { display: none !important; }
   th, td, hr, .divider { border-color: transparent !important; }
+  /* Também sem contorno (conferido página por página em 30/12/2026): avisos, cartões de pergunta e
+     reclamação, tarefas, ajudas "Como é calculado?", pessoas da Equipe, dias do calendário etc. Ficam com
+     contorno só as janelinhas que abrem por cima (paleta, colunas, filtros), a área tracejada de soltar
+     arquivo, o cartão tracejado "Adicionar pessoa" e o dia de hoje no calendário de Recebimentos. */
+  .attention, .qchip, .howto-body, .qcard, .alert-task, .input-suffix, .stat-mini, .msg, .asst-sug,
+  .agent-today, .export-kind, .person:not(.person-add), .cal-day:not(.is-today), .thumb { border-color: transparent !important; }
+  .icon-btn, .filter-funnel { border-color: transparent !important; background: var(--card-2); }
+  /* Escolha de cores: cada opção é um cartãozinho, não pílula (a regra de botões em pílula deixava redondo). */
+  .theme-opt { border-radius: 14px !important; }
+  .qchip { background: var(--card-2); }
+  .qchip.is-active { background: var(--accent-soft); }
+  .qchip-warn { background: var(--warn-soft); }
+  .qchip-danger { background: var(--danger-soft); }
   tbody tr:nth-child(even) td { background: color-mix(in srgb, var(--ink) 2.5%, transparent); }
   /* Tema Branco: campo branco sobre cartão branco precisa do contorno, e o cartão da sombra leve. */
   html[data-theme="claro"] input, html[data-theme="claro"] select, html[data-theme="claro"] textarea,
