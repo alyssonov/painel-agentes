@@ -2076,7 +2076,8 @@ a.store-chip:hover, a.store-chip:focus-visible { border-color: var(--accent); co
    e sem contornos (os blocos se separam pela cor do cartão contra o fundo). Só na tela: a impressão
    continua com as bordas das regras de @media print. */
 @media screen {
-  :root { --radius-lg: 26px; --radius-md: 20px; --radius-sm: 999px; }
+  /* --radius-sm fica em 14px: muitos blocos usam essa variável; a pílula vai só nos seletores abaixo. */
+  :root { --radius-lg: 26px; --radius-md: 20px; --radius-sm: 14px; }
   .card, .stat, .attention-item, .dispatch-card, .box, fieldset, table, .table-wrap { border-color: transparent !important; box-shadow: none !important; }
   .card { border-radius: 26px !important; }
   .sidebar { border-color: transparent !important; }
@@ -2094,6 +2095,12 @@ a.store-chip:hover, a.store-chip:focus-visible { border-color: var(--accent); co
      arquivo, o cartão tracejado "Adicionar pessoa" e o dia de hoje no calendário de Recebimentos. */
   .attention, .qchip, .howto-body, .qcard, .alert-task, .input-suffix, .stat-mini, .msg, .asst-sug,
   .agent-today, .export-kind, .person:not(.person-add), .cal-day:not(.is-today), .thumb { border-color: transparent !important; }
+  .pf-row, .pf-step:not(.is-more), .sdp-input, .sdp-tabs, .sdp-row, .team-perms, .insight, .notice-link, .notice-line,
+  .thumb-pick, .empty-icon, .asst-fab, .card-2, .sdp-table th, .sdp-table td, .conn-banner, .tv-stat, .tv-next { border-color: transparent !important; }
+  .sdp-input { border-radius: 999px !important; }
+  .theme-pick > summary { border-radius: 999px !important; }
+  /* Fotos dos produtos ficam com o canto de antes (8px): mais curvo cortaria pedaço do produto. */
+  .thumb, .thumb img, .gallery-main, .gallery-main img, .gallery-thumb, .gallery-thumb img { border-radius: 8px !important; }
   .icon-btn, .filter-funnel { border-color: transparent !important; background: var(--card-2); }
   /* Escolha de cores: cada opção é um cartãozinho, não pílula (a regra de botões em pílula deixava redondo). */
   .theme-opt { border-radius: 14px !important; }
@@ -2101,7 +2108,6 @@ a.store-chip:hover, a.store-chip:focus-visible { border-color: var(--accent); co
   .qchip.is-active { background: var(--accent-soft); }
   .qchip-warn { background: var(--warn-soft); }
   .qchip-danger { background: var(--danger-soft); }
-  tbody tr:nth-child(even) td { background: color-mix(in srgb, var(--ink) 2.5%, transparent); }
   /* Tema Branco: campo branco sobre cartão branco precisa do contorno, e o cartão da sombra leve. */
   html[data-theme="claro"] input, html[data-theme="claro"] select, html[data-theme="claro"] textarea,
   html[data-theme="claro"] .input-group, html[data-theme="claro"] .pick-trigger { border-color: var(--line) !important; }
