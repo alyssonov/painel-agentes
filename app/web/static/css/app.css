@@ -1908,6 +1908,17 @@ html[data-theme="petroleo"], .mini-petroleo { /* 6. Verde */
   --focus: 0 0 0 3px rgba(6,182,212,0.45); --heat-0: #2B3D40; --heat-1: #225B65; --heat-2: #187A8A;
   --heat-3: #0F98AF; --heat-4: #06B6D4; --login-glow: rgba(6,182,212,0.22);
 }
+html[data-theme="noite"], .mini-noite { /* 45. Preto azulado + azul elétrico (30/12/2026) */
+  --bg: #050608; --bg-2: #090B0F; --card: #0E1116; --card-2: #181C23; --ink: #F1F3F6; --ink-2: #CFCFD4;
+  --muted: #8A909C; --line: #1C2029; --field: #181C23; --field-addon: #181C23; --accent: #1E6BFF;
+  --accent-hover: #1A5EE0; --accent-soft: rgba(30,107,255,0.15); --accent-ink: #7DA9FF; --nav-group: #7A808C;
+  --link: #7DA9FF; --on-accent: #FFFFFF; --ok: #4ADE80; --warn: #FBBF24; --danger: #F87171; --info: #7DA9FF;
+  --info-soft: rgba(30,107,255,0.13); --info-bar: #1E6BFF; --chart-1: #1E6BFF; --chart-cmp: #9A9AA2;
+  --chart-grid: #1C2029; --chart-base: #2A2F38; --neutral-bar: #3A3A40;
+  --shadow: 0 1px 0 rgba(255,255,255,.02), 0 8px 24px rgba(0,0,0,.25);
+  --focus: 0 0 0 3px rgba(30,107,255,0.4); --heat-0: #181C23; --heat-1: #163A80; --heat-2: #1A4DB0;
+  --heat-3: #1C5CD8; --heat-4: #1E6BFF; --login-glow: rgba(30,107,255,0.22);
+}
 html[data-theme="cinza"], .mini-cinza { /* Cinza-azulado (18/12/2026) */
   --bg: #0F1419; --bg-2: #13191F; --card: #1A2129; --card-2: #252C34; --ink: #E8ECF3; --ink-2: #C6CCD6;
   --muted: #9AA3B2; --line: #2C333A; --field: #141A21; --field-addon: #252C34; --accent: #94A3B8;

@@ -16,6 +16,7 @@ THEMES: dict[str, str] = {  # ordem da escolha, 2 por linha (pedido do dono, 18/
     "cinza": "Cinza",
     "roxo": "Roxo",
     "preto": "Preto",
+    "noite": "Noite",  # preto azulado + azul elétrico (variação 45, pedido do dono em 30/12/2026)
 }
 
 
