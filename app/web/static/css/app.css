@@ -913,7 +913,7 @@ form > .card { margin-bottom: 16px; }
 .mk-card { display: flex; flex-direction: column; }
 .mk-card .mk-list { flex: 1; justify-content: space-evenly; gap: 18px; }
 .mk-card .mk-value { font-size: 18px; font-weight: 700; }
-.mk-card .mk-row .abc-bar { height: 10px; }
+.mk-card .mk-row .abc-bar { height: 6px; }  /* mesma espessura do Mais vendidos (pedido do dono 30/12/2026) */
 .mk-total { display: flex; justify-content: space-between; border-top: 1px solid var(--line); padding-top: 10px; margin-top: 12px;
   font-size: 14px; }
 
@@ -2016,7 +2016,7 @@ a.store-chip:hover, a.store-chip:focus-visible { border-color: var(--accent); co
 /* Por marketplace: barra única nas cores das plataformas + legenda (opção 3, 18/12/2026). */
 /* Meta do mês e Ponto de equilíbrio em barras (opção 3 do dono, 18/12/2026). */
 .goal-combo .goal-pct { font-size: 15px; font-weight: 700; color: var(--ink); }
-.goal-combo .goal-bar { margin: 12px 0 8px; }
+.goal-combo .goal-bar { margin: 12px 0 8px; height: 6px; }  /* mesma espessura do Mais vendidos */
 .goal-split { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
 .goal-combo .goal-more.goal-split { margin-top: 6px; }
 .goal-combo .goal-split .goal-edit { margin: 0; }
