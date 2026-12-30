@@ -2141,11 +2141,9 @@ a.today-chip { text-decoration: none; cursor: pointer; transition: background .1
 a.today-chip time { display: inline-flex; align-items: baseline; gap: 6px; }
 a.today-chip:hover, a.today-chip:focus-visible { background: var(--card-2); }
 
-/* Tema Noite: botões marcados e principais em cinza com texto branco (pedido do dono, 30/12/2026). */
-html[data-theme="noite"] { --btn-gray: #2C2F34; --btn-gray-hover: #34373D; }
+/* Tema Noite: botões marcados e principais nas cores do item marcado do menu (pedido do dono, 30/12/2026). */
 html[data-theme="noite"] .seg.is-active, html[data-theme="noite"] .chip-btn.is-active,
 html[data-theme="noite"] .sdp-tabs button[aria-pressed="true"], html[data-theme="noite"] .btn-primary {
-  background: var(--btn-gray); border-color: transparent; color: var(--ink); }
-html[data-theme="noite"] .btn-primary:hover { background: var(--btn-gray-hover); }
-html[data-theme="noite"] .nav-item.is-active, html[data-theme="noite"] .nav-item.is-active .icon { background: var(--btn-gray); color: var(--ink); }
-html[data-theme="noite"] .nav-item.is-active .icon { background: none; }
+  background: var(--accent-soft); border-color: transparent; color: var(--accent-ink); }
+html[data-theme="noite"] { --accent-soft-hover: rgba(30, 107, 255, 0.24); }
+html[data-theme="noite"] .btn-primary:hover { background: var(--accent-soft-hover); }
