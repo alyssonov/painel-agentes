@@ -113,7 +113,7 @@ details > summary { cursor: pointer; }
 .store-chip .icon { width: 15px; height: 15px; flex: none; color: var(--accent); }
 
 /* --- Estrutura: menu lateral + conteúdo ------------------------------------- */
-.shell { display: grid; grid-template-columns: 210px minmax(0, 1fr);  /* sobra à direita de "Contas conectadas" = margem da esquerda (26px), pedido do dono 30/12/2026 */ min-height: 100vh; }
+.shell { display: grid; grid-template-columns: max-content minmax(0, 1fr);  /* largura do menu = item mais longo; mesmo espaço dos dois lados (pedido do dono 30/12/2026) */ min-height: 100vh; }
 .sidebar { display: flex; flex-direction: column; gap: 18px; padding: 20px 14px; position: sticky; top: 0;
   height: 100vh; overflow-y: auto; overscroll-behavior: contain; background: var(--bg-2); border-right: 1px solid var(--line); }
 .brand { display: flex; align-items: center; gap: 10px; font-size: 16px; color: var(--ink); padding: 0 8px;
